@@ -164,6 +164,29 @@ Playwright já vem instalado (`require('playwright')`). Use `devices['iPhone 13'
 1. Subir `APP_VERSION` (`js/dados.js`) e `VERSAO` (`sw.js`) — **sem isso o celular continua com a versão velha em cache**.
 2. Merge na `main`. GitHub Pages publica sozinho (Settings → Pages → branch `main`, pasta `/root`).
 
+## Próximo grande passo: batalha com 3 recursos e rotas (pedido em 12/12) — FILA ATUAL
+
+Ele quer a mecânica do Night of the Full Moon (só a mecânica, nada de nomes/arte de lá) misturada com Pokémon
+(monta o baralho antes) e Hearthstone (mana que cresce). Três tipos de custo de carta:
+- **Livre**: sem custo, joga quantas tiver na mão.
+- **Ação** 🐾: contador **do time, 2 por turno** (qualquer gato gasta).
+- **Mana** 🔮: **começa em 1, +1 por turno até 10, recarrega cheia** a cada turno.
+
+**Rotas** (decisão dele: **cada gato tem rota**; os gatos do time definem quais cartas podem entrar no baralho;
+time misto = baralho híbrido). Cartas atuais (ração, coleira, peitoral...) viram neutras.
+- Guerreiro 🗡️: quase sem cartas de ação; cartas livres e de mana barata; bate forte, aguenta muito.
+- Arqueiro 🏹: muitas cartas de ação; vários golpes rápidos.
+- Mago 🔮: algumas de ação, mas maioria de mana (caras e fortes).
+Distribuição sugerida dos 60 gatos: atk/def alto = guerreiro, vel alta = arqueiro, habilidade de efeito = mago.
+
+**Baralho: os dois modos** (decisão dele): campanha com baralho fixo (como hoje: monta antes, cartas vêm de
+fases/missões/loja) + um **modo extra roguelike** (começa com baralho básico, escolhe cartas novas entre as lutas,
+some ao terminar).
+
+Plano: (1) Motor com os 3 custos + rota nos gatos + pool de cartas por rota (~10 por rota + neutras);
+(2) montagem de baralho filtrada pelas rotas do time; (3) rebalancear com IA x IA; (4) modo roguelike;
+(5) atualizar ARTE_PIXEL.md com os prompts das cartas novas.
+
 ## Pedidos do jogador em 11/12 (noite)
 
 **Status (v0.5.0):** itens 1 a 6 FEITOS. Falta: arte das cartas (ele gera com os prompts do ARTE_PIXEL.md),
