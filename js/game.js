@@ -137,46 +137,89 @@ function renderHUD(){
 }
 
 /* =========================================================== GatoPédia */
-function renderColecao(){
-  const wrap=$('#colecao'); wrap.innerHTML='';
-  $('#titulo-jogador').textContent = state.titulo ? '« '+state.titulo+' »' : '';
-  const grupos=ORDEM_RARIDADE.map(rar=>({id:rar, nome:RARIDADES[rar].nome, gatos:CATS.filter(c=>c.raridade===rar&&!c.evento)}));
-  for(const [ev,e] of Object.entries(EVENTOS)){
-    const gs=CATS.filter(c=>c.evento===ev && (state.colecao[c.id]||eventoAtivo(ev)));
-    if(gs.length) grupos.push({id:'evento', nome:'Evento: '+e.nome+(eventoAtivo(ev)?' (até '+e.fim.split('-').reverse().join('/')+')':''), gatos:gs});
-  }
-  for(const g of grupos){
-    const tem=g.gatos.filter(c=>state.colecao[c.id]).length;
-    const grupo=document.createElement('div');
-    grupo.innerHTML=`<div class="pedia-grupo-titulo t-${g.id}">${escapar(g.nome)} <span class="cont">· ${tem}/${g.gatos.length}</span></div>`;
-    const grid=document.createElement('div'); grid.className='pedia-grid';
-    for(const c of g.gatos){
-      const t=state.colecao[c.id];
-      const carta=document.createElement('article');
-      carta.className=`carta ${t?'r-'+c.raridade:'bloqueado'}`;
-      if(t){
-        const nv=nivelDoGato(c.id);
-        carta.innerHTML=`
-          ${t.novo?'<span class="selo-novo">NOVO!</span>':''}
+const filtroPedia={ver:'todos', rar:'', ordem:''};
+function cartaPediaHTML(c){
+  const t=state.colecao[c.id];
+  if(!t) return `${molduraHTML(c,true)}
+          <div class="carta-topo"><span class="carta-nome">???</span></div>
+          <div class="carta-rar b-${c.raridade}">${RARIDADES[c.raridade].nome}</div>
+          <p class="carta-desc">Gire pra descobrir este gato.</p>`;
+  const nv=nivelDoGato(c.id);
+  return `${t.novo?'<span class="selo-novo">NOVO!</span>':''}
           ${molduraHTML(c,false)}
           <div class="carta-topo"><span class="carta-nome">${c.nome}</span><span class="selo-copias">${t.copias}x · Nv${nv}</span></div>
           <div class="carta-rar b-${c.raridade}">${RARIDADES[c.raridade].nome}</div>
           <div class="carta-stats">${statsInline(attrsNoNivel(c,nv))}</div>
           <p class="carta-desc">${c.desc}</p>`;
-      }else{
-        carta.innerHTML=`
-          ${molduraHTML(c,true)}
-          <div class="carta-topo"><span class="carta-nome">???</span></div>
-          <div class="carta-rar b-${c.raridade}">${RARIDADES[c.raridade].nome}</div>
-          <p class="carta-desc">Gire pra descobrir este gato.</p>`;
-      }
+}
+function passaFiltro(c){
+  const t=state.colecao[c.id], f=filtroPedia;
+  if(f.rar && c.raridade!==f.rar) return false;
+  if(f.ver==='meus' && !t) return false;
+  if(f.ver==='novos' && !(t&&t.novo)) return false;
+  if(f.ver==='faltando' && t) return false;
+  return true;
+}
+function renderFiltros(){
+  const novos=Object.values(state.colecao).filter(c=>c.novo).length;
+  $('#f-novos').textContent=novos||'';
+  $('#f-vertodos').hidden=!novos;
+  document.querySelectorAll('#filtros [data-ver]').forEach(b=>b.classList.toggle('ativo',b.dataset.ver===filtroPedia.ver));
+  document.querySelectorAll('#filtros [data-rar]').forEach(b=>b.classList.toggle('ativo',b.dataset.rar===filtroPedia.rar));
+  $('#f-ordem').value=filtroPedia.ordem;
+}
+function renderColecao(){
+  const wrap=$('#colecao'); wrap.innerHTML='';
+  $('#titulo-jogador').textContent = state.titulo ? '« '+state.titulo+' »' : '';
+  renderFiltros();
+  let grupos;
+  if(filtroPedia.ordem){
+    // ordenado: uma grade só, do maior pro menor (os não descobertos vão pro fim)
+    const val=c=>{ const t=state.colecao[c.id]; if(!t) return -1; const nv=nivelDoGato(c.id);
+      return filtroPedia.ordem==='nivel' ? nv*1000+t.copias : attrsNoNivel(c,nv)[filtroPedia.ordem]; };
+    const lista=CATS.filter(c=>gatoDisponivel(c)||state.colecao[c.id]).filter(passaFiltro).sort((x,y)=>val(y)-val(x));
+    const rot=$('#f-ordem').selectedOptions[0].textContent;
+    grupos=[{id:'ordem', nome:'Ordenado por '+rot.replace(/^\S+\s/,''), gatos:lista}];
+  }else{
+    grupos=ORDEM_RARIDADE.map(rar=>({id:rar, nome:RARIDADES[rar].nome, gatos:CATS.filter(c=>c.raridade===rar&&!c.evento)}));
+    for(const [ev,e] of Object.entries(EVENTOS)){
+      const gs=CATS.filter(c=>c.evento===ev && (state.colecao[c.id]||eventoAtivo(ev)));
+      if(gs.length) grupos.push({id:'evento', nome:'Evento: '+e.nome+(eventoAtivo(ev)?' (até '+e.fim.split('-').reverse().join('/')+')':''), gatos:gs});
+    }
+    grupos.forEach(g=>{ g.total=g.gatos.length; g.tem=g.gatos.filter(c=>state.colecao[c.id]).length; g.gatos=g.gatos.filter(passaFiltro); });
+  }
+  let mostrados=0;
+  for(const g of grupos){
+    if(!g.gatos.length) continue;
+    mostrados+=g.gatos.length;
+    const grupo=document.createElement('div');
+    const cont = g.total!=null ? `${g.tem}/${g.total}` : `${g.gatos.length}`;
+    grupo.innerHTML=`<div class="pedia-grupo-titulo t-${g.id}">${escapar(g.nome)} <span class="cont">· ${cont}</span></div>`;
+    const grid=document.createElement('div'); grid.className='pedia-grid';
+    for(const c of g.gatos){
+      const t=state.colecao[c.id];
+      const carta=document.createElement('article');
+      carta.className=`carta ${t?'r-'+c.raridade:'bloqueado'}`;
+      carta.innerHTML=cartaPediaHTML(c);
       clicavel(carta,()=>abrirGaveta(c.id), t?c.nome:'Gato não descoberto, '+RARIDADES[c.raridade].nome);
       grid.appendChild(carta);
     }
     grupo.appendChild(grid); wrap.appendChild(grupo);
   }
+  if(!mostrados){
+    const msg={novos:'Nenhum gato novo por enquanto. Gire a roleta! 🎰', faltando:'Você já tem todos desse jeito! 🎉', meus:'Nenhum gato aqui ainda.'}[filtroPedia.ver]||'Nenhum gato com esse filtro.';
+    wrap.innerHTML=`<p class="pedia-vazio">${msg}</p>`;
+  }
   renderConquistas();
 }
+document.querySelectorAll('#filtros [data-ver]').forEach(b=>b.addEventListener('click',()=>{ Som.clique(); filtroPedia.ver=b.dataset.ver; renderColecao(); }));
+document.querySelectorAll('#filtros [data-rar]').forEach(b=>b.addEventListener('click',()=>{ Som.clique(); filtroPedia.rar=b.dataset.rar; renderColecao(); }));
+$('#f-ordem').addEventListener('change',e=>{ filtroPedia.ordem=e.target.value; renderColecao(); });
+$('#f-vertodos').addEventListener('click',()=>{
+  Object.values(state.colecao).forEach(t=>t.novo=false); salvar();
+  if(filtroPedia.ver==='novos') filtroPedia.ver='todos';
+  Som.clique(); renderColecao(); renderHUD();
+});
 
 /* ---- gaveta da carta ---- */
 const gaveta=$('#gaveta');

@@ -96,6 +96,34 @@
         <span class="pedia-contador"><span id="coletados">0</span>/<span id="total-gatos">0</span> descobertos</span>
         <span id="titulo-jogador" class="titulo-jogador"></span>
       </div>
+      <div class="filtros" id="filtros">
+        <div class="filtro-linha" role="group" aria-label="Mostrar">
+          <button class="chip ativo" data-ver="todos">Todos</button>
+          <button class="chip" data-ver="meus">Meus</button>
+          <button class="chip" data-ver="novos">Novos <span id="f-novos" class="chip-n"></span></button>
+          <button class="chip" data-ver="faltando">Faltando</button>
+        </div>
+        <div class="filtro-linha" role="group" aria-label="Raridade">
+          <button class="chip ativo" data-rar="">Todas</button>
+          <button class="chip t-comum" data-rar="comum">Comum</button>
+          <button class="chip t-raro" data-rar="raro">Raro</button>
+          <button class="chip t-epico" data-rar="epico">Épico</button>
+          <button class="chip t-lendario" data-rar="lendario">Lendário</button>
+        </div>
+        <div class="filtro-linha">
+          <label class="filtro-ord">Ordenar
+            <select id="f-ordem">
+              <option value="">por raridade</option>
+              <option value="atk">⚔️ maior ataque</option>
+              <option value="def">🛡️ maior defesa</option>
+              <option value="vel">💨 maior velocidade</option>
+              <option value="vida">❤️ maior vida</option>
+              <option value="nivel">⭐ maior nível</option>
+            </select>
+          </label>
+          <button id="f-vertodos" class="chip chip-acao" title="Tira o selo NOVO de todos" hidden>✓ Ver todos</button>
+        </div>
+      </div>
       <div id="colecao" class="pedia"></div>
       <div class="bloco">
         <div class="bloco-cab"><h3>Conquistas</h3><small id="conquistas-cont"></small></div>
