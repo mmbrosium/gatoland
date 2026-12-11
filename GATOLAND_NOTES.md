@@ -100,8 +100,10 @@ O chefe final é desafio de fim de jogo de propósito. Script de teste: ver "Com
   - **Ficaram de fora:** hamsters (nº 13–36 do zip, não são gatos); figurinhas com texto por cima; com pessoa
     real ou personagem de anime; de teor adulto; repetidas ou que já estavam no jogo; e o "focinho" (close de
     nariz que pode ser lido de forma constrangedora). Desenhos/pixel art também ficaram de fora (destoam das fotos).
-  - Fundo transparente foi preenchido com `#1b2d3e`. Nomes, raridades e habilidades foram propostos por mim
-    e **ainda precisam da aprovação do jogador**.
+  - Fundo transparente foi preenchido com `#1b2d3e`.
+- **Curadoria é minha (decisão do jogador, 11/12):** ele manda as figurinhas e EU escolho quais entram, dou nome,
+  raridade, atributos e habilidade, sem pedir aprovação gato por gato. Ele só aponta se algo incomodar.
+- **O acervo dele tem ~1 GB de figurinhas**; o `sticko.zip` foi menos de 20%. Vão chegar mais levas.
 - Equilíbrio dentro da raridade (time com o gato + 2 da mesma raridade vs. 3 aleatórios, 500 lutas, Nv1):
   tudo entre ~36% e ~66%. Extremos são originais (GatoSoneca 36%, GatoBagre 66%).
   Reavaliar se mexer em efeito: script na seção "Como testar".
@@ -143,8 +145,12 @@ Playwright já vem instalado (`require('playwright')`). Use `devices['iPhone 13'
 
 ## Pendências / ideias
 
-1. **Aprovar a leva 2** (nomes, raridades, habilidades). Ainda falta um gato de **Natal** pra estrear
-   `EVENTOS.natal` (01/12 a 31/12): nenhuma figurinha do zip era natalina.
+1. **Próximas levas de figurinhas** (~1 GB no total). Antes de crescer muito:
+   - Deduplicar automaticamente contra o que já está no jogo (hash perceptual), não só no olho.
+   - `sw.js` pré-carrega TODAS as imagens: com centenas de gatos isso fica pesado. Trocar imagens pra cache
+     sob demanda (guarda ao ver) e pré-carregar só o código.
+   - Manter a proporção de raridades (~45% comum, ~27% raro, ~18% épico, ~10% lendário) e o equilíbrio por raridade.
+   - Ainda falta um gato de **Natal** pra estrear `EVENTOS.natal` (01/12 a 31/12).
 1b. Campanha ainda só usa os 16 originais como inimigos. Ideia: fases 11–15 com a leva 2.
 1c. GatoPédia com 60 cartas ficou longa (~9600px no celular): filtro "só os meus" / por raridade / busca.
 2. Aprovar as mudanças de habilidade (lista acima).
@@ -163,3 +169,4 @@ Playwright já vem instalado (`require('playwright')`). Use `devices['iPhone 13'
 - **v0.3** (11/12): roadmap fases 1–3 inteiras + compartilhar e backup da fase 4 (tudo da tabela "O que já existe").
   PR #1 mergeado na `main`.
 - **v0.4** (11/12): +44 gatos das figurinhas do Zap; motor de batalha com efeitos combináveis; tag "✨ animada".
+  PR #2 mergeado na `main`; testado o código da `main` (fluxo completo, save antigo, offline, efeitos novos).
