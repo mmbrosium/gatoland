@@ -4,6 +4,16 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>GatoLand ❄️🐱</title>
+  <meta name="description" content="Gire a roleta, colecione gatinhos e monte seu time de batalha." />
+  <meta name="theme-color" content="#03060a" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icons/icon-192.png" type="image/png" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta property="og:title" content="GatoLand" />
+  <meta property="og:description" content="Gire a roleta, colecione gatinhos e monte seu time de batalha." />
+  <meta property="og:image" content="icons/icon-512.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
@@ -19,25 +29,28 @@
   <!-- partículas (neve/folhas) sobre o cenário -->
   <canvas id="neve" aria-hidden="true"></canvas>
 
-  <!-- HEADER = faixa de nuvens animadas + abas-telhado -->
   <header class="topo">
     <div class="nuvens" aria-hidden="true">
       <span class="nuvem n1"></span>
       <span class="nuvem n2"></span>
       <span class="nuvem n3"></span>
     </div>
-    <button id="btn-instru" class="btn-instru" title="Instruções" aria-label="Instruções">?</button>
+    <button id="btn-som" class="btn-redondo btn-esq" title="Som" aria-label="Ligar ou desligar o som">🔊</button>
+    <button id="btn-presente" class="btn-redondo btn-esq2" title="Prêmio diário" aria-label="Prêmio diário">🎁</button>
+    <button id="btn-instru" class="btn-redondo btn-instru" title="Instruções" aria-label="Instruções">?</button>
     <div class="topo-titulo">GatoLand</div>
-    <nav class="abas">
-      <button class="aba ativa" data-aba="roleta">Roleta</button>
-      <span class="sep">|</span>
-      <button class="aba" data-aba="colecao">GatoPédia</button>
+    <nav class="abas" role="tablist">
+      <button class="aba ativa" data-aba="roleta" role="tab" aria-selected="true">Roleta<span id="selo-missoes" class="selo-aba" hidden></span></button>
+      <span class="sep" aria-hidden="true">|</span>
+      <button class="aba" data-aba="colecao" role="tab" aria-selected="false">GatoPédia<span id="selo-novos" class="selo-aba" hidden></span></button>
+      <span class="sep" aria-hidden="true">|</span>
+      <button class="aba" data-aba="batalha" role="tab" aria-selected="false">Batalha</button>
     </nav>
   </header>
 
   <main class="conteudo">
     <!-- ========================= ABA ROLETA ========================= -->
-    <section id="aba-roleta" class="painel ativo">
+    <section id="aba-roleta" class="painel ativo" role="tabpanel">
       <div class="hud">
         <div class="recurso" title="Gasta pra girar. Regenera com o tempo.">
           <span class="recurso-icone">⚡</span>
@@ -52,7 +65,7 @@
           <span class="recurso-icone">🍖</span>
           <div class="recurso-info">
             <span class="rotulo">Ração</span>
-            <div class="recurso-valor"><strong id="racao-valor">0</strong><button id="btn-trocar" class="btn-mini" title="Troca ração por energia">+⚡</button></div>
+            <div class="recurso-valor"><strong id="racao-valor">0</strong><button id="btn-trocar" class="btn-mini" title="Troca ração por energia" aria-label="Trocar ração por energia">+⚡</button></div>
             <small class="timer">troca por energia</small>
           </div>
         </div>
@@ -64,65 +77,124 @@
           <div id="trilho" class="trilho"></div>
         </div>
         <button id="btn-girar" class="btn-girar">GIRAR (−1 ⚡)</button>
+        <p id="pity" class="pity"></p>
         <p id="aviso" class="aviso"></p>
       </div>
 
       <div id="resultado" class="resultado oculto" role="status" aria-live="polite"></div>
+
+      <div class="bloco">
+        <div class="bloco-cab"><h3>Missões do dia</h3><small>renovam à meia-noite</small></div>
+        <ul id="missoes" class="missoes"></ul>
+      </div>
     </section>
 
     <!-- ======================== ABA GATOPÉDIA ======================= -->
-    <section id="aba-colecao" class="painel">
+    <section id="aba-colecao" class="painel" role="tabpanel">
       <div class="pedia-topo">
-        <h2>GatoPédia</h2>
+        <h2>Sua coleção</h2>
         <span class="pedia-contador"><span id="coletados">0</span>/<span id="total-gatos">0</span> descobertos</span>
+        <span id="titulo-jogador" class="titulo-jogador"></span>
       </div>
       <div id="colecao" class="pedia"></div>
+      <div class="bloco">
+        <div class="bloco-cab"><h3>Conquistas</h3><small id="conquistas-cont"></small></div>
+        <ul id="conquistas" class="conquistas"></ul>
+      </div>
+    </section>
+
+    <!-- ======================== ABA BATALHA ========================= -->
+    <section id="aba-batalha" class="painel" role="tabpanel">
+      <div id="batalha-conteudo" class="batalha"></div>
     </section>
   </main>
 
   <footer class="rodape">
-    <button id="btn-reset" class="btn-reset" title="Apaga seu progresso neste navegador">apagar progresso</button>
-    <span>GatoLand · HTML, CSS e JS, sem framework.</span>
+    <div class="rodape-botoes">
+      <button id="btn-exportar" class="btn-reset" title="Copia um código com todo o seu progresso">💾 fazer backup</button>
+      <button id="btn-importar" class="btn-reset" title="Restaura o progresso a partir de um código">📥 restaurar</button>
+      <button id="btn-reset" class="btn-reset" title="Apaga seu progresso neste navegador">apagar progresso</button>
+    </div>
+    <span>GatoLand <span id="versao"></span> · HTML, CSS e JS, sem framework.</span>
   </footer>
 
   <!-- modal de instruções -->
   <div id="instru" class="gaveta oculto" aria-hidden="true">
-    <div class="gaveta-fundo" data-fechar-instru></div>
-    <div class="gaveta-painel" role="dialog" aria-modal="true">
-      <button class="gaveta-x" data-fechar-instru aria-label="Fechar">✕</button>
-      <h3 class="instru-titulo">Como jogar</h3>
+    <div class="gaveta-fundo" data-fechar-modal></div>
+    <div class="gaveta-painel" role="dialog" aria-modal="true" aria-labelledby="instru-tit">
+      <button class="gaveta-x" data-fechar-modal aria-label="Fechar">✕</button>
+      <h3 class="instru-titulo" id="instru-tit">Como jogar</h3>
       <div class="instru-item">
         <span class="instru-ic">🎰</span>
-        <div><b>Roleta</b><p>Gaste energia pra girar e ganhar gatinhos. A energia volta sozinha com o tempo; gato repetido vira ração, que você troca por mais energia.</p></div>
+        <div><b>Roleta</b><p>Gaste energia pra girar e ganhar gatinhos. A energia volta sozinha com o tempo; gato repetido vira ração (troque por energia) e sobe de nível.</p></div>
       </div>
       <div class="instru-item">
         <span class="instru-ic">📖</span>
-        <div><b>GatoPédia</b><p>Sua coleção. Toque em qualquer carta pra ver os atributos, a descrição e a habilidade do gato.</p></div>
+        <div><b>GatoPédia</b><p>Sua coleção. Toque numa carta pra ver atributos, habilidade, salvar a figurinha ou compartilhar.</p></div>
       </div>
+      <div class="instru-item">
+        <span class="instru-ic">⚔️</span>
+        <div><b>Batalha</b><p>Monte um time de até 3 gatos e enfrente a campanha. A luta é automática: atributos, nível e habilidades decidem.</p></div>
+      </div>
+      <div class="instru-item">
+        <span class="instru-ic">🎁</span>
+        <div><b>Todo dia</b><p>Pegue o presente diário (o 7º dia dá um giro com Épico garantido) e cumpra as 3 missões do dia.</p></div>
+      </div>
+      <h4 class="instru-sub">Chances da roleta</h4>
+      <table class="chances"><thead><tr><th>Raridade</th><th>Chance</th><th>Gatos</th><th>Duplicata</th></tr></thead><tbody id="chances"></tbody></table>
+      <p class="regras-num" id="regras-num"></p>
+    </div>
+  </div>
+
+  <!-- prêmio diário -->
+  <div id="diario" class="gaveta oculto" aria-hidden="true">
+    <div class="gaveta-fundo" data-fechar-modal></div>
+    <div class="gaveta-painel" role="dialog" aria-modal="true" aria-labelledby="diario-tit">
+      <button class="gaveta-x" data-fechar-modal aria-label="Fechar">✕</button>
+      <h3 class="instru-titulo" id="diario-tit">Presente do dia 🎁</h3>
+      <div id="diario-dias" class="diario-dias"></div>
+      <p id="diario-seq" class="diario-seq"></p>
+      <button id="btn-diario" class="btn-girar btn-diario" data-foco>Pegar prêmio</button>
     </div>
   </div>
 
   <!-- gaveta (drawer) da carta -->
   <div id="gaveta" class="gaveta oculto" aria-hidden="true">
-    <div class="gaveta-fundo" data-fechar></div>
-    <div class="gaveta-painel" role="dialog" aria-modal="true">
-      <button class="gaveta-x" data-fechar aria-label="Fechar">✕</button>
+    <div class="gaveta-fundo" data-fechar-modal></div>
+    <div class="gaveta-painel" role="dialog" aria-modal="true" aria-label="Detalhes do gato">
+      <button class="gaveta-x" data-fechar-modal aria-label="Fechar">✕</button>
       <div id="gaveta-conteudo"></div>
     </div>
   </div>
 
   <!-- lightbox da figurinha -->
   <div id="figura" class="figura oculto" aria-hidden="true">
-    <div class="figura-fundo" data-fechar-figura></div>
-    <div class="figura-box" role="dialog" aria-modal="true">
-      <button class="gaveta-x" data-fechar-figura aria-label="Fechar">✕</button>
+    <div class="figura-fundo" data-fechar-modal></div>
+    <div class="figura-box" role="dialog" aria-modal="true" aria-label="Figurinha">
+      <button class="gaveta-x" data-fechar-modal aria-label="Fechar">✕</button>
       <img id="figura-img" src="" alt="" />
       <h3 id="figura-nome"></h3>
-      <a id="figura-save" class="figura-save" download>⬇ Salvar figurinha</a>
+      <div class="figura-botoes">
+        <a id="figura-save" class="figura-save" download>⬇ Salvar</a>
+        <button id="figura-share" class="figura-save">📤 Compartilhar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- arena da batalha -->
+  <div id="arena" class="gaveta arena oculto" aria-hidden="true">
+    <div class="gaveta-fundo" data-fechar-arena></div>
+    <div class="gaveta-painel arena-painel" role="dialog" aria-modal="true" aria-label="Batalha">
+      <button class="gaveta-x" data-fechar-arena aria-label="Fechar">✕</button>
+      <div id="arena-corpo"></div>
     </div>
   </div>
 
   <script src="js/cenario.js"></script>
+  <script src="js/dados.js"></script>
+  <script src="js/estado.js"></script>
+  <script src="js/efeitos.js"></script>
   <script src="js/game.js"></script>
+  <script src="js/batalha.js"></script>
 </body>
 </html>

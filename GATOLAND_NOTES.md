@@ -1,0 +1,142 @@
+# GatoLand — anotações para continuar o trabalho
+
+Este arquivo é o "ponto de partida" para uma sessão nova do Claude Code (ou qualquer pessoa) continuar o projeto.
+**Leia antes de mexer em qualquer coisa** e atualize no fim de cada sessão (o que foi feito, o que ficou pendente).
+
+## O que é
+
+Site-joguinho de gatos (roleta estilo "skins" → coleção → time de batalha). Um dos projetos "carro-chefe" do jogador.
+HTML, CSS e JS puro, **sem framework e sem build**. Roda no GitHub Pages.
+
+- Repositório: `mmbrosium/gatoland` (branch `main` = publicado; trabalho em branches `claude/...`)
+- Site: https://mmbrosium.github.io/gatoland/
+- O jogador joga **no celular, em pé (retrato)**. Teste sempre nesse formato (iPhone 13 no Playwright).
+- Idioma: português do Brasil, tom descontraído ("gatinho", "bora"). Todo texto novo em PT.
+- Versão atual: **0.3.0** (`APP_VERSION` em `js/dados.js` + `VERSAO` em `sw.js`).
+
+## Estrutura
+
+```
+index.html            # header (som, presente, ?), 3 abas, modais (instruções, diário, carta, figurinha, arena)
+css/styles.css        # visual (tema noite nevada, Cinzel + Nunito, dourado). Peças da v0.3 no fim do arquivo.
+js/cenario.js         # fundo procedural em SVG (10 biomas). RNG com semente: mesma cena ao redimensionar.
+js/dados.js           # TODOS os números e conteúdos: CONFIG, RARIDADES, CATS, EVENTOS, DIARIO, MISSOES, CONQUISTAS, CAMPANHA
+js/estado.js          # save no localStorage (schema 3), migração, backup (código GL1.), energia, utilidades
+js/efeitos.js         # som sintetizado (WebAudio, sem arquivos), vibração, confete, toasts, tela do Lendário
+js/game.js            # roleta, GatoPédia, gaveta, compartilhar carta, missões, conquistas, diário, boot, PWA
+js/batalha.js         # motor da batalha 3x3 + aba Batalha (deck, campanha) + arena animada
+sw.js                 # service worker (offline). SUBIR A VERSAO A CADA MUDANÇA.
+manifest.webmanifest  # PWA (instalar na tela inicial)
+icons/                # ícones do app (gerados com ImageMagick a partir do GatoOlhudo)
+img/gato-*.webp       # 16 figurinhas (WebP, máx. 320px)
+```
+
+Ordem dos scripts importa: `cenario → dados → estado → efeitos → game → batalha`.
+Todo progresso do jogo passa por `evento(tipo)` em `game.js` (missões + conquistas).
+
+## O que já existe
+
+| Recurso | Onde |
+|---|---|
+| Roleta com esteira animada, tique sonoro por gato que passa | `game.js` `girar()` |
+| Energia (regen 3 min, teto 10; prêmios podem passar do teto) e ração | `estado.js` `regenerarEnergia`, `game.js` `trocarRacao` |
+| Pity: no máx. 15 giros sem Épico+ (contador embaixo do botão) | `CONFIG.pityEpico`, `state.pity`, `sortearGato(minimo)` |
+| Giro especial (ficha, Épico+ garantido, botão roxo) | `state.giroEspecial`, vem do dia 7 do diário |
+| Resultado: som por raridade, vibração, confete (Épico/Lendário), tela cheia "LENDÁRIO!" | `mostrarResultado`, `efeitos.js` |
+| Selo "NOVO!" na carta até abrir a gaveta; contador na aba | `colecao[id].novo` |
+| GatoPédia por raridade, silhueta "?", atributos já com bônus de nível | `renderColecao` |
+| Grupo de evento sazonal (só aparece com evento ativo ou se já tem o gato) | `EVENTOS`, `c.evento` |
+| Gaveta: atributos, "faltam X cópias pro próximo nível", figurinha, compartilhar | `abrirGaveta` |
+| Compartilhar carta: desenha carta 600x800 no canvas e usa o compartilhar do celular (fallback: baixa) | `cartaCanvas`, `compartilharCarta` |
+| Presente diário (ciclo de 7 dias, perdeu um dia volta pro 1; abre sozinho) | `DIARIO`, `abrirDiario` |
+| 3 missões por dia (sorteio fixo pela data, sem repetir tipo) | `MISSOES`, `garantirMissoesDoDia`, `evento()` |
+| 13 conquistas com prêmio automático e títulos | `CONQUISTAS`, `checarConquistas` |
+| Batalha 3x3 automática, todas as 16 habilidades implementadas | `batalha.js` `simular()` |
+| Deck (até 3, botão Auto) e campanha de 10 fases (uma por bioma, 2 chefes) | `batalha.js` `render()`, `CAMPANHA` |
+| Arena: barras de vida, número flutuando, log, velocidade 1x/2x/4x, pular | `batalha.js` `lutar()` |
+| Instruções com tabela de chances (exigência de loja de app) | `renderInstru` |
+| PWA: instala e abre offline | `sw.js`, `manifest.webmanifest` |
+| Backup/restauração por código de texto (até ter conta na nuvem) | `exportarCodigo`/`importarCodigo` |
+| Acessibilidade: cartas por teclado, foco preso nos modais, Esc fecha, `prefers-reduced-motion` | `clicavel`, `abrirModal` |
+| Botão de som (liga/desliga) | `state.opcoes.som` |
+
+### Números atuais (ajustáveis em `js/dados.js`)
+- Raridade: Comum 60% · Raro 25% · Épico 12% · Lendário 3%. Ração por duplicata 1/1/2/5. 3 ração = 1 ⚡.
+- Nível = 1 + (cópias−1)/3. Cada nível acima do 1 = +10% em todos os atributos.
+- Dano = ataque × 18 / (10 + defesa) × variação (0,85–1,15; GatoLelé 0,4–2,0). Mínimo 1.
+- Luta com mais de 30 rodadas: vence quem tem mais % de vida somada.
+- Diário: 3⚡, 3🍖, 5⚡, 5🍖, 8⚡, 8🍖, giro especial.
+
+### Habilidades: o que mudou em relação ao texto original (v0.2)
+Ajustadas pra funcionar na batalha automática e ficarem equilibradas. **O jogador ainda não aprovou**; se ele quiser
+voltar algum número, é só mudar o `hab` em `dados.js` E a regra com o mesmo id em `batalha.js`.
+- GatoBolado: +1 → **+3** de ataque com menos da metade da vida.
+- GatoTímido: esquiva 30% só do 1º golpe → **de todos** os golpes.
+- GatoBanho: lentidão de 1 turno → **−3 de velocidade por 2 rodadas**.
+- GatoSoneca: "recupera 3 se não atacar" → **com menos de 40% de vida, cochila e cura 5 (3x por luta)**.
+- GatoSério: +2 de defesa no 1º turno → **+4 nas 2 primeiras rodadas**.
+- GatoRomântico: cura 5 → **cura 6, recarga 2** (só usa se alguém estiver abaixo de 60%).
+- GatoInteligente: ganhou **recarga 3**; copia só as ativas (Berro, Buquê, Dose, Hipnose).
+- GatoOlhudo: "controla o inimigo" → **o inimigo ataca o próprio time no próximo turno**.
+
+### Equilíbrio da campanha (testado com 300 lutas simuladas por célula)
+% de vitória por fase (1 a 10):
+```
+3 comuns Nv1            100  70  27  12   6   1   0   0   0   0
+2 raros + 1 comum Nv1   100  98  81  63  41  21   2   0   1   0
+3 raros Nv2             100 100 100  98  92  91  50  18  14   0
+1 épico + 2 raros Nv2   100 100  99  99  90  97  49  23  14   0
+3 épicos Nv3            100 100 100 100  99 100  89  85  60   2
+Lendário + 2 épicos Nv3 100 100 100 100 100 100  99 100  95 ~35
+2 Lendários + épico Nv4 100 100 100 100 100 100 100 100 100  80
+```
+O chefe final é desafio de fim de jogo de propósito. Script de teste: ver "Como testar".
+
+## Como adicionar gatos (o jogador quer MUITOS mais)
+
+1. Foto quadrada (ou quase) do gato, de preferência o rosto centralizado. Converter:
+   `convert foto.jpg -resize '320x320>' -strip -quality 82 img/gato-<id>.webp`
+2. Uma linha em `CATS` (`js/dados.js`): `id`, `nome` (padrão "Gato" + apelido), `raridade`, `img`, `attrs`
+   (atk+def+vel somam ~16 nos comuns, ~21 nos raros, ~23–25 nos épicos, ~25–27 nos lendários; vida 18–26 até
+   épico, 30+ no lendário), `desc`, `hab`.
+3. Se a habilidade for nova, implementar em `simular()` (`batalha.js`) com o mesmo `id`.
+4. Opcional: `evento:'natal'` pra gato sazonal (janela em `EVENTOS`).
+5. Pôr a imagem na lista `ARQUIVOS` do `sw.js` e subir a `VERSAO`.
+6. Se for de evento, não entra nas conquistas de completar raridade/GatoPédia (já tratado).
+
+**Nunca** inventar foto de gato: as imagens são do jogador. Nome/atributos/habilidade dá pra propor e ele aprova.
+
+## Como testar
+
+```bash
+python3 -m http.server 8765          # na raiz do repo
+```
+Playwright já vem instalado (`require('playwright')`). Use `devices['iPhone 13']`. Coisas úteis no console da página:
+- `mostrarResultado(registrarGanho(gatoPorId('olhudo'))); render();` → simula ganhar um gato.
+- `Batalha.simular(timeJ, timeI, forca)` → luta instantânea (`time = [{cat:gatoPorId(id), nivel:n}, ...]`).
+- `state` é o save inteiro; `salvar()` grava. `localStorage.clear()` zera.
+- Testar equilíbrio: rodar `Batalha.simular` centenas de vezes por fase (como na tabela acima).
+
+## Como publicar
+
+1. Subir `APP_VERSION` (`js/dados.js`) e `VERSAO` (`sw.js`) — **sem isso o celular continua com a versão velha em cache**.
+2. Merge na `main`. GitHub Pages publica sozinho (Settings → Pages → branch `main`, pasta `/root`).
+
+## Pendências / ideias
+
+1. **Mais gatos** (pedido do jogador em 11/12). Esperando as fotos dele. Sugestão: um gato de **Natal** pra já
+   estrear o sistema de eventos (`EVENTOS.natal` vai de 01/12 a 31/12).
+2. Aprovar as mudanças de habilidade (lista acima).
+3. Fase 4 do roadmap, precisa de decisão/conta do jogador:
+   - Conta + save na nuvem (Supabase ou Firebase). O backup por código é o tapa-buraco até lá.
+   - Sorteio validado no servidor (hoje dá pra editar o localStorage). Só importa com ranking/trocas.
+   - Social: trocar gatos, PvP assíncrono, ranking semanal.
+   - Métricas (retenção D1/D7, onde o jogador desiste). Ex.: Plausible/Umami/GoatCounter.
+   - Loja de app via Capacitor (mesmo código).
+4. Ideias soltas: modo "batalha manual" (escolher alvo), mais fases/biomas, loja de ração, molduras desbloqueáveis
+   pelas conquistas, títulos escolhíveis (hoje fica o último ganho), notificação push do presente diário.
+
+## Histórico
+- **v0.2** (11/12): corrigido cenário trocando no celular, GatoPédia recriada a cada segundo, moldura quadrada,
+  silhueta reconhecível, imagens pesadas, oval da coroa do Lendário, selo de cópias colado no nome.
+- **v0.3** (11/12): roadmap fases 1–3 inteiras + compartilhar e backup da fase 4 (tudo da tabela "O que já existe").

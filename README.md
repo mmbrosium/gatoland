@@ -6,23 +6,15 @@ montando a coleção (a GatoPédia). Base pra, no futuro, virar um deck de carta
 Feito em HTML, CSS e JavaScript puro — sem framework. Mobile-first, roda em qualquer
 navegador e no GitHub Pages sem build.
 
-## Layout
+## O que tem
 
-Header fixo com duas abas (dá pra crescer depois):
-- **🎰 Roleta** — energia, a roleta e o resultado do giro.
-- **📖 GatoPédia** — coleção estilo Clash Royale, agrupada por raridade, com os não
-  descobertos em silhueta.
+- **🎰 Roleta** — energia, ração, pity (Épico garantido em até 15 giros), missões do dia.
+- **📖 GatoPédia** — coleção por raridade, níveis, compartilhar carta, conquistas e títulos.
+- **⚔️ Batalha** — time de 3 gatos, luta automática com as habilidades, campanha de 10 fases.
+- **🎁 Presente diário**, som, vibração, confete, PWA (instala e roda offline), backup por código.
 
-## Como funciona (MVP)
-
-- **Energia (⚡):** gasta 1 por giro. Regenera +1 a cada 5 min, até o teto (10).
-- **Ração (🍖):** vem das duplicatas. Pode ser trocada por energia.
-- **Duplicata:** gato repetido dá ração **e** sobe o nível daquele gato (cada 3 cópias = +1 nível).
-- **Raridade:** Comum / Raro / Épico / Lendário (chances 60 / 25 / 12 / 3%).
-- **16 gatos** no catálogo atual.
-- **Persistência:** `localStorage`, com `schema` versionado pra facilitar a migração pro servidor.
-
-Tudo é calibrável no topo de `js/game.js` (`CONFIG`, `CATS`, `RARIDADES`).
+Números e conteúdo ficam todos em `js/dados.js`. **Detalhes, regras de equilíbrio e como continuar o
+projeto: [`GATOLAND_NOTES.md`](GATOLAND_NOTES.md).**
 
 ## Rodar local
 
@@ -38,15 +30,4 @@ python3 -m http.server 8000   # abre http://localhost:8000
 
 ## Estrutura
 
-```
-index.html        # header + abas
-css/styles.css    # visual
-js/game.js        # lógica (config + sorteio + roleta + GatoPédia)
-img/              # os 16 stickers
-```
-
-## Próximos passos
-
-- Deck de cartas + batalha (atk / def / vel / vida já estão no `attrs` de cada gato).
-- Mais abas/gatos conforme crescer.
-- Trocar `localStorage` por backend (contas, coleção na nuvem).
+Ver `GATOLAND_NOTES.md`.

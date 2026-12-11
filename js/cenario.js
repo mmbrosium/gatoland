@@ -9,10 +9,15 @@
   const host = document.querySelector('.cenario-svg');
   if(!host) return;
 
-  const R  = (a,b)=>a+Math.random()*(b-a);
+  // RNG com semente: a cena é sorteada uma vez por abertura e, ao redimensionar,
+  // é redesenhada IGUAL (antes, a barra do navegador no celular trocava o bioma).
+  const SEED = (Math.random()*2**32)>>>0;
+  let _s = SEED;
+  const rnd = ()=>{ _s=(_s+0x6D2B79F5)>>>0; let t=_s; t=Math.imul(t^t>>>15,t|1); t^=t+Math.imul(t^t>>>7,t|61); return ((t^t>>>14)>>>0)/4294967296; };
+  const R  = (a,b)=>a+rnd()*(b-a);
   const RI = (a,b)=>Math.floor(R(a,b+1));
-  const pick = a=>a[Math.floor(Math.random()*a.length)];
-  const chance = p=>Math.random()<p;
+  const pick = a=>a[Math.floor(rnd()*a.length)];
+  const chance = p=>rnd()<p;
   const f1 = n=>Number(n).toFixed(1);
 
   /* ---- animações SMIL ---- */
@@ -45,7 +50,7 @@
       else if(tipo==='suave') y=baseY-Math.abs(Math.sin(x/W*Math.PI*R(1.5,3)))*amp*.5+R(-10,10);
       else if(tipo==='picos') y=baseY-Math.abs(Math.sin(x/W*Math.PI*R(3,5)))*amp+R(-12,12);
       else if(tipo==='vale')  y=baseY-Math.cos(x/W*Math.PI*2)*amp*.5+R(-6,6);
-      else                    y=baseY-Math.random()*amp;
+      else                    y=baseY-rnd()*amp;
       pts.push([x,y]);
     }
     let d=`M0 ${f1(baseY)} `;
@@ -224,8 +229,11 @@
   }
 
   /* ---- monta a cena ---- */
+  let ultimaLarg=0;
   function render(){
+    _s = SEED; // mesma sequência = mesma cena
     const W=window.innerWidth, H=window.innerHeight;
+    ultimaLarg=W;
     const B=BIOMAS[pick(Object.keys(BIOMAS))];
     const C=['#18283c','#122032','#0c1725','#070f1a','#050b14']; // profundidade claro->escuro
     const horizY=H*B.horizonte, amp=H*B.pico, groundY=horizY+H*.05;
@@ -308,5 +316,10 @@
   }
 
   render();
-  let t; addEventListener('resize',()=>{ clearTimeout(t); t=setTimeout(render,250); });
+  // só a largura importa: o SVG estica na altura (preserveAspectRatio="none"),
+  // então a barra de endereço do celular aparecendo/sumindo não redesenha nada.
+  let t; addEventListener('resize',()=>{
+    clearTimeout(t);
+    t=setTimeout(()=>{ if(window.innerWidth!==ultimaLarg) render(); },250);
+  });
 })();
