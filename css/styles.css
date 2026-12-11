@@ -462,10 +462,10 @@ body{
 .aviso-b .btn-mini{margin:0}
 .bloco-cab .ok{color:#7fdc8f}.bloco-cab .falta{color:#ff9d8f}
 .saldo{font-weight:800;color:var(--ouro)}
-.lista-cartas{display:flex;flex-direction:column;gap:8px}
-.linha-carta{display:flex;align-items:center;gap:10px}
-.linha-carta .carta-jogo{flex:1;min-width:0}
-.lc-ctrl{display:flex;align-items:center;gap:6px}
+.lista-cartas{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:12px 9px}
+.linha-carta{display:flex;flex-direction:column;align-items:stretch;gap:6px;min-width:0}
+.linha-carta .btn-comprar{margin:0}
+.lc-ctrl{display:flex;align-items:center;justify-content:center;gap:6px}
 .lc-ctrl .btn-mini{margin:0;width:32px;padding:5px 0}
 .lc-ctrl b{min-width:14px;text-align:center}
 .btn-comprar{margin:0;white-space:nowrap}
@@ -475,14 +475,19 @@ body{
 .bau-loja:disabled{opacity:.5;cursor:default}
 
 /* carta */
-.carta-jogo{position:relative;display:grid;grid-template-columns:40px 1fr;grid-template-rows:auto 1fr;gap:0 8px;align-items:center;background:linear-gradient(180deg,#22364a,#132535);border:2px solid #6b7b8c;border-radius:10px;padding:6px 8px 6px 6px;min-height:58px}
-.carta-jogo.c-raro{border-color:var(--raro)}.carta-jogo.c-epico{border-color:var(--epico)}.carta-jogo.c-lendario{border-color:var(--lendario);box-shadow:0 0 10px rgba(255,196,77,.25)}
-.cj-arte{grid-row:1/3;width:40px;height:40px;image-rendering:pixelated;image-rendering:crisp-edges;background:rgba(0,0,0,.3);border-radius:6px}
-.cj-nome{font-family:'Cinzel',serif;font-size:.82rem;color:var(--ouro);line-height:1.1;padding-right:18px}
-.cj-desc{font-size:.74rem;color:var(--txt-fraco);line-height:1.15;align-self:start}
-.cj-custo{position:absolute;top:-7px;left:-7px;width:22px;height:22px;border-radius:50%;background:linear-gradient(180deg,#ffd877,#d99a2a);color:#2a1a00;font-weight:900;font-size:.82rem;display:flex;align-items:center;justify-content:center;border:2px solid #1a1206;z-index:1}
-.cj-qtd{position:absolute;top:4px;right:6px;font-size:.72rem;font-weight:800;color:var(--txt-fraco)}
-.t-equip .cj-nome::after{content:"equipamento";display:block;font-family:"Nunito",sans-serif;font-size:.6rem;font-weight:700;letter-spacing:.3px;color:var(--txt-fraco)}
+.carta-jogo{--moldura:url(../img/cartas/moldura_comum.jpg);position:relative;display:block;aspect-ratio:2/3;width:100%;container-type:inline-size;background:var(--moldura) center/100% 100% no-repeat;border-radius:4%;box-shadow:0 3px 8px rgba(0,0,0,.45);color:#2a1a0a;user-select:none;-webkit-user-select:none}
+.carta-jogo.c-raro{--moldura:url(../img/cartas/moldura_raro.jpg)}
+.carta-jogo.c-epico{--moldura:url(../img/cartas/moldura_epico.jpg)}
+.carta-jogo.c-lendario{--moldura:url(../img/cartas/moldura_lendario.jpg);box-shadow:0 0 10px rgba(255,196,77,.4),0 3px 8px rgba(0,0,0,.45)}
+.cj-janela{position:absolute;left:17%;top:10.6%;width:66%;height:44%;display:flex;align-items:center;justify-content:center}
+.cj-arte{width:80%;height:80%;object-fit:contain;filter:drop-shadow(0 1px 0 rgba(0,0,0,.6))}
+.cj-emoji{font-size:34cqw;line-height:1}
+.cj-tipo{position:absolute;right:3%;bottom:3%;font-size:6.5cqw;font-weight:800;color:#fff3d6;background:rgba(0,0,0,.55);border-radius:4cqw;padding:.3cqw 2.5cqw}
+.cj-nome{position:absolute;left:12.5%;top:57.2%;width:75%;height:7.4%;display:flex;align-items:center;justify-content:center;text-align:center;font-family:'Cinzel',serif;font-weight:700;font-size:8.2cqw;line-height:1;color:#3a240e;white-space:nowrap;overflow:hidden;letter-spacing:-.2px}
+.cj-nome.longo{font-size:7cqw;letter-spacing:-.4px}
+.cj-desc{position:absolute;left:10.5%;top:68.6%;width:79%;height:25%;display:flex;align-items:center;justify-content:center;text-align:center;font-size:7.4cqw;line-height:1.12;font-weight:700;color:#3d2a16;overflow:hidden}
+.cj-custo{position:absolute;left:6.8%;top:4.6%;width:16.6%;aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-family:'Cinzel',serif;font-weight:900;font-size:12cqw;color:#2a1a00;text-shadow:0 0 2px #fff6dd,0 0 3px #fff6dd;z-index:1}
+.cj-qtd{position:absolute;top:2.5%;right:4%;font-size:7.5cqw;font-weight:900;color:#ffe9c2;background:rgba(10,18,28,.8);border-radius:5cqw;padding:.5cqw 3cqw;z-index:1}
 
 /* arena */
 .arena-painel:has(.cb){padding:10px 8px 12px;max-height:100dvh;width:min(100vw,560px)}
@@ -520,6 +525,7 @@ body{
 .cb-barra{display:flex;align-items:center;gap:8px}
 .cb-energia{flex:0 0 auto;background:linear-gradient(180deg,#2b3f55,#16283a);border:2px solid var(--ouro);border-radius:999px;padding:2px 10px;font-weight:900;color:#ffd877;font-size:.95rem}
 .cb-energia b{font-size:1.15rem}
+.cb-energia .ico{width:1.3em;height:1.3em}
 .cb-instr{flex:1;text-align:center;font-size:.8rem;color:var(--txt);line-height:1.2}
 .cb-pilha{flex:0 0 auto;font-size:.78rem;color:var(--txt-fraco);font-weight:800}
 .cb-acoes{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
@@ -533,22 +539,26 @@ body{
 .cb-troca{background:rgba(0,0,0,.3);border:1px solid rgba(232,200,132,.3);border-radius:10px;padding:6px;display:flex;align-items:center;gap:6px;color:var(--txt);font-family:inherit;cursor:pointer}
 .cb-troca .moldura{width:38px;border-width:2px}
 .cb-troca small{font-size:.7rem;text-align:left}
-.cb-mao{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:9px 7px;padding-top:6px;transition:opacity .2s}
+.cb-mao{display:flex;gap:8px;padding:10px 4px 6px;overflow-x:auto;scroll-snap-type:x proximity;transition:opacity .2s;justify-content:safe center;scrollbar-width:thin}
+.cb-mao .carta-jogo{flex:0 0 clamp(108px,19%,140px);width:auto;scroll-snap-align:center}
 .cb-mao.travada{opacity:.55;pointer-events:none}
-.cb-mao .carta-jogo{cursor:pointer;transition:transform .12s,box-shadow .12s;min-height:52px}
+.cb-mao .carta-jogo{cursor:pointer;transition:transform .12s,box-shadow .12s}
 .cb-mao .carta-jogo:hover{transform:translateY(-2px)}
-.cb-mao .carta-jogo.escolhida{transform:translateY(-4px);box-shadow:0 0 0 3px #7fdc8f,0 6px 14px rgba(0,0,0,.4)}
+.cb-mao .carta-jogo.escolhida{transform:translateY(-6px);box-shadow:0 0 0 3px #7fdc8f,0 6px 14px rgba(0,0,0,.4)}
 .cb-mao .carta-jogo.cara{filter:grayscale(.8);opacity:.6}
-.cb-mao .cj-desc{font-size:.7rem}
 .cb-mao-vazia{color:var(--txt-fraco);font-size:.8rem;text-align:center;grid-column:1/-1}
 .cb-fim-turno{position:sticky;bottom:0;z-index:3;box-shadow:0 -6px 14px rgba(8,16,26,.8);background:linear-gradient(180deg,#c14440,#8d2a2a);color:#ffe9c2;border:2px solid var(--ouro);border-radius:12px;padding:10px;font-family:'Cinzel',serif;font-weight:700;font-size:1rem;cursor:pointer}
 .cb-fim-turno:disabled{opacity:.45;cursor:default}
 .cb-fim-turno.pulsa{animation:pulsa 1.4s ease-in-out infinite}
 .cb .arena-fim{position:absolute;inset:0;margin:0;justify-content:center;background:rgba(8,16,26,.94);border-radius:16px;padding:20px;z-index:5}
 .cb .arena-fim.oculto{display:none}
-.fim-carta{width:min(300px,90%);text-align:left}
+.fim-carta{width:130px}
 .fim-botoes{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
-@media(max-width:420px){ .cb-mao{grid-template-columns:repeat(2,minmax(0,1fr))} .cb-mao .cj-desc{font-size:.66rem} .cb-mao .carta-jogo{grid-template-columns:30px 1fr} .cb-mao .cj-arte{width:30px;height:30px} }
+@media(max-width:420px){ .lista-cartas{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 7px} }
+.ico{width:1.25em;height:1.25em;vertical-align:-.28em;object-fit:contain}
+.cb-energia{display:inline-flex;align-items:center;gap:3px}
+.cb-pilha{display:inline-flex;align-items:center;gap:4px}
+.cb-verso{width:16px;aspect-ratio:2/3;border-radius:2px;box-shadow:1px 1px 0 #0a1420,2px 2px 0 #23364a}
 
 /* ============================ CONFIGURAÇÕES (modal central) ============================ */
 .gaveta.central{align-items:center;padding:16px}

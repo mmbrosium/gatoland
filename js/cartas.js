@@ -63,6 +63,10 @@ function cartaAleatoria(){ // pesos por raridade (baú das missões)
 
 /* ícone provisório em pixel: o emoji desenhado em 16x16 e ampliado sem suavizar */
 const _artes={};
+const ARTE_PRONTA=['racao','arranhao','lambida','caixa','capacete','coleira','sininho','bote','miado','novelo','guia','sache','pena','bola','duplo','erva','garras','ronrom','rugido'];
+ARTE_PRONTA.forEach(id=>{ if(CARTAS[id]) CARTAS[id].arte=`img/cartas/${id}.png`; });
+/* ícones de interface em pixel; o texto do lado continua igual */
+const ICO=n=>`<img class="ico" src="img/cartas/${n}.png" alt="" />`;
 function arteCarta(id){
   const c=CARTAS[id]; if(c.arte) return c.arte;
   if(_artes[id]) return _artes[id];

@@ -1,5 +1,7 @@
 # Artes em pixel das cartas (32×32)
 
+> **Status (11/12):** 19 das 20 cartas já têm arte (`img/cartas/<id>.png`), mais os extras patinha, energia, trocar e habilidade, e as molduras `moldura_comum/raro/epico/lendario.jpg` + `verso.jpg`. Falta só o **peitoral** (a primeira versão saiu como armadura de gente; enquanto isso a carta usa o emoji). Pra pôr uma arte nova: salve em `img/cartas/<id>.png` e inclua o id em `ARTE_PRONTA` no `js/cartas.js`. As imagens do Gemini vêm em 2000×2000 com fundo cinza; o recorte e a redução pra 160×160 foram feitos por script (tira o fundo pelos cantos e corta no objeto).
+
 Hoje o jogo usa um ícone provisório (o emoji da carta desenhado em 16×16 e ampliado). Quando você gerar as artes, salve cada uma como `img/cartas/<id>.png` e me avise que eu ligo no jogo. Também dá pra pôr direto em `js/cartas.js`, no campo `arte:'img/cartas/<id>.png'` da carta.
 
 ## Regras para todas

@@ -34,10 +34,10 @@ const Batalha = (()=>{
   }
   function cartaHTML(id,{qtd,custoOk=true,attrs=''}={}){
     const c=CARTAS[id];
-    return `<div ${attrs} class="carta-jogo c-${c.rar} t-${c.tipo} ${custoOk?'':'cara'}" data-carta="${id}">
+    return `<div ${attrs} class="carta-jogo c-${c.rar} t-${c.tipo} ${custoOk?'':'cara'}" data-carta="${id}" aria-label="${c.nome}, custa ${c.custo}">
       <span class="cj-custo">${c.custo}</span>
-      <img class="cj-arte" src="${arteCarta(id)}" alt="" />
-      <b class="cj-nome">${c.nome}</b>
+      <span class="cj-janela">${c.arte?`<img class="cj-arte" src="${c.arte}" alt="" loading="lazy" />`:`<span class="cj-emoji">${c.icone}</span>`}${c.tipo==='equip'?'<span class="cj-tipo">equip.</span>':''}</span>
+      <b class="cj-nome${c.nome.length>13?' longo':''}">${c.nome}</b>
       <small class="cj-desc">${c.desc}</small>
       ${qtd!=null?`<span class="cj-qtd">x${qtd}</span>`:''}
     </div>`;
@@ -207,8 +207,8 @@ const Batalha = (()=>{
     });
     $b('#cb-res-j').textContent=est.rj?`🐱 reserva ×${est.rj}`:'';
     $b('#cb-res-i').textContent=est.ri?`🐱 reserva ×${est.ri}`:'';
-    $b('.cb-energia').innerHTML=`<b>${est.en.j}</b> ⚡`;
-    $b('.cb-pilha').textContent=`🂠 ${B.pilha.j.length}`;
+    $b('.cb-energia').innerHTML=`${ICO('energia')}<b>${est.en.j}</b>`;
+    $b('.cb-pilha').innerHTML=`<img class="cb-verso" src="img/cartas/verso.jpg" alt="" /><b>${B.pilha.j.length}</b>`;
     $b('.cb-rodada').textContent=`Rodada ${Math.min(B.rodada,LIMITE_RODADAS)}`;
   }
   const flutuar=(el,txt,cls)=>{ const s=document.createElement('span'); s.className='flutua '+cls; s.textContent=txt; el.appendChild(s); setTimeout(()=>s.remove(),900); };
@@ -280,9 +280,9 @@ const Batalha = (()=>{
     if(minhaVez && sel.ator && sel.carta==null){
       const u=sel.ator, tipo=Motor.ativaDe(B,u), at=ATIVAS[u.cat.id];
       const res=B.reserva.j.filter(Motor.vivo);
-      acoes.innerHTML=`<button class="cb-acao ${sel.acao!=='hab'&&!sel.trocar?'ativa':''}" data-acao="patinha">🐾 Patinha <small>1⚡</small></button>`+
-        (at?`<button class="cb-acao ${sel.acao==='hab'?'ativa':''}" data-acao="hab" ${(!tipo||u.cd>0)?'disabled':''} title="${tipo?DESC_ATIVA[tipo]:'Ninguém usou habilidade ainda'}">✨ ${tipo?NOME_ATIVA[tipo]:'Tática'} <small>${u.cd>0?u.cd+'⏳':'1⚡'}</small></button>`:'')+
-        (res.length?`<button class="cb-acao ${sel.trocar?'ativa':''}" data-acao="trocar">🔄 Trocar <small>1⚡</small></button>`:'')+
+      acoes.innerHTML=`<button class="cb-acao ${sel.acao!=='hab'&&!sel.trocar?'ativa':''}" data-acao="patinha">${ICO('patinha')} Patinha <small>1⚡</small></button>`+
+        (at?`<button class="cb-acao ${sel.acao==='hab'?'ativa':''}" data-acao="hab" ${(!tipo||u.cd>0)?'disabled':''} title="${tipo?DESC_ATIVA[tipo]:'Ninguém usou habilidade ainda'}">${ICO('habilidade')} ${tipo?NOME_ATIVA[tipo]:'Tática'} <small>${u.cd>0?u.cd+'⏳':'1⚡'}</small></button>`:'')+
+        (res.length?`<button class="cb-acao ${sel.trocar?'ativa':''}" data-acao="trocar">${ICO('trocar')} Trocar <small>1⚡</small></button>`:'')+
         `<button class="cb-acao cancelar" data-acao="cancelar" aria-label="Cancelar">✕</button>`+
         (sel.trocar?`<div class="cb-trocas">${res.map(r=>`<button class="cb-troca" data-res="${B.reserva.j.indexOf(r)}">${molduraHTML(r.cat,false)}<small>${r.cat.nome}<br>${r.hp}/${r.max}</small></button>`).join('')}</div>`:'');
       acoes.querySelectorAll('[data-acao]').forEach(b=>b.addEventListener('click',()=>acaoBarra(b.dataset.acao)));

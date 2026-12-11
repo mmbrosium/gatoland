@@ -261,3 +261,4 @@ Pode consultar ele em caso de dúvida ("leva o tempo que for").
   vibração/idioma/backup), música medieval gerada, filtros da GatoPédia, cenário em pixel art medieval cobrindo
   a tela toda, e a **batalha virou jogo de cartas** (cartas.js + batalha.js reescritos, loja, baú das missões,
   escolha de nível ao repetir, jogar de novo). Prompts das artes em ARTE_PIXEL.md.
+- **v0.5.1** (12/12): artes do usuário ligadas: 19 ícones de carta + 4 ícones da batalha (patinha, energia, trocar, habilidade); carta virou vertical com moldura por raridade (`img/cartas/moldura_*.jpg`) e texto por cima (fonte em `cqw`, escala com a largura); mão da batalha em fileira com rolagem; monte mostra o verso. Peitoral ainda no emoji (arte refeita pendente).
