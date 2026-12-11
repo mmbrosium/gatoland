@@ -92,7 +92,10 @@ function carregar(){
     return s;
   }catch(e){ return estadoNovo(); }
 }
-function salvar(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+function salvar(){
+  // Safari em aba anônima / armazenamento cheio pode lançar erro: o jogo segue, só não persiste
+  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }catch(e){ console.warn('GatoLand: não deu pra salvar o progresso', e); }
+}
 
 /* ------------------------------------------------------------- energia */
 function regenerarEnergia(){
@@ -167,7 +170,10 @@ document.querySelectorAll('.aba').forEach(btn=>{
   });
 });
 
-function render(){
+/* render() = HUD inteiro + coleção (chamar quando a coleção muda).
+   renderHUD() = só energia/ração/botões (roda a cada segundo pro cronômetro). */
+function render(){ renderHUD(); renderColecao(); }
+function renderHUD(){
   regenerarEnergia();
   $('#energia-valor').textContent=state.energia;
   $('#energia-max').textContent=CONFIG.energiaMax;
@@ -184,8 +190,6 @@ function render(){
   if(!girando) btnGirar.textContent=state.energia<CONFIG.custoGiro?'SEM ENERGIA':`GIRAR (−${CONFIG.custoGiro} ⚡)`;
   btnTrocar.disabled=girando||state.racao<CONFIG.racaoPorEnergia||state.energia>=CONFIG.energiaMax;
   btnTrocar.title=`Troca ${CONFIG.racaoPorEnergia} ração por 1 ⚡`;
-
-  renderColecao();
 }
 
 /* ------------------------------------- GatoPédia: cartas agrupadas */
@@ -299,7 +303,7 @@ function girar(){
   if(state.energia<CONFIG.custoGiro){ render(); return; }
   girando=true; aviso.textContent=''; resultado.classList.add('oculto');
   if(state.energia>=CONFIG.energiaMax) state.ultimaRegen=Date.now();
-  state.energia-=CONFIG.custoGiro; salvar(); render();
+  state.energia-=CONFIG.custoGiro; salvar(); renderHUD();
 
   const vencedor=sortearGato();
   montarEsteira(vencedor);
@@ -344,7 +348,7 @@ function trocarRacao(){
   if(state.racao<CONFIG.racaoPorEnergia||state.energia>=CONFIG.energiaMax) return;
   state.racao-=CONFIG.racaoPorEnergia;
   state.energia=Math.min(CONFIG.energiaMax,state.energia+1);
-  salvar(); render();
+  salvar(); renderHUD();
 }
 function resetar(){
   if(!confirm('Apagar todo o progresso neste navegador?')) return;
@@ -411,4 +415,4 @@ btnReset.addEventListener('click',resetar);
 /* boot */
 montarEsteira(gatoVisual());
 render();
-setInterval(()=>{ if(!girando) render(); },1000);
+setInterval(()=>{ if(!girando) renderHUD(); },1000);

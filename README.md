@@ -15,9 +15,9 @@ Header fixo com duas abas (dá pra crescer depois):
 
 ## Como funciona (MVP)
 
-- **Energia (⚡):** gasta 1 por giro. Regenera +1 a cada 5 min, até o teto (10).
+- **Energia (⚡):** gasta 1 por giro. Regenera +1 a cada 3 min, até o teto (10).
 - **Ração (🍖):** vem das duplicatas. Pode ser trocada por energia.
-- **Duplicata:** gato repetido dá ração **e** sobe o nível daquele gato (cada 3 cópias = +1 nível).
+- **Duplicata:** gato repetido dá ração (Comum 1 · Raro 1 · Épico 2 · Lendário 5) **e** sobe o nível daquele gato (cada 3 cópias = +1 nível). 3 de ração = 1 ⚡.
 - **Raridade:** Comum / Raro / Épico / Lendário (chances 60 / 25 / 12 / 3%).
 - **16 gatos** no catálogo atual.
 - **Persistência:** `localStorage`, com `schema` versionado pra facilitar a migração pro servidor.
