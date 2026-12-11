@@ -189,7 +189,7 @@ function abrirGaveta(id){
     corpo.innerHTML=`
       <div class="gaveta-cab">
         ${molduraHTML(c,false)}
-        <div><h3>${c.nome}</h3><div class="tag t-${c.raridade}">${RARIDADES[c.raridade].nome} · Nível ${nv} · ${t.copias}x</div>
+        <div><h3>${c.nome}</h3><div class="tag t-${c.raridade}">${RARIDADES[c.raridade].nome} · Nível ${nv} · ${t.copias}x${c.anim?" · ✨ animada":""}</div>
         <small class="gaveta-prox">Mais ${prox} cópia${prox>1?'s':''} pro nível ${nv+1}</small></div>
       </div>
       <div class="gaveta-stats">

@@ -12,7 +12,7 @@ HTML, CSS e JS puro, **sem framework e sem build**. Roda no GitHub Pages.
 - Site: https://mmbrosium.github.io/gatoland/
 - O jogador joga **no celular, em pé (retrato)**. Teste sempre nesse formato (iPhone 13 no Playwright).
 - Idioma: português do Brasil, tom descontraído ("gatinho", "bora"). Todo texto novo em PT.
-- Versão atual: **0.3.0** (`APP_VERSION` em `js/dados.js` + `VERSAO` em `sw.js`).
+- Versão atual: **0.4.0** (`APP_VERSION` em `js/dados.js` + `VERSAO` em `sw.js`).
 
 ## Estrutura
 
@@ -28,7 +28,7 @@ js/batalha.js         # motor da batalha 3x3 + aba Batalha (deck, campanha) + ar
 sw.js                 # service worker (offline). SUBIR A VERSAO A CADA MUDANÇA.
 manifest.webmanifest  # PWA (instalar na tela inicial)
 icons/                # ícones do app (gerados com ImageMagick a partir do GatoOlhudo)
-img/gato-*.webp       # 16 figurinhas (WebP, máx. 320px)
+img/gato-*.webp       # 60 figurinhas (WebP; estáticas 320px, animadas 200–240px)
 ```
 
 Ordem dos scripts importa: `cenario → dados → estado → efeitos → game → batalha`.
@@ -51,7 +51,7 @@ Todo progresso do jogo passa por `evento(tipo)` em `game.js` (missões + conquis
 | Presente diário (ciclo de 7 dias, perdeu um dia volta pro 1; abre sozinho) | `DIARIO`, `abrirDiario` |
 | 3 missões por dia (sorteio fixo pela data, sem repetir tipo) | `MISSOES`, `garantirMissoesDoDia`, `evento()` |
 | 13 conquistas com prêmio automático e títulos | `CONQUISTAS`, `checarConquistas` |
-| Batalha 3x3 automática, todas as 16 habilidades implementadas | `batalha.js` `simular()` |
+| Batalha 3x3 automática: 16 habilidades especiais (por id) + efeitos combináveis (campo `efeito`) | `batalha.js` `simular()` (lista de efeitos no comentário do topo) |
 | Deck (até 3, botão Auto) e campanha de 10 fases (uma por bioma, 2 chefes) | `batalha.js` `render()`, `CAMPANHA` |
 | Arena: barras de vida, número flutuando, log, velocidade 1x/2x/4x, pular | `batalha.js` `lutar()` |
 | Instruções com tabela de chances (exigência de loja de app) | `renderInstru` |
@@ -92,6 +92,20 @@ Lendário + 2 épicos Nv3 100 100 100 100 100 100  99 100  95 ~35
 ```
 O chefe final é desafio de fim de jogo de propósito. Script de teste: ver "Como testar".
 
+## Catálogo: 60 gatos (27 comuns, 16 raros, 11 épicos, 6 lendários)
+
+- **Leva 1 (16):** os originais, com habilidades especiais ligadas pelo `id` em `batalha.js`.
+- **Leva 2 (44, 11/12):** vieram do zip de figurinhas do WhatsApp do jogador (`sticko.zip`, 122 figurinhas).
+  Usam o campo `efeito` (combinável). 5 são animadas (`anim:true`): Banana, Fofoqueiro, Fantasma, Dançarino, Falante.
+  - **Ficaram de fora:** hamsters (nº 13–36 do zip, não são gatos); figurinhas com texto por cima; com pessoa
+    real ou personagem de anime; de teor adulto; repetidas ou que já estavam no jogo; e o "focinho" (close de
+    nariz que pode ser lido de forma constrangedora). Desenhos/pixel art também ficaram de fora (destoam das fotos).
+  - Fundo transparente foi preenchido com `#1b2d3e`. Nomes, raridades e habilidades foram propostos por mim
+    e **ainda precisam da aprovação do jogador**.
+- Equilíbrio dentro da raridade (time com o gato + 2 da mesma raridade vs. 3 aleatórios, 500 lutas, Nv1):
+  tudo entre ~36% e ~66%. Extremos são originais (GatoSoneca 36%, GatoBagre 66%).
+  Reavaliar se mexer em efeito: script na seção "Como testar".
+
 ## Como adicionar gatos (o jogador quer MUITOS mais)
 
 1. Foto quadrada (ou quase) do gato, de preferência o rosto centralizado. Converter:
@@ -99,7 +113,10 @@ O chefe final é desafio de fim de jogo de propósito. Script de teste: ver "Com
 2. Uma linha em `CATS` (`js/dados.js`): `id`, `nome` (padrão "Gato" + apelido), `raridade`, `img`, `attrs`
    (atk+def+vel somam ~16 nos comuns, ~21 nos raros, ~23–25 nos épicos, ~25–27 nos lendários; vida 18–26 até
    épico, 30+ no lendário), `desc`, `hab`.
-3. Se a habilidade for nova, implementar em `simular()` (`batalha.js`) com o mesmo `id`.
+3. Habilidade: de preferência um `efeito` da lista do topo do motor (`batalha.js`), combinando chaves
+   (ex.: `efeito:{escudo:6, blindado:1}`). Só crie regra nova por `id` se nenhum efeito servir.
+   Figurinha animada: `convert in.webp -coalesce -resize 240x240^ -gravity center -extent 240x240 -quality 60 out.webp`
+   (mantenha abaixo de ~300 KB) e marque `anim:true`.
 4. Opcional: `evento:'natal'` pra gato sazonal (janela em `EVENTOS`).
 5. Pôr a imagem na lista `ARQUIVOS` do `sw.js` e subir a `VERSAO`.
 6. Se for de evento, não entra nas conquistas de completar raridade/GatoPédia (já tratado).
@@ -116,6 +133,8 @@ Playwright já vem instalado (`require('playwright')`). Use `devices['iPhone 13'
 - `Batalha.simular(timeJ, timeI, forca)` → luta instantânea (`time = [{cat:gatoPorId(id), nivel:n}, ...]`).
 - `state` é o save inteiro; `salvar()` grava. `localStorage.clear()` zera.
 - Testar equilíbrio: rodar `Batalha.simular` centenas de vezes por fase (como na tabela acima).
+- Equilíbrio por gato: pra cada gato, montar time `[gato, 2 aleatórios da mesma raridade]` (Nv1) contra 3
+  aleatórios da mesma raridade, 500 lutas; o ideal é ficar entre ~40% e ~60%.
 
 ## Como publicar
 
@@ -124,8 +143,10 @@ Playwright já vem instalado (`require('playwright')`). Use `devices['iPhone 13'
 
 ## Pendências / ideias
 
-1. **Mais gatos** (pedido do jogador em 11/12). Esperando as fotos dele. Sugestão: um gato de **Natal** pra já
-   estrear o sistema de eventos (`EVENTOS.natal` vai de 01/12 a 31/12).
+1. **Aprovar a leva 2** (nomes, raridades, habilidades). Ainda falta um gato de **Natal** pra estrear
+   `EVENTOS.natal` (01/12 a 31/12): nenhuma figurinha do zip era natalina.
+1b. Campanha ainda só usa os 16 originais como inimigos. Ideia: fases 11–15 com a leva 2.
+1c. GatoPédia com 60 cartas ficou longa (~9600px no celular): filtro "só os meus" / por raridade / busca.
 2. Aprovar as mudanças de habilidade (lista acima).
 3. Fase 4 do roadmap, precisa de decisão/conta do jogador:
    - Conta + save na nuvem (Supabase ou Firebase). O backup por código é o tapa-buraco até lá.
@@ -140,3 +161,5 @@ Playwright já vem instalado (`require('playwright')`). Use `devices['iPhone 13'
 - **v0.2** (11/12): corrigido cenário trocando no celular, GatoPédia recriada a cada segundo, moldura quadrada,
   silhueta reconhecível, imagens pesadas, oval da coroa do Lendário, selo de cópias colado no nome.
 - **v0.3** (11/12): roadmap fases 1–3 inteiras + compartilhar e backup da fase 4 (tudo da tabela "O que já existe").
+  PR #1 mergeado na `main`.
+- **v0.4** (11/12): +44 gatos das figurinhas do Zap; motor de batalha com efeitos combináveis; tag "✨ animada".
