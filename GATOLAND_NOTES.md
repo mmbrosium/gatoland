@@ -12,26 +12,28 @@ HTML, CSS e JS puro, **sem framework e sem build**. Roda no GitHub Pages.
 - Site: https://mmbrosium.github.io/gatoland/
 - O jogador joga **no celular, em pé (retrato)**. Teste sempre nesse formato (iPhone 13 no Playwright).
 - Idioma: português do Brasil, tom descontraído ("gatinho", "bora"). Todo texto novo em PT.
-- Versão atual: **0.4.0** (`APP_VERSION` em `js/dados.js` + `VERSAO` em `sw.js`).
+- Versão atual: **0.5.0** (`APP_VERSION` em `js/dados.js` + `VERSAO` em `sw.js`).
 
 ## Estrutura
 
 ```
-index.html            # header (som, presente, ?), 3 abas, modais (instruções, diário, carta, figurinha, arena)
+index.html            # header (⚙️ config, 🎁 presente, ?), 3 abas, modais (config, instruções, diário, carta, figurinha, arena)
 css/styles.css        # visual (tema noite nevada, Cinzel + Nunito, dourado). Peças da v0.3 no fim do arquivo.
-js/cenario.js         # fundo procedural em SVG (10 biomas). RNG com semente: mesma cena ao redimensionar.
+js/cenario.js         # fundo procedural em PIXEL ART (canvas pequeno ampliado), medieval, 10 biomas, ~12 qps. Semente fixa por abertura.
 js/dados.js           # TODOS os números e conteúdos: CONFIG, RARIDADES, CATS, EVENTOS, DIARIO, MISSOES, CONQUISTAS, CAMPANHA
 js/estado.js          # save no localStorage (schema 3), migração, backup (código GL1.), energia, utilidades
-js/efeitos.js         # som sintetizado (WebAudio, sem arquivos), vibração, confete, toasts, tela do Lendário
+js/cartas.js          # batalha de CARTAS: catálogo CARTAS, baralhos da IA, Motor (regras) e IA. Sem tela.
+js/efeitos.js         # áudio (efeitos + música medieval gerada, volumes separados), vibração, avisos, confete, Lendário
 js/game.js            # roleta, GatoPédia, gaveta, compartilhar carta, missões, conquistas, diário, boot, PWA
-js/batalha.js         # motor da batalha 3x3 + aba Batalha (deck, campanha) + arena animada
+js/batalha.js         # aba Batalha (Fases · Time · Cartas · Loja) + arena de cartas interativa
 sw.js                 # service worker (offline). SUBIR A VERSAO A CADA MUDANÇA.
 manifest.webmanifest  # PWA (instalar na tela inicial)
 icons/                # ícones do app (gerados com ImageMagick a partir do GatoOlhudo)
 img/gato-*.webp       # 60 figurinhas (WebP; estáticas 320px, animadas 200–240px)
+img/cartas/           # (futuro) artes 32x32 das cartas. Prompts em ARTE_PIXEL.md
 ```
 
-Ordem dos scripts importa: `cenario → dados → estado → efeitos → game → batalha`.
+Ordem dos scripts importa: `cenario → dados → cartas → estado → efeitos → game → batalha` (estado usa `cartasIniciais()`).
 Todo progresso do jogo passa por `evento(tipo)` em `game.js` (missões + conquistas).
 
 ## O que já existe
@@ -51,14 +53,18 @@ Todo progresso do jogo passa por `evento(tipo)` em `game.js` (missões + conquis
 | Presente diário (ciclo de 7 dias, perdeu um dia volta pro 1; abre sozinho) | `DIARIO`, `abrirDiario` |
 | 3 missões por dia (sorteio fixo pela data, sem repetir tipo) | `MISSOES`, `garantirMissoesDoDia`, `evento()` |
 | 13 conquistas com prêmio automático e títulos | `CONQUISTAS`, `checarConquistas` |
-| Batalha 3x3 automática: 16 habilidades especiais (por id) + efeitos combináveis (campo `efeito`) | `batalha.js` `simular()` (lista de efeitos no comentário do topo) |
-| Deck (até 3, botão Auto) e campanha de 10 fases (uma por bioma, 2 chefes) | `batalha.js` `render()`, `CAMPANHA` |
-| Arena: barras de vida, número flutuando, log, velocidade 1x/2x/4x, pular | `batalha.js` `lutar()` |
+| **Batalha de cartas** (manual, energia por turno). Regras na seção abaixo | `cartas.js` `Motor`, `batalha.js` |
+| Time 3 + 2 reservas, baralho 15 cartas (até 3 iguais, Auto), loja de cartas com ração + baú surpresa | `batalha.js` `renderTime/renderCartas/renderLoja` |
+| Campanha 10 fases: cada 1ª vitória dá uma carta nova; repetir escolhe nível original ou do seu time; "Jogar de novo" | `CAMPANHA`, `renderCampanha`, `terminar()` |
+| Baú das missões: fez as 3 do dia, ganha uma carta aleatória | `game.js` (resgate de missão), `cartaAleatoria` |
 | Instruções com tabela de chances (exigência de loja de app) | `renderInstru` |
 | PWA: instala e abre offline | `sw.js`, `manifest.webmanifest` |
 | Backup/restauração por código de texto (até ter conta na nuvem) | `exportarCodigo`/`importarCodigo` |
 | Acessibilidade: cartas por teclado, foco preso nos modais, Esc fecha, `prefers-reduced-motion` | `clicavel`, `abrirModal` |
-| Botão de som (liga/desliga) | `state.opcoes.som` |
+| Configurações (⚙️, menu central desfocado): como jogar, música e efeitos (volume + liga/desliga), vibração, idioma (só PT, estrutura `IDIOMAS`/`TEXTOS`/`t()`), exportar/importar/apagar | `game.js` `renderConfig`, `state.opcoes` |
+| Música de fundo medieval gerada na hora (ré dórico: bordão, alaúde, flauta, tambor), começa no 1º toque | `efeitos.js` `Musica` |
+| Avisos: compactos, máx. 3, ✕ e arrastar pro lado | `efeitos.js` `toast` |
+| GatoPédia: filtros (todos/meus/novos/faltando, raridade), ordenar por ⚔️🛡️💨❤️⭐, "✓ Ver todos" | `game.js` `filtroPedia` |
 
 ### Números atuais (ajustáveis em `js/dados.js`)
 - Raridade: Comum 60% · Raro 25% · Épico 12% · Lendário 3%. Ração por duplicata 1/1/2/5. 3 ração = 1 ⚡.
@@ -79,29 +85,43 @@ voltar algum número, é só mudar o `hab` em `dados.js` E a regra com o mesmo i
 - GatoInteligente: ganhou **recarga 3**; copia só as ativas (Berro, Buquê, Dose, Hipnose).
 - GatoOlhudo: "controla o inimigo" → **o inimigo ataca o próprio time no próximo turno**.
 
-### Equilíbrio da campanha (testado com 300 lutas simuladas por célula)
-% de vitória por fase (1 a 10):
+### Regras da batalha de cartas (v0.5)
+- Time: 3 em campo + 2 reservas. Reserva entra sozinha quando alguém cai (só age no turno seguinte); trocar custa 1 ⚡.
+- Turno: 3 ⚡ (chefe final do adversário: 4), compra até 5 cartas, descarta a mão no fim. Cada gato age 1x por turno.
+- 🐾 Patinha (1 ⚡) não é carta: sempre disponível. Cartas de ataque gastam a vez do gato; suporte/equip não.
+- Equipamentos ficam a luta toda (1 de cada tipo por gato): coleira +2 atk, peitoral +3 atk +2 def,
+  capacetinho +3 def e imune a atordoar, guia +3 vel +1 atk.
+- Velocidade: alvo mais rápido que o atacante desvia 3% por ponto de diferença (até 25%).
+- Habilidades ativas dos originais viraram botão ✨ (1 ⚡, gasta a vez, recarga): Berro, Buquê, Dose, Hipnose,
+  Tática (GatoInteligente copia a última usada). Passivas e `efeito` dos gatos novos valem como antes.
+- Provoca: ataques de alvo único têm que ir nele. Atordoado/hipnotizado perde a vez no início do turno dele.
+- Limite de 30 rodadas → decide pela % de vida. Desistir/fechar no meio conta derrota.
+- 20 cartas em `CARTAS` (4 raridades). Preço na loja: 4/9/18/35 🍖; baú 6 🍖. Baralho inicial em `BARALHO_INICIAL`.
+- Arte: ícone provisório = emoji em 16x16 ampliado (`arteCarta`). Arte final: campo `arte` (ver ARTE_PIXEL.md).
+
+### Equilíbrio da campanha de cartas (IA x IA, 150 lutas por célula; o jogador humano joga melhor que a IA)
+% de vitória por fase (1 a 10), baralho inicial pros comuns, baralho bom pros outros:
 ```
-3 comuns Nv1            100  70  27  12   6   1   0   0   0   0
-2 raros + 1 comum Nv1   100  98  81  63  41  21   2   0   1   0
-3 raros Nv2             100 100 100  98  92  91  50  18  14   0
-1 épico + 2 raros Nv2   100 100  99  99  90  97  49  23  14   0
-3 épicos Nv3            100 100 100 100  99 100  89  85  60   2
-Lendário + 2 épicos Nv3 100 100 100 100 100 100  99 100  95 ~35
-2 Lendários + épico Nv4 100 100 100 100 100 100 100 100 100  80
+5 comuns Nv1                  100 100  61  71  56   5  23   4   0   0
+2 raros + 3 comuns Nv1        100 100  91  96  95  63  72  31  14   1
+1 épico + 2 raros + 2 com Nv2 100 100 100 100 100  89  95  85  44  20
+lend + 2 épicos + 2 raros Nv3 100 100 100 100 100 100 100  99  97  71
 ```
-O chefe final é desafio de fim de jogo de propósito. Script de teste: ver "Como testar".
+Script: `Motor.simular({...})` rodado na página (ver "Como testar"). Ajuste fino: `forca`, `ia` (0–2, baralho
+do adversário em `BARALHO_IA`), `reservas` e `energia` de cada fase em `CAMPANHA`.
 
 ## Catálogo: 60 gatos (27 comuns, 16 raros, 11 épicos, 6 lendários)
 
-- **Leva 1 (16):** os originais, com habilidades especiais ligadas pelo `id` em `batalha.js`.
+- **Leva 1 (16):** os originais, com habilidades especiais ligadas pelo `id` em `cartas.js` (`golpe`, `ATIVAS`).
 - **Leva 2 (44, 11/12):** vieram do zip de figurinhas do WhatsApp do jogador (`sticko.zip`, 122 figurinhas).
   Usam o campo `efeito` (combinável). 5 são animadas (`anim:true`): Banana, Fofoqueiro, Fantasma, Dançarino, Falante.
   - **Ficaram de fora:** hamsters (nº 13–36 do zip, não são gatos); figurinhas com texto por cima; com pessoa
     real ou personagem de anime; de teor adulto; repetidas ou que já estavam no jogo; e o "focinho" (close de
     nariz que pode ser lido de forma constrangedora). Desenhos/pixel art também ficaram de fora (destoam das fotos).
-  - Fundo transparente foi preenchido com `#1b2d3e`. Nomes, raridades e habilidades foram propostos por mim
-    e **ainda precisam da aprovação do jogador**.
+  - Fundo transparente foi preenchido com `#1b2d3e`.
+- **Curadoria é minha (decisão do jogador, 11/12):** ele manda as figurinhas e EU escolho quais entram, dou nome,
+  raridade, atributos e habilidade, sem pedir aprovação gato por gato. Ele só aponta se algo incomodar.
+- **O acervo dele tem ~1 GB de figurinhas**; o `sticko.zip` foi menos de 20%. Vão chegar mais levas.
 - Equilíbrio dentro da raridade (time com o gato + 2 da mesma raridade vs. 3 aleatórios, 500 lutas, Nv1):
   tudo entre ~36% e ~66%. Extremos são originais (GatoSoneca 36%, GatoBagre 66%).
   Reavaliar se mexer em efeito: script na seção "Como testar".
@@ -130,9 +150,12 @@ python3 -m http.server 8765          # na raiz do repo
 ```
 Playwright já vem instalado (`require('playwright')`). Use `devices['iPhone 13']`. Coisas úteis no console da página:
 - `mostrarResultado(registrarGanho(gatoPorId('olhudo'))); render();` → simula ganhar um gato.
-- `Batalha.simular(timeJ, timeI, forca)` → luta instantânea (`time = [{cat:gatoPorId(id), nivel:n}, ...]`).
+- `Motor.simular({timeJ, timeI, baralhoJ, baralhoI, forcaI, energiaI})` → luta IA x IA instantânea
+  (`time = [{cat:gatoPorId(id), nivel:n}, ...]`, 3 primeiros em campo; baralho = lista de ids de `CARTAS`).
+  Devolve o estado `B` (`B.fim.venceu`, `B.ev` = log de eventos).
+- `Batalha.luta` → a luta aberta na arena (pra testes: `Motor.jogarIA(Batalha.luta,'j')` joga um turno por você).
 - `state` é o save inteiro; `salvar()` grava. `localStorage.clear()` zera.
-- Testar equilíbrio: rodar `Batalha.simular` centenas de vezes por fase (como na tabela acima).
+- Testar equilíbrio: rodar `Motor.simular` centenas de vezes por fase (como na tabela acima).
 - Equilíbrio por gato: pra cada gato, montar time `[gato, 2 aleatórios da mesma raridade]` (Nv1) contra 3
   aleatórios da mesma raridade, 500 lutas; o ideal é ficar entre ~40% e ~60%.
 
@@ -141,12 +164,82 @@ Playwright já vem instalado (`require('playwright')`). Use `devices['iPhone 13'
 1. Subir `APP_VERSION` (`js/dados.js`) e `VERSAO` (`sw.js`) — **sem isso o celular continua com a versão velha em cache**.
 2. Merge na `main`. GitHub Pages publica sozinho (Settings → Pages → branch `main`, pasta `/root`).
 
+## Próximo grande passo: batalha com 3 recursos e rotas (pedido em 12/12) — FILA ATUAL
+
+Ele quer a mecânica do Night of the Full Moon (só a mecânica, nada de nomes/arte de lá) misturada com Pokémon
+(monta o baralho antes) e Hearthstone (mana que cresce). Três tipos de custo de carta:
+- **Livre**: sem custo, joga quantas tiver na mão.
+- **Ação** 🐾: contador **do time, 2 por turno** (qualquer gato gasta).
+- **Mana** 🔮: **começa em 1, +1 por turno até 10, recarrega cheia** a cada turno.
+
+**Rotas** (decisão dele: **cada gato tem rota**; os gatos do time definem quais cartas podem entrar no baralho;
+time misto = baralho híbrido). Cartas atuais (ração, coleira, peitoral...) viram neutras.
+- Guerreiro 🗡️: quase sem cartas de ação; cartas livres e de mana barata; bate forte, aguenta muito.
+- Arqueiro 🏹: muitas cartas de ação; vários golpes rápidos.
+- Mago 🔮: algumas de ação, mas maioria de mana (caras e fortes).
+Distribuição sugerida dos 60 gatos: atk/def alto = guerreiro, vel alta = arqueiro, habilidade de efeito = mago.
+
+**Baralho: os dois modos** (decisão dele): campanha com baralho fixo (como hoje: monta antes, cartas vêm de
+fases/missões/loja) + um **modo extra roguelike** (começa com baralho básico, escolhe cartas novas entre as lutas,
+some ao terminar).
+
+Plano: (1) Motor com os 3 custos + rota nos gatos + pool de cartas por rota (~10 por rota + neutras);
+(2) montagem de baralho filtrada pelas rotas do time; (3) rebalancear com IA x IA; (4) modo roguelike;
+(5) atualizar ARTE_PIXEL.md com os prompts das cartas novas.
+
+## Pedidos do jogador em 11/12 (noite)
+
+**Status (v0.5.0):** itens 1 a 6 FEITOS. Falta: arte das cartas (ele gera com os prompts do ARTE_PIXEL.md),
+item 7 (app + servidor, depois) e item 8 (próximas figurinhas, ele vai separar).
+
+Ele testou a v0.4 no celular: som e tudo "perfeito, bem bonitinho". Pediu (na ordem que falou):
+
+1. **Avisos (toasts)** se sobrepõem ao layout e não dá pra tirar. Precisa: arrastar pro lado pra dispensar
+   (e/ou ✕), não cobrir o conteúdo.
+2. **Filtros na GatoPédia**: novos, raridade, e ordenar por maior velocidade / defesa / ataque / vida.
+   Botão "ver todos" que tira os selos de "NOVO!" de uma vez.
+3. **Configurações**: engrenagem no canto superior ESQUERDO (o "?" de como jogar fica no direito). Abre um menu
+   central com o resto desfocado. Opções: como jogar; **música de fundo** (barra de volume + liga/desliga);
+   **efeitos sonoros** (barra + liga/desliga); **idioma**; importar / exportar / apagar progresso.
+4. **Música de fundo** tocando (tema medieval).
+5. **Batalha vira jogo de cartas** (NÃO automática):
+   - Deck = **3 gatos + 2 reservas + 15 cartas** (as cartas são os acessórios/ações).
+   - Cartas: **ataque básico = patinha**; **pote de ração** = ação extra no turno; **acessórios** pra dar mais
+     dano etc. (peitoral, capacetinho, coleira, guia); **ataques especiais** próprios.
+   - Arte das cartas em **pixel art 32x32**: eu escrevo os prompts (descrição + tamanho), ele gera as imagens,
+     depois a gente implementa. Fica "mistura de pixelado com foto real".
+   - Bug: na seleção do time, o 3º gato extrapola a largura da tela.
+   - Depois da luta: **jogar de novo**; ao repetir uma fase, escolher o nível dos inimigos: **igual/aproximado ao
+     do meu time** ou **nível original** (pra sentir a evolução). Inimigo de fase nova: sempre no nível previsto.
+   - Talvez recompensa ao terminar missão (mostrar melhor o prêmio).
+6. **Cenário**: (a) **pixelizar** o cenário todo (continua mudando a cada abertura); (b) no PC a geração **não vai
+   até a borda direita** em tela grande: tem que cobrir a largura inteira; (c) tema **medieval / Idade Média**:
+   nada moderno no cenário (nada de prédio; castelo pode). Acessórios das cartas são exceção.
+7. **Depois** (não agora): virar **aplicativo** (download) e ter **servidor** (abrir e jogar online). Ícones do
+   app ele vai fazer em pixel art.
+8. **Figurinhas**: ele vai separar à mão (são ~8.000, muita coisa não é gato). **Prioridade pras animadas**
+   (ele adorou os gatos animados).
+
+Decisões dele (perguntei em 11/12):
+- Turno da batalha: **energia por turno** (estilo Slay the Spire: ganha ⚡ por turno, cada carta custa ⚡; ração dá ⚡).
+- Cartas: vêm de **fases + missões E de uma lojinha com ração** (as duas coisas).
+- Idioma: **só o seletor por enquanto** (estrutura pronta, só PT); traduzir quando o jogo estabilizar.
+- Música: **eu crio no próprio jogo** (trilha medieval sintetizada, sem arquivo); dá pra trocar por arquivo depois.
+
+Pode consultar ele em caso de dúvida ("leva o tempo que for").
+
 ## Pendências / ideias
 
-1. **Aprovar a leva 2** (nomes, raridades, habilidades). Ainda falta um gato de **Natal** pra estrear
-   `EVENTOS.natal` (01/12 a 31/12): nenhuma figurinha do zip era natalina.
+1. **Próximas levas de figurinhas** (~1 GB no total). Antes de crescer muito:
+   - Deduplicar automaticamente contra o que já está no jogo (hash perceptual), não só no olho.
+   - `sw.js` pré-carrega TODAS as imagens: com centenas de gatos isso fica pesado. Trocar imagens pra cache
+     sob demanda (guarda ao ver) e pré-carregar só o código.
+   - Manter a proporção de raridades (~45% comum, ~27% raro, ~18% épico, ~10% lendário) e o equilíbrio por raridade.
+   - Ainda falta um gato de **Natal** pra estrear `EVENTOS.natal` (01/12 a 31/12).
 1b. Campanha ainda só usa os 16 originais como inimigos. Ideia: fases 11–15 com a leva 2.
-1c. GatoPédia com 60 cartas ficou longa (~9600px no celular): filtro "só os meus" / por raridade / busca.
+1c. ~~GatoPédia longa~~ (filtros feitos na v0.5). Falta só uma busca por nome.
+1d. Batalha de cartas: ligar as artes 32x32 quando chegarem; mais cartas (ex.: cartas exclusivas de gatos);
+    habilidade dos gatos da leva 2 como botão ✨; PvP assíncrono no futuro usa o mesmo Motor.
 2. Aprovar as mudanças de habilidade (lista acima).
 3. Fase 4 do roadmap, precisa de decisão/conta do jogador:
    - Conta + save na nuvem (Supabase ou Firebase). O backup por código é o tapa-buraco até lá.
@@ -154,7 +247,7 @@ Playwright já vem instalado (`require('playwright')`). Use `devices['iPhone 13'
    - Social: trocar gatos, PvP assíncrono, ranking semanal.
    - Métricas (retenção D1/D7, onde o jogador desiste). Ex.: Plausible/Umami/GoatCounter.
    - Loja de app via Capacitor (mesmo código).
-4. Ideias soltas: modo "batalha manual" (escolher alvo), mais fases/biomas, loja de ração, molduras desbloqueáveis
+4. Ideias soltas: mais fases/biomas, molduras desbloqueáveis
    pelas conquistas, títulos escolhíveis (hoje fica o último ganho), notificação push do presente diário.
 
 ## Histórico
@@ -163,3 +256,9 @@ Playwright já vem instalado (`require('playwright')`). Use `devices['iPhone 13'
 - **v0.3** (11/12): roadmap fases 1–3 inteiras + compartilhar e backup da fase 4 (tudo da tabela "O que já existe").
   PR #1 mergeado na `main`.
 - **v0.4** (11/12): +44 gatos das figurinhas do Zap; motor de batalha com efeitos combináveis; tag "✨ animada".
+  PR #2 mergeado na `main`; testado o código da `main` (fluxo completo, save antigo, offline, efeitos novos).
+- **v0.5** (11/12–12/12): pedidos da noite de 11/12: avisos dispensáveis, ⚙️ configurações (música/efeitos/
+  vibração/idioma/backup), música medieval gerada, filtros da GatoPédia, cenário em pixel art medieval cobrindo
+  a tela toda, e a **batalha virou jogo de cartas** (cartas.js + batalha.js reescritos, loja, baú das missões,
+  escolha de nível ao repetir, jogar de novo). Prompts das artes em ARTE_PIXEL.md.
+- **v0.5.1** (12/12): artes do usuário ligadas: 19 ícones de carta + 4 ícones da batalha (patinha, energia, trocar, habilidade); carta virou vertical com moldura por raridade (`img/cartas/moldura_*.jpg`) e texto por cima (fonte em `cqw`, escala com a largura); mão da batalha em fileira com rolagem; monte mostra o verso. Peitoral refeito (v0.5.2): as 20 cartas têm arte.

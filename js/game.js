@@ -74,6 +74,7 @@ document.querySelectorAll('.aba').forEach(btn=>btn.addEventListener('click',()=>
 const pilhaModais=[];
 function abrirModal(el){
   el.classList.remove('oculto'); el.setAttribute('aria-hidden','false');
+  el.style.zIndex=pilhaModais.length?String(60+pilhaModais.length*2):''; // modal aberto por cima de outro fica na frente
   pilhaModais.push({el, voltar:document.activeElement});
   const alvo=el.querySelector('[data-foco]')||el.querySelector('button,[href],[tabindex="0"]');
   if(alvo) setTimeout(()=>alvo.focus(),30);
@@ -86,7 +87,10 @@ function fecharModal(el){
 }
 document.addEventListener('keydown',e=>{
   const topo=pilhaModais[pilhaModais.length-1];
-  if(e.key==='Escape' && topo){ fecharModal(topo.el); return; }
+  if(e.key==='Escape' && topo){
+    // no meio de uma luta, Esc não fecha a arena (usa o Desistir)
+    if(topo.el.id==='arena' && typeof Batalha!=='undefined' && Batalha.luta && !Batalha.luta.fim) return;
+    fecharModal(topo.el); return; }
   if(e.key==='Tab' && topo){
     const f=[...topo.el.querySelectorAll('button:not([disabled]),[href],input,[tabindex="0"]')].filter(x=>x.offsetParent!==null);
     if(!f.length) return;
@@ -133,50 +137,92 @@ function renderHUD(){
   const sel=$('#selo-novos'); sel.textContent=novos; sel.hidden=!novos;
   const prontas=state.missoes.lista.filter(m=>m.prog>=missaoDef(m.id).meta&&!m.resgatada).length;
   const sm=$('#selo-missoes'); sm.textContent=prontas; sm.hidden=!prontas;
-  $('#btn-som').textContent=state.opcoes.som?'🔊':'🔇';
 }
 
 /* =========================================================== GatoPédia */
-function renderColecao(){
-  const wrap=$('#colecao'); wrap.innerHTML='';
-  $('#titulo-jogador').textContent = state.titulo ? '« '+state.titulo+' »' : '';
-  const grupos=ORDEM_RARIDADE.map(rar=>({id:rar, nome:RARIDADES[rar].nome, gatos:CATS.filter(c=>c.raridade===rar&&!c.evento)}));
-  for(const [ev,e] of Object.entries(EVENTOS)){
-    const gs=CATS.filter(c=>c.evento===ev && (state.colecao[c.id]||eventoAtivo(ev)));
-    if(gs.length) grupos.push({id:'evento', nome:'Evento: '+e.nome+(eventoAtivo(ev)?' (até '+e.fim.split('-').reverse().join('/')+')':''), gatos:gs});
-  }
-  for(const g of grupos){
-    const tem=g.gatos.filter(c=>state.colecao[c.id]).length;
-    const grupo=document.createElement('div');
-    grupo.innerHTML=`<div class="pedia-grupo-titulo t-${g.id}">${escapar(g.nome)} <span class="cont">· ${tem}/${g.gatos.length}</span></div>`;
-    const grid=document.createElement('div'); grid.className='pedia-grid';
-    for(const c of g.gatos){
-      const t=state.colecao[c.id];
-      const carta=document.createElement('article');
-      carta.className=`carta ${t?'r-'+c.raridade:'bloqueado'}`;
-      if(t){
-        const nv=nivelDoGato(c.id);
-        carta.innerHTML=`
-          ${t.novo?'<span class="selo-novo">NOVO!</span>':''}
+const filtroPedia={ver:'todos', rar:'', ordem:''};
+function cartaPediaHTML(c){
+  const t=state.colecao[c.id];
+  if(!t) return `${molduraHTML(c,true)}
+          <div class="carta-topo"><span class="carta-nome">???</span></div>
+          <div class="carta-rar b-${c.raridade}">${RARIDADES[c.raridade].nome}</div>
+          <p class="carta-desc">Gire pra descobrir este gato.</p>`;
+  const nv=nivelDoGato(c.id);
+  return `${t.novo?'<span class="selo-novo">NOVO!</span>':''}
           ${molduraHTML(c,false)}
           <div class="carta-topo"><span class="carta-nome">${c.nome}</span><span class="selo-copias">${t.copias}x · Nv${nv}</span></div>
           <div class="carta-rar b-${c.raridade}">${RARIDADES[c.raridade].nome}</div>
           <div class="carta-stats">${statsInline(attrsNoNivel(c,nv))}</div>
           <p class="carta-desc">${c.desc}</p>`;
-      }else{
-        carta.innerHTML=`
-          ${molduraHTML(c,true)}
-          <div class="carta-topo"><span class="carta-nome">???</span></div>
-          <div class="carta-rar b-${c.raridade}">${RARIDADES[c.raridade].nome}</div>
-          <p class="carta-desc">Gire pra descobrir este gato.</p>`;
-      }
+}
+function passaFiltro(c){
+  const t=state.colecao[c.id], f=filtroPedia;
+  if(f.rar && c.raridade!==f.rar) return false;
+  if(f.ver==='meus' && !t) return false;
+  if(f.ver==='novos' && !(t&&t.novo)) return false;
+  if(f.ver==='faltando' && t) return false;
+  return true;
+}
+function renderFiltros(){
+  const novos=Object.values(state.colecao).filter(c=>c.novo).length;
+  $('#f-novos').textContent=novos||'';
+  $('#f-vertodos').hidden=!novos;
+  document.querySelectorAll('#filtros [data-ver]').forEach(b=>b.classList.toggle('ativo',b.dataset.ver===filtroPedia.ver));
+  document.querySelectorAll('#filtros [data-rar]').forEach(b=>b.classList.toggle('ativo',b.dataset.rar===filtroPedia.rar));
+  $('#f-ordem').value=filtroPedia.ordem;
+}
+function renderColecao(){
+  const wrap=$('#colecao'); wrap.innerHTML='';
+  $('#titulo-jogador').textContent = state.titulo ? '« '+state.titulo+' »' : '';
+  renderFiltros();
+  let grupos;
+  if(filtroPedia.ordem){
+    // ordenado: uma grade só, do maior pro menor (os não descobertos vão pro fim)
+    const val=c=>{ const t=state.colecao[c.id]; if(!t) return -1; const nv=nivelDoGato(c.id);
+      return filtroPedia.ordem==='nivel' ? nv*1000+t.copias : attrsNoNivel(c,nv)[filtroPedia.ordem]; };
+    const lista=CATS.filter(c=>gatoDisponivel(c)||state.colecao[c.id]).filter(passaFiltro).sort((x,y)=>val(y)-val(x));
+    const rot=$('#f-ordem').selectedOptions[0].textContent;
+    grupos=[{id:'ordem', nome:'Ordenado por '+rot.replace(/^\S+\s/,''), gatos:lista}];
+  }else{
+    grupos=ORDEM_RARIDADE.map(rar=>({id:rar, nome:RARIDADES[rar].nome, gatos:CATS.filter(c=>c.raridade===rar&&!c.evento)}));
+    for(const [ev,e] of Object.entries(EVENTOS)){
+      const gs=CATS.filter(c=>c.evento===ev && (state.colecao[c.id]||eventoAtivo(ev)));
+      if(gs.length) grupos.push({id:'evento', nome:'Evento: '+e.nome+(eventoAtivo(ev)?' (até '+e.fim.split('-').reverse().join('/')+')':''), gatos:gs});
+    }
+    grupos.forEach(g=>{ g.total=g.gatos.length; g.tem=g.gatos.filter(c=>state.colecao[c.id]).length; g.gatos=g.gatos.filter(passaFiltro); });
+  }
+  let mostrados=0;
+  for(const g of grupos){
+    if(!g.gatos.length) continue;
+    mostrados+=g.gatos.length;
+    const grupo=document.createElement('div');
+    const cont = g.total!=null ? `${g.tem}/${g.total}` : `${g.gatos.length}`;
+    grupo.innerHTML=`<div class="pedia-grupo-titulo t-${g.id}">${escapar(g.nome)} <span class="cont">· ${cont}</span></div>`;
+    const grid=document.createElement('div'); grid.className='pedia-grid';
+    for(const c of g.gatos){
+      const t=state.colecao[c.id];
+      const carta=document.createElement('article');
+      carta.className=`carta ${t?'r-'+c.raridade:'bloqueado'}`;
+      carta.innerHTML=cartaPediaHTML(c);
       clicavel(carta,()=>abrirGaveta(c.id), t?c.nome:'Gato não descoberto, '+RARIDADES[c.raridade].nome);
       grid.appendChild(carta);
     }
     grupo.appendChild(grid); wrap.appendChild(grupo);
   }
+  if(!mostrados){
+    const msg={novos:'Nenhum gato novo por enquanto. Gire a roleta! 🎰', faltando:'Você já tem todos desse jeito! 🎉', meus:'Nenhum gato aqui ainda.'}[filtroPedia.ver]||'Nenhum gato com esse filtro.';
+    wrap.innerHTML=`<p class="pedia-vazio">${msg}</p>`;
+  }
   renderConquistas();
 }
+document.querySelectorAll('#filtros [data-ver]').forEach(b=>b.addEventListener('click',()=>{ Som.clique(); filtroPedia.ver=b.dataset.ver; renderColecao(); }));
+document.querySelectorAll('#filtros [data-rar]').forEach(b=>b.addEventListener('click',()=>{ Som.clique(); filtroPedia.rar=b.dataset.rar; renderColecao(); }));
+$('#f-ordem').addEventListener('change',e=>{ filtroPedia.ordem=e.target.value; renderColecao(); });
+$('#f-vertodos').addEventListener('click',()=>{
+  Object.values(state.colecao).forEach(t=>t.novo=false); salvar();
+  if(filtroPedia.ver==='novos') filtroPedia.ver='todos';
+  Som.clique(); renderColecao(); renderHUD();
+});
 
 /* ---- gaveta da carta ---- */
 const gaveta=$('#gaveta');
@@ -410,8 +456,14 @@ function renderMissoes(){
   box.querySelectorAll('[data-missao]').forEach(b=>b.addEventListener('click',()=>{
     const m=state.missoes.lista.find(x=>x.id===b.dataset.missao), d=missaoDef(m.id);
     if(m.resgatada||m.prog<d.meta) return;
-    m.resgatada=true; darPremio(d.premio); salvar(); Som.moeda(); vibrar(20);
-    toast(`Prêmio: <b>${premioTexto(d.premio)}</b>`); render();
+    m.resgatada=true; darPremio(d.premio); Som.moeda(); vibrar(20);
+    toast(`Prêmio: <b>${premioTexto(d.premio)}</b>`);
+    // as 3 do dia feitas: baú com uma carta surpresa
+    if(state.missoes.lista.every(x=>x.resgatada) && !state.missoes.bau){
+      state.missoes.bau=true; const c=cartaAleatoria(); darPremio({carta:c});
+      setTimeout(()=>{ toast(`🧰 Baú das missões: carta <b>${CARTAS[c].icone} ${CARTAS[c].nome}</b>!`,'conquista'); Som.ganho(CARTAS[c].rar); },600);
+    }
+    salvar(); render();
   }));
 }
 
@@ -486,7 +538,32 @@ function renderInstru(){
 $('#btn-instru').addEventListener('click',()=>{ renderInstru(); abrirModal($('#instru')); });
 
 /* =========================================================== som, backup, reset */
-$('#btn-som').addEventListener('click',()=>{ state.opcoes.som=!state.opcoes.som; salvar(); renderHUD(); Som.clique(); });
+/* ---- configurações ---- */
+function renderConfig(){
+  const o=state.opcoes;
+  const chave=(id,on,rot)=>{ const b=$(id); b.setAttribute('aria-checked',on); b.setAttribute('aria-label',rot+(on?' ligada':' desligada')); };
+  chave('#cfg-musica',o.musica,'Música'); chave('#cfg-som',o.som,'Efeitos sonoros'); chave('#cfg-vibrar',o.vibrar,'Vibração');
+  $('#cfg-musica-vol').value=Math.round(o.volMusica*100); $('#cfg-musica-vol').disabled=!o.musica;
+  $('#cfg-som-vol').value=Math.round(o.volSom*100);       $('#cfg-som-vol').disabled=!o.som;
+  $('#cfg-idioma').innerHTML=IDIOMAS.map(i=>`<option value="${i.id}"${i.breve?' disabled':''}${i.id===o.idioma?' selected':''}>${i.nome}${i.breve?' (em breve)':''}</option>`).join('');
+}
+function mudouOpcao(){ salvar(); renderConfig(); Audio.aplicarVolumes(); }
+$('#btn-config').addEventListener('click',()=>{ Som.clique(); renderConfig(); abrirModal($('#config')); });
+$('#cfg-comojogar').addEventListener('click',()=>{ renderInstru(); abrirModal($('#instru')); });
+$('#cfg-musica').addEventListener('click',()=>{
+  state.opcoes.musica=!state.opcoes.musica; mudouOpcao();
+  if(state.opcoes.musica) Musica.talvezTocar(); else Musica.parar();
+});
+$('#cfg-som').addEventListener('click',()=>{ state.opcoes.som=!state.opcoes.som; mudouOpcao(); Som.clique(); });
+$('#cfg-vibrar').addEventListener('click',()=>{ state.opcoes.vibrar=!state.opcoes.vibrar; mudouOpcao(); vibrar(40); });
+$('#cfg-musica-vol').addEventListener('input',e=>{ state.opcoes.volMusica=e.target.value/100; Audio.aplicarVolumes(); });
+$('#cfg-som-vol').addEventListener('input',e=>{ state.opcoes.volSom=e.target.value/100; Audio.aplicarVolumes(); });
+$('#cfg-som-vol').addEventListener('change',()=>{ salvar(); Som.clique(); });
+$('#cfg-musica-vol').addEventListener('change',()=>salvar());
+$('#cfg-idioma').addEventListener('change',e=>{ state.opcoes.idioma=e.target.value; mudouOpcao(); });
+// navegadores só liberam áudio depois de um toque: a música começa no primeiro
+document.addEventListener('pointerdown',()=>Som.destravar(),{once:true,capture:true});
+document.addEventListener('keydown',()=>Som.destravar(),{once:true,capture:true});
 $('#btn-exportar').addEventListener('click',async()=>{
   const cod=exportarCodigo();
   try{ await navigator.clipboard.writeText(cod); toast('Código de backup copiado! Guarde num lugar seguro 💾'); }
@@ -495,12 +572,12 @@ $('#btn-exportar').addEventListener('click',async()=>{
 $('#btn-importar').addEventListener('click',()=>{
   const cod=prompt('Cole aqui o código de backup (o progresso atual neste navegador será substituído):');
   if(!cod) return;
-  try{ state=importarCodigo(cod); salvar(); render(); renderBotaoDiario(); toast('Progresso restaurado! ✅'); }
+  try{ state=importarCodigo(cod); salvar(); render(); renderBotaoDiario(); renderConfig(); Audio.aplicarVolumes(); toast('Progresso restaurado! ✅'); }
   catch(e){ toast('Código inválido. Confira se copiou inteiro.','erro'); }
 });
 $('#btn-reset').addEventListener('click',()=>{
-  if(!confirm('Apagar todo o progresso neste navegador?')) return;
-  state=estadoNovo(); salvar(); resultado.classList.add('oculto'); aviso.textContent=''; render(); renderBotaoDiario();
+  if(!confirm('Apagar todo o progresso neste navegador? Isso não tem volta.')) return;
+  const opc=state.opcoes; state=estadoNovo(); state.opcoes=opc; salvar(); renderConfig(); fecharModal($('#config')); resultado.classList.add('oculto'); aviso.textContent=''; render(); renderBotaoDiario();
 });
 $('#versao').textContent='v'+APP_VERSION;
 
@@ -533,9 +610,13 @@ $('#versao').textContent='v'+APP_VERSION;
       f.y+=f.vy; f.x+=f.vx+Math.sin(f.fase)*(c==='neve'?0.3:0.6);
       if(f.y>H+6){ f.y=-6; f.x=Math.random()*W; }
       if(f.x<-6) f.x=W; if(f.x>W+6) f.x=0;
-      if(c==='neve'){ ctx.beginPath(); ctx.fillStyle=`rgba(226,236,255,${f.a})`; ctx.arc(f.x,f.y,f.r,0,Math.PI*2); ctx.fill(); }
-      else{ ctx.save(); ctx.translate(f.x,f.y); ctx.rotate(f.giro); ctx.globalAlpha=f.a; ctx.fillStyle=f.cor||'#c47a3a';
-        ctx.fillRect(-f.r,-f.r*1.6,f.r*2,f.r*3.2); ctx.restore(); ctx.globalAlpha=1; }
+      // pixel art: cada floco/folha é um quadradinho na mesma grade do cenário
+      const P=window.__pixel||2, q=f.r>2?P*2:P, x=Math.round(f.x/P)*P, y=Math.round(f.y/P)*P;
+      if(c==='neve'){ ctx.fillStyle=`rgba(226,236,255,${f.a})`; ctx.fillRect(x,y,q,q); }
+      else{ ctx.globalAlpha=f.a; ctx.fillStyle=f.cor||'#c47a3a';
+        // folha "vira" trocando entre deitada e em pé
+        if(Math.sin(f.giro)>0) ctx.fillRect(x,y,q*2,q); else ctx.fillRect(x,y,q,q*2);
+        ctx.globalAlpha=1; }
     }
     requestAnimationFrame(loop);
   }

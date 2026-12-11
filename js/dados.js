@@ -3,7 +3,7 @@
    Adicionar gato novo = 1 entrada em CATS + a imagem em img/ (ver GATOLAND_NOTES.md).
    ========================================================================= */
 
-const APP_VERSION = '0.4.0';
+const APP_VERSION = '0.5.2';
 
 const CONFIG = {
   energiaMax: 10, energiaInicial: 10, custoGiro: 1,
@@ -12,9 +12,18 @@ const CONFIG = {
   copiasPorNivel: 3,           // cada 3 cópias = +1 nível
   pityEpico: 15,               // no máx. 15 giros sem Épico+; o 15º é garantido
   bonusPorNivel: 0.10,         // +10% nos atributos de batalha por nível acima do 1
-  tamanhoDeck: 3,
-  limiteRodadas: 30,           // batalha que passa disso é decidida pela % de vida
+  tamanhoDeck: 5,              // 3 em campo + 2 reservas
+  titulares: 3,
 };
+
+/* idiomas: por enquanto só PT; a estrutura já existe pra traduzir depois (textos em TEXTOS[idioma]) */
+const IDIOMAS=[
+  {id:'pt', nome:'Português (BR)'},
+  {id:'en', nome:'English', breve:true},
+  {id:'es', nome:'Español', breve:true},
+];
+const TEXTOS={ pt:{} };
+function t(chave, padrao){ const l=TEXTOS[(typeof state!=='undefined'&&state.opcoes.idioma)||'pt']||{}; return l[chave] ?? TEXTOS.pt[chave] ?? padrao ?? chave; }
 
 const RARIDADES = {
   comum:    { nome:'Comum',    peso:60, racao:1 },
@@ -283,15 +292,15 @@ function tierCompleto(s,rar){ return CATS.filter(c=>c.raridade===rar&&!c.evento)
    forca = multiplicador fino dos atributos do inimigo (1 = normal). Curva testada com
    milhares de lutas simuladas (ver GATOLAND_NOTES.md > Equilíbrio). */
 const CAMPANHA = [
-  { nome:'Planície Gelada', inimigos:['soneca','timido','serio'],          nivel:1, forca:0.8, premio:{racao:3, energia:2} },
-  { nome:'Praia Nevada',    inimigos:['banho','bagre','bolado'],           nivel:1, forca:0.9, premio:{racao:3, energia:2} },
-  { nome:'Cerejal',         inimigos:['sorriso','timido','banho'],         nivel:1, forca:0.95, premio:{racao:4, energia:3} },
-  { nome:'Floresta Densa',  inimigos:['lele','bagre','bolado'],            nivel:1, premio:{racao:4, energia:3} },
-  { nome:'Savana',          inimigos:['doido','ble','serio'],              nivel:2, forca:0.85, premio:{racao:5, energia:3}, chefe:true },
-  { nome:'Vale',            inimigos:['zoio','sorriso','soneca'],          nivel:2, premio:{racao:5, energia:4} },
-  { nome:'Taiga Nevada',    inimigos:['romantico','doido','ble'],          nivel:2, premio:{racao:6, energia:4} },
-  { nome:'Montanhas',       inimigos:['gritante','zoio','lele'],           nivel:3, forca:0.95, premio:{racao:6, energia:5} },
-  { nome:'Picos Gelados',   inimigos:['inteligente','romantico','gritante'],nivel:3, forca:0.95, premio:{racao:8, energia:6} },
-  { nome:'Castelo da Lua',  inimigos:['ibuprofeno','olhudo','inteligente'],nivel:3, forca:0.9, premio:{racao:12,energia:10}, chefe:true },
+  { nome:'Planície Gelada', inimigos:['soneca','timido','serio'],          nivel:1, forca:0.8,  ia:0, premio:{racao:3, energia:2, carta:'miado'} },
+  { nome:'Praia Nevada',    inimigos:['banho','bagre','bolado'],           nivel:1, forca:1,    ia:0, premio:{racao:3, energia:2, carta:'novelo'} },
+  { nome:'Cerejal',         inimigos:['sorriso','timido','banho'],         nivel:1, forca:1.05, ia:1, premio:{racao:4, energia:3, carta:'peitoral'} },
+  { nome:'Floresta Densa',  inimigos:['lele','bagre','bolado'],            nivel:1, forca:1.1,  ia:1, premio:{racao:4, energia:3, carta:'guia'} },
+  { nome:'Savana',          inimigos:['doido','ble','serio'],              nivel:2, forca:0.85, ia:1, premio:{racao:5, energia:3, carta:'bola'}, chefe:true, reservas:['bolado'] },
+  { nome:'Vale',            inimigos:['zoio','sorriso','soneca'],          nivel:2, forca:1,    ia:1, premio:{racao:5, energia:4, carta:'sache'}, reservas:['timido'] },
+  { nome:'Taiga Nevada',    inimigos:['romantico','doido','ble'],          nivel:2, forca:1,    ia:2, premio:{racao:6, energia:4, carta:'pena'}, reservas:['serio'] },
+  { nome:'Montanhas',       inimigos:['gritante','zoio','lele'],           nivel:3, forca:0.95, ia:2, premio:{racao:6, energia:5, carta:'duplo'}, reservas:['bagre','banho'] },
+  { nome:'Picos Gelados',   inimigos:['inteligente','romantico','gritante'],nivel:3, forca:0.95, ia:2, premio:{racao:8, energia:6, carta:'erva'}, reservas:['sorriso','doido'] },
+  { nome:'Castelo da Lua',  inimigos:['ibuprofeno','olhudo','inteligente'],nivel:3, forca:0.9,  ia:2, premio:{racao:12,energia:10,carta:'rugido'}, chefe:true, reservas:['gritante','romantico'], energia:4 },
 ];
 const PREMIO_REPETIR = { racao:1 };   // vencer uma fase já vencida

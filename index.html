@@ -35,7 +35,7 @@
       <span class="nuvem n2"></span>
       <span class="nuvem n3"></span>
     </div>
-    <button id="btn-som" class="btn-redondo btn-esq" title="Som" aria-label="Ligar ou desligar o som">🔊</button>
+    <button id="btn-config" class="btn-redondo btn-esq" title="Configurações" aria-label="Configurações">⚙️</button>
     <button id="btn-presente" class="btn-redondo btn-esq2" title="Prêmio diário" aria-label="Prêmio diário">🎁</button>
     <button id="btn-instru" class="btn-redondo btn-instru" title="Instruções" aria-label="Instruções">?</button>
     <div class="topo-titulo">GatoLand</div>
@@ -84,7 +84,7 @@
       <div id="resultado" class="resultado oculto" role="status" aria-live="polite"></div>
 
       <div class="bloco">
-        <div class="bloco-cab"><h3>Missões do dia</h3><small>renovam à meia-noite</small></div>
+        <div class="bloco-cab"><h3>Missões do dia</h3><small>as 3 feitas = baú com carta 🧰</small></div>
         <ul id="missoes" class="missoes"></ul>
       </div>
     </section>
@@ -95,6 +95,34 @@
         <h2>Sua coleção</h2>
         <span class="pedia-contador"><span id="coletados">0</span>/<span id="total-gatos">0</span> descobertos</span>
         <span id="titulo-jogador" class="titulo-jogador"></span>
+      </div>
+      <div class="filtros" id="filtros">
+        <div class="filtro-linha" role="group" aria-label="Mostrar">
+          <button class="chip ativo" data-ver="todos">Todos</button>
+          <button class="chip" data-ver="meus">Meus</button>
+          <button class="chip" data-ver="novos">Novos <span id="f-novos" class="chip-n"></span></button>
+          <button class="chip" data-ver="faltando">Faltando</button>
+        </div>
+        <div class="filtro-linha" role="group" aria-label="Raridade">
+          <button class="chip ativo" data-rar="">Todas</button>
+          <button class="chip t-comum" data-rar="comum">Comum</button>
+          <button class="chip t-raro" data-rar="raro">Raro</button>
+          <button class="chip t-epico" data-rar="epico">Épico</button>
+          <button class="chip t-lendario" data-rar="lendario">Lendário</button>
+        </div>
+        <div class="filtro-linha">
+          <label class="filtro-ord">Ordenar
+            <select id="f-ordem">
+              <option value="">por raridade</option>
+              <option value="atk">⚔️ maior ataque</option>
+              <option value="def">🛡️ maior defesa</option>
+              <option value="vel">💨 maior velocidade</option>
+              <option value="vida">❤️ maior vida</option>
+              <option value="nivel">⭐ maior nível</option>
+            </select>
+          </label>
+          <button id="f-vertodos" class="chip chip-acao" title="Tira o selo NOVO de todos" hidden>✓ Ver todos</button>
+        </div>
       </div>
       <div id="colecao" class="pedia"></div>
       <div class="bloco">
@@ -110,11 +138,6 @@
   </main>
 
   <footer class="rodape">
-    <div class="rodape-botoes">
-      <button id="btn-exportar" class="btn-reset" title="Copia um código com todo o seu progresso">💾 fazer backup</button>
-      <button id="btn-importar" class="btn-reset" title="Restaura o progresso a partir de um código">📥 restaurar</button>
-      <button id="btn-reset" class="btn-reset" title="Apaga seu progresso neste navegador">apagar progresso</button>
-    </div>
     <span>GatoLand <span id="versao"></span> · HTML, CSS e JS, sem framework.</span>
   </footer>
 
@@ -134,7 +157,8 @@
       </div>
       <div class="instru-item">
         <span class="instru-ic">⚔️</span>
-        <div><b>Batalha</b><p>Monte um time de até 3 gatos e enfrente a campanha. A luta é automática: atributos, nível e habilidades decidem.</p></div>
+        <div><b>Batalha de cartas</b><p>Monte um time de 5 gatos (3 em campo + 2 reservas) e um baralho de 15 cartas. No seu turno você tem 3 ⚡ e 5 cartas na mão; cada gato age uma vez.</p>
+          <p>Toque num gato seu e depois num inimigo pra dar uma 🐾 <b>Patinha</b> (1 ⚡). Cartas de ataque gastam a vez do gato; ração, cura, caixa e acessórios (coleira, peitoral, capacetinho, guia) não. Quem é mais rápido às vezes desvia. Derrube todos os gatos do outro lado!</p></div>
       </div>
       <div class="instru-item">
         <span class="instru-ic">🎁</span>
@@ -143,6 +167,55 @@
       <h4 class="instru-sub">Chances da roleta</h4>
       <table class="chances"><thead><tr><th>Raridade</th><th>Chance</th><th>Gatos</th><th>Duplicata</th></tr></thead><tbody id="chances"></tbody></table>
       <p class="regras-num" id="regras-num"></p>
+    </div>
+  </div>
+
+  <!-- configurações (menu central, resto desfocado) -->
+  <div id="config" class="gaveta central oculto" aria-hidden="true">
+    <div class="gaveta-fundo" data-fechar-modal></div>
+    <div class="gaveta-painel config-painel" role="dialog" aria-modal="true" aria-labelledby="config-tit">
+      <button class="gaveta-x" data-fechar-modal aria-label="Fechar">✕</button>
+      <h3 class="instru-titulo" id="config-tit">Configurações</h3>
+
+      <button id="cfg-comojogar" class="cfg-linha cfg-botao" data-foco><span>📜 Como jogar</span><span aria-hidden="true">›</span></button>
+
+      <div class="cfg-grupo">
+        <div class="cfg-linha">
+          <label for="cfg-musica-vol">🎵 Música</label>
+          <button id="cfg-musica" class="cfg-chave" role="switch" aria-checked="true" aria-label="Música ligada"><span></span></button>
+        </div>
+        <input id="cfg-musica-vol" class="cfg-vol" type="range" min="0" max="100" step="1" aria-label="Volume da música" />
+      </div>
+
+      <div class="cfg-grupo">
+        <div class="cfg-linha">
+          <label for="cfg-som-vol">🔔 Efeitos sonoros</label>
+          <button id="cfg-som" class="cfg-chave" role="switch" aria-checked="true" aria-label="Efeitos sonoros ligados"><span></span></button>
+        </div>
+        <input id="cfg-som-vol" class="cfg-vol" type="range" min="0" max="100" step="1" aria-label="Volume dos efeitos" />
+      </div>
+
+      <div class="cfg-grupo">
+        <div class="cfg-linha">
+          <span>📳 Vibração</span>
+          <button id="cfg-vibrar" class="cfg-chave" role="switch" aria-checked="true" aria-label="Vibração ligada"><span></span></button>
+        </div>
+      </div>
+
+      <div class="cfg-grupo">
+        <div class="cfg-linha">
+          <label for="cfg-idioma">🌐 Idioma</label>
+          <select id="cfg-idioma" class="cfg-select"></select>
+        </div>
+      </div>
+
+      <h4 class="instru-sub">Progresso</h4>
+      <div class="cfg-progresso">
+        <button id="btn-exportar" class="cfg-acao" title="Copia um código com todo o seu progresso">💾 Exportar</button>
+        <button id="btn-importar" class="cfg-acao" title="Restaura o progresso a partir de um código">📥 Importar</button>
+        <button id="btn-reset" class="cfg-acao perigo" title="Apaga seu progresso neste navegador">🗑️ Apagar</button>
+      </div>
+      <p class="cfg-nota">O progresso fica salvo neste aparelho. Exporte um código pra levar pra outro lugar.</p>
     </div>
   </div>
 
@@ -192,6 +265,7 @@
 
   <script src="js/cenario.js"></script>
   <script src="js/dados.js"></script>
+  <script src="js/cartas.js"></script>
   <script src="js/estado.js"></script>
   <script src="js/efeitos.js"></script>
   <script src="js/game.js"></script>
