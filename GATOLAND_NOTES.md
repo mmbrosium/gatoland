@@ -143,6 +143,38 @@ Playwright já vem instalado (`require('playwright')`). Use `devices['iPhone 13'
 1. Subir `APP_VERSION` (`js/dados.js`) e `VERSAO` (`sw.js`) — **sem isso o celular continua com a versão velha em cache**.
 2. Merge na `main`. GitHub Pages publica sozinho (Settings → Pages → branch `main`, pasta `/root`).
 
+## Pedidos do jogador em 11/12 (noite) — FILA ATUAL
+
+Ele testou a v0.4 no celular: som e tudo "perfeito, bem bonitinho". Pediu (na ordem que falou):
+
+1. **Avisos (toasts)** se sobrepõem ao layout e não dá pra tirar. Precisa: arrastar pro lado pra dispensar
+   (e/ou ✕), não cobrir o conteúdo.
+2. **Filtros na GatoPédia**: novos, raridade, e ordenar por maior velocidade / defesa / ataque / vida.
+   Botão "ver todos" que tira os selos de "NOVO!" de uma vez.
+3. **Configurações**: engrenagem no canto superior ESQUERDO (o "?" de como jogar fica no direito). Abre um menu
+   central com o resto desfocado. Opções: como jogar; **música de fundo** (barra de volume + liga/desliga);
+   **efeitos sonoros** (barra + liga/desliga); **idioma**; importar / exportar / apagar progresso.
+4. **Música de fundo** tocando (tema medieval).
+5. **Batalha vira jogo de cartas** (NÃO automática):
+   - Deck = **3 gatos + 2 reservas + 15 cartas** (as cartas são os acessórios/ações).
+   - Cartas: **ataque básico = patinha**; **pote de ração** = ação extra no turno; **acessórios** pra dar mais
+     dano etc. (peitoral, capacetinho, coleira, guia); **ataques especiais** próprios.
+   - Arte das cartas em **pixel art 32x32**: eu escrevo os prompts (descrição + tamanho), ele gera as imagens,
+     depois a gente implementa. Fica "mistura de pixelado com foto real".
+   - Bug: na seleção do time, o 3º gato extrapola a largura da tela.
+   - Depois da luta: **jogar de novo**; ao repetir uma fase, escolher o nível dos inimigos: **igual/aproximado ao
+     do meu time** ou **nível original** (pra sentir a evolução). Inimigo de fase nova: sempre no nível previsto.
+   - Talvez recompensa ao terminar missão (mostrar melhor o prêmio).
+6. **Cenário**: (a) **pixelizar** o cenário todo (continua mudando a cada abertura); (b) no PC a geração **não vai
+   até a borda direita** em tela grande: tem que cobrir a largura inteira; (c) tema **medieval / Idade Média**:
+   nada moderno no cenário (nada de prédio; castelo pode). Acessórios das cartas são exceção.
+7. **Depois** (não agora): virar **aplicativo** (download) e ter **servidor** (abrir e jogar online). Ícones do
+   app ele vai fazer em pixel art.
+8. **Figurinhas**: ele vai separar à mão (são ~8.000, muita coisa não é gato). **Prioridade pras animadas**
+   (ele adorou os gatos animados).
+
+Pode consultar ele em caso de dúvida ("leva o tempo que for").
+
 ## Pendências / ideias
 
 1. **Próximas levas de figurinhas** (~1 GB no total). Antes de crescer muito:
