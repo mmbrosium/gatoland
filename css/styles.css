@@ -32,8 +32,8 @@ body{
   min-height:100vh;position:relative;
 }
 .cenario{position:fixed;inset:0;z-index:0;pointer-events:none}
-.cenario-svg{position:absolute;inset:0}
-.cenario svg{width:100%;height:100%;display:block}
+.cenario-svg{position:absolute;inset:0;overflow:hidden}
+.cenario-pixel{display:block;image-rendering:pixelated;image-rendering:crisp-edges}
 .cenario-vinheta{position:absolute;inset:0;background:radial-gradient(120% 90% at 50% 10%,transparent 40%,rgba(6,12,22,.55) 100%)}
 #neve{position:fixed;inset:0;z-index:0;pointer-events:none}
 .topo,.conteudo,.rodape,.gaveta{position:relative;z-index:1}

@@ -601,9 +601,13 @@ $('#versao').textContent='v'+APP_VERSION;
       f.y+=f.vy; f.x+=f.vx+Math.sin(f.fase)*(c==='neve'?0.3:0.6);
       if(f.y>H+6){ f.y=-6; f.x=Math.random()*W; }
       if(f.x<-6) f.x=W; if(f.x>W+6) f.x=0;
-      if(c==='neve'){ ctx.beginPath(); ctx.fillStyle=`rgba(226,236,255,${f.a})`; ctx.arc(f.x,f.y,f.r,0,Math.PI*2); ctx.fill(); }
-      else{ ctx.save(); ctx.translate(f.x,f.y); ctx.rotate(f.giro); ctx.globalAlpha=f.a; ctx.fillStyle=f.cor||'#c47a3a';
-        ctx.fillRect(-f.r,-f.r*1.6,f.r*2,f.r*3.2); ctx.restore(); ctx.globalAlpha=1; }
+      // pixel art: cada floco/folha é um quadradinho na mesma grade do cenário
+      const P=window.__pixel||2, q=f.r>2?P*2:P, x=Math.round(f.x/P)*P, y=Math.round(f.y/P)*P;
+      if(c==='neve'){ ctx.fillStyle=`rgba(226,236,255,${f.a})`; ctx.fillRect(x,y,q,q); }
+      else{ ctx.globalAlpha=f.a; ctx.fillStyle=f.cor||'#c47a3a';
+        // folha "vira" trocando entre deitada e em pé
+        if(Math.sin(f.giro)>0) ctx.fillRect(x,y,q*2,q); else ctx.fillRect(x,y,q,q*2);
+        ctx.globalAlpha=1; }
     }
     requestAnimationFrame(loop);
   }
