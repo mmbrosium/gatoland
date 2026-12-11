@@ -1,12 +1,12 @@
 /* GatoLand — service worker: guarda o jogo pra abrir offline.
    SEMPRE suba a VERSAO quando mudar qualquer arquivo (junto com APP_VERSION em js/dados.js),
    senão o celular continua com a versão antiga em cache. */
-const VERSAO = 'gatoland-0.5.1';
+const VERSAO = 'gatoland-0.5.2';
 const ARQUIVOS = [
   './', 'index.html', 'css/styles.css', 'manifest.webmanifest',
   'js/cenario.js', 'js/dados.js', 'js/cartas.js', 'js/estado.js', 'js/efeitos.js', 'js/game.js', 'js/batalha.js',
   'icons/icon-192.png', 'icons/icon-512.png',
-  'img/cartas/arranhao.png', 'img/cartas/bola.png', 'img/cartas/bote.png', 'img/cartas/caixa.png', 'img/cartas/capacete.png', 'img/cartas/coleira.png', 'img/cartas/duplo.png', 'img/cartas/energia.png', 'img/cartas/erva.png', 'img/cartas/garras.png', 'img/cartas/guia.png', 'img/cartas/habilidade.png', 'img/cartas/lambida.png', 'img/cartas/miado.png', 'img/cartas/moldura_comum.jpg', 'img/cartas/moldura_epico.jpg', 'img/cartas/moldura_lendario.jpg', 'img/cartas/moldura_raro.jpg', 'img/cartas/novelo.png', 'img/cartas/patinha.png', 'img/cartas/pena.png', 'img/cartas/racao.png', 'img/cartas/ronrom.png', 'img/cartas/rugido.png', 'img/cartas/sache.png', 'img/cartas/sininho.png', 'img/cartas/trocar.png', 'img/cartas/verso.jpg',
+  'img/cartas/arranhao.png', 'img/cartas/bola.png', 'img/cartas/bote.png', 'img/cartas/caixa.png', 'img/cartas/capacete.png', 'img/cartas/coleira.png', 'img/cartas/duplo.png', 'img/cartas/energia.png', 'img/cartas/erva.png', 'img/cartas/garras.png', 'img/cartas/guia.png', 'img/cartas/habilidade.png', 'img/cartas/lambida.png', 'img/cartas/miado.png', 'img/cartas/moldura_comum.jpg', 'img/cartas/moldura_epico.jpg', 'img/cartas/moldura_lendario.jpg', 'img/cartas/moldura_raro.jpg', 'img/cartas/novelo.png', 'img/cartas/patinha.png', 'img/cartas/peitoral.png', 'img/cartas/pena.png', 'img/cartas/racao.png', 'img/cartas/ronrom.png', 'img/cartas/rugido.png', 'img/cartas/sache.png', 'img/cartas/sininho.png', 'img/cartas/trocar.png', 'img/cartas/verso.jpg',
   'img/gato-achatado.webp',
   'img/gato-amassado.webp',
   'img/gato-apaixonado.webp',

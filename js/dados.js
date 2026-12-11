@@ -3,7 +3,7 @@
    Adicionar gato novo = 1 entrada em CATS + a imagem em img/ (ver GATOLAND_NOTES.md).
    ========================================================================= */
 
-const APP_VERSION = '0.5.1';
+const APP_VERSION = '0.5.2';
 
 const CONFIG = {
   energiaMax: 10, energiaInicial: 10, custoGiro: 1,
