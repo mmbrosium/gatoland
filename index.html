@@ -35,7 +35,7 @@
       <span class="nuvem n2"></span>
       <span class="nuvem n3"></span>
     </div>
-    <button id="btn-som" class="btn-redondo btn-esq" title="Som" aria-label="Ligar ou desligar o som">🔊</button>
+    <button id="btn-config" class="btn-redondo btn-esq" title="Configurações" aria-label="Configurações">⚙️</button>
     <button id="btn-presente" class="btn-redondo btn-esq2" title="Prêmio diário" aria-label="Prêmio diário">🎁</button>
     <button id="btn-instru" class="btn-redondo btn-instru" title="Instruções" aria-label="Instruções">?</button>
     <div class="topo-titulo">GatoLand</div>
@@ -110,11 +110,6 @@
   </main>
 
   <footer class="rodape">
-    <div class="rodape-botoes">
-      <button id="btn-exportar" class="btn-reset" title="Copia um código com todo o seu progresso">💾 fazer backup</button>
-      <button id="btn-importar" class="btn-reset" title="Restaura o progresso a partir de um código">📥 restaurar</button>
-      <button id="btn-reset" class="btn-reset" title="Apaga seu progresso neste navegador">apagar progresso</button>
-    </div>
     <span>GatoLand <span id="versao"></span> · HTML, CSS e JS, sem framework.</span>
   </footer>
 
@@ -143,6 +138,55 @@
       <h4 class="instru-sub">Chances da roleta</h4>
       <table class="chances"><thead><tr><th>Raridade</th><th>Chance</th><th>Gatos</th><th>Duplicata</th></tr></thead><tbody id="chances"></tbody></table>
       <p class="regras-num" id="regras-num"></p>
+    </div>
+  </div>
+
+  <!-- configurações (menu central, resto desfocado) -->
+  <div id="config" class="gaveta central oculto" aria-hidden="true">
+    <div class="gaveta-fundo" data-fechar-modal></div>
+    <div class="gaveta-painel config-painel" role="dialog" aria-modal="true" aria-labelledby="config-tit">
+      <button class="gaveta-x" data-fechar-modal aria-label="Fechar">✕</button>
+      <h3 class="instru-titulo" id="config-tit">Configurações</h3>
+
+      <button id="cfg-comojogar" class="cfg-linha cfg-botao" data-foco><span>📜 Como jogar</span><span aria-hidden="true">›</span></button>
+
+      <div class="cfg-grupo">
+        <div class="cfg-linha">
+          <label for="cfg-musica-vol">🎵 Música</label>
+          <button id="cfg-musica" class="cfg-chave" role="switch" aria-checked="true" aria-label="Música ligada"><span></span></button>
+        </div>
+        <input id="cfg-musica-vol" class="cfg-vol" type="range" min="0" max="100" step="1" aria-label="Volume da música" />
+      </div>
+
+      <div class="cfg-grupo">
+        <div class="cfg-linha">
+          <label for="cfg-som-vol">🔔 Efeitos sonoros</label>
+          <button id="cfg-som" class="cfg-chave" role="switch" aria-checked="true" aria-label="Efeitos sonoros ligados"><span></span></button>
+        </div>
+        <input id="cfg-som-vol" class="cfg-vol" type="range" min="0" max="100" step="1" aria-label="Volume dos efeitos" />
+      </div>
+
+      <div class="cfg-grupo">
+        <div class="cfg-linha">
+          <span>📳 Vibração</span>
+          <button id="cfg-vibrar" class="cfg-chave" role="switch" aria-checked="true" aria-label="Vibração ligada"><span></span></button>
+        </div>
+      </div>
+
+      <div class="cfg-grupo">
+        <div class="cfg-linha">
+          <label for="cfg-idioma">🌐 Idioma</label>
+          <select id="cfg-idioma" class="cfg-select"></select>
+        </div>
+      </div>
+
+      <h4 class="instru-sub">Progresso</h4>
+      <div class="cfg-progresso">
+        <button id="btn-exportar" class="cfg-acao" title="Copia um código com todo o seu progresso">💾 Exportar</button>
+        <button id="btn-importar" class="cfg-acao" title="Restaura o progresso a partir de um código">📥 Importar</button>
+        <button id="btn-reset" class="cfg-acao perigo" title="Apaga seu progresso neste navegador">🗑️ Apagar</button>
+      </div>
+      <p class="cfg-nota">O progresso fica salvo neste aparelho. Exporte um código pra levar pra outro lugar.</p>
     </div>
   </div>
 

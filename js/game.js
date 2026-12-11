@@ -74,6 +74,7 @@ document.querySelectorAll('.aba').forEach(btn=>btn.addEventListener('click',()=>
 const pilhaModais=[];
 function abrirModal(el){
   el.classList.remove('oculto'); el.setAttribute('aria-hidden','false');
+  el.style.zIndex=pilhaModais.length?String(60+pilhaModais.length*2):''; // modal aberto por cima de outro fica na frente
   pilhaModais.push({el, voltar:document.activeElement});
   const alvo=el.querySelector('[data-foco]')||el.querySelector('button,[href],[tabindex="0"]');
   if(alvo) setTimeout(()=>alvo.focus(),30);
@@ -133,7 +134,6 @@ function renderHUD(){
   const sel=$('#selo-novos'); sel.textContent=novos; sel.hidden=!novos;
   const prontas=state.missoes.lista.filter(m=>m.prog>=missaoDef(m.id).meta&&!m.resgatada).length;
   const sm=$('#selo-missoes'); sm.textContent=prontas; sm.hidden=!prontas;
-  $('#btn-som').textContent=state.opcoes.som?'🔊':'🔇';
 }
 
 /* =========================================================== GatoPédia */
@@ -486,7 +486,32 @@ function renderInstru(){
 $('#btn-instru').addEventListener('click',()=>{ renderInstru(); abrirModal($('#instru')); });
 
 /* =========================================================== som, backup, reset */
-$('#btn-som').addEventListener('click',()=>{ state.opcoes.som=!state.opcoes.som; salvar(); renderHUD(); Som.clique(); });
+/* ---- configurações ---- */
+function renderConfig(){
+  const o=state.opcoes;
+  const chave=(id,on,rot)=>{ const b=$(id); b.setAttribute('aria-checked',on); b.setAttribute('aria-label',rot+(on?' ligada':' desligada')); };
+  chave('#cfg-musica',o.musica,'Música'); chave('#cfg-som',o.som,'Efeitos sonoros'); chave('#cfg-vibrar',o.vibrar,'Vibração');
+  $('#cfg-musica-vol').value=Math.round(o.volMusica*100); $('#cfg-musica-vol').disabled=!o.musica;
+  $('#cfg-som-vol').value=Math.round(o.volSom*100);       $('#cfg-som-vol').disabled=!o.som;
+  $('#cfg-idioma').innerHTML=IDIOMAS.map(i=>`<option value="${i.id}"${i.breve?' disabled':''}${i.id===o.idioma?' selected':''}>${i.nome}${i.breve?' (em breve)':''}</option>`).join('');
+}
+function mudouOpcao(){ salvar(); renderConfig(); Audio.aplicarVolumes(); }
+$('#btn-config').addEventListener('click',()=>{ Som.clique(); renderConfig(); abrirModal($('#config')); });
+$('#cfg-comojogar').addEventListener('click',()=>{ renderInstru(); abrirModal($('#instru')); });
+$('#cfg-musica').addEventListener('click',()=>{
+  state.opcoes.musica=!state.opcoes.musica; mudouOpcao();
+  if(state.opcoes.musica) Musica.talvezTocar(); else Musica.parar();
+});
+$('#cfg-som').addEventListener('click',()=>{ state.opcoes.som=!state.opcoes.som; mudouOpcao(); Som.clique(); });
+$('#cfg-vibrar').addEventListener('click',()=>{ state.opcoes.vibrar=!state.opcoes.vibrar; mudouOpcao(); vibrar(40); });
+$('#cfg-musica-vol').addEventListener('input',e=>{ state.opcoes.volMusica=e.target.value/100; Audio.aplicarVolumes(); });
+$('#cfg-som-vol').addEventListener('input',e=>{ state.opcoes.volSom=e.target.value/100; Audio.aplicarVolumes(); });
+$('#cfg-som-vol').addEventListener('change',()=>{ salvar(); Som.clique(); });
+$('#cfg-musica-vol').addEventListener('change',()=>salvar());
+$('#cfg-idioma').addEventListener('change',e=>{ state.opcoes.idioma=e.target.value; mudouOpcao(); });
+// navegadores só liberam áudio depois de um toque: a música começa no primeiro
+document.addEventListener('pointerdown',()=>Som.destravar(),{once:true,capture:true});
+document.addEventListener('keydown',()=>Som.destravar(),{once:true,capture:true});
 $('#btn-exportar').addEventListener('click',async()=>{
   const cod=exportarCodigo();
   try{ await navigator.clipboard.writeText(cod); toast('Código de backup copiado! Guarde num lugar seguro 💾'); }
@@ -495,12 +520,12 @@ $('#btn-exportar').addEventListener('click',async()=>{
 $('#btn-importar').addEventListener('click',()=>{
   const cod=prompt('Cole aqui o código de backup (o progresso atual neste navegador será substituído):');
   if(!cod) return;
-  try{ state=importarCodigo(cod); salvar(); render(); renderBotaoDiario(); toast('Progresso restaurado! ✅'); }
+  try{ state=importarCodigo(cod); salvar(); render(); renderBotaoDiario(); renderConfig(); Audio.aplicarVolumes(); toast('Progresso restaurado! ✅'); }
   catch(e){ toast('Código inválido. Confira se copiou inteiro.','erro'); }
 });
 $('#btn-reset').addEventListener('click',()=>{
-  if(!confirm('Apagar todo o progresso neste navegador?')) return;
-  state=estadoNovo(); salvar(); resultado.classList.add('oculto'); aviso.textContent=''; render(); renderBotaoDiario();
+  if(!confirm('Apagar todo o progresso neste navegador? Isso não tem volta.')) return;
+  const opc=state.opcoes; state=estadoNovo(); state.opcoes=opc; salvar(); renderConfig(); fecharModal($('#config')); resultado.classList.add('oculto'); aviso.textContent=''; render(); renderBotaoDiario();
 });
 $('#versao').textContent='v'+APP_VERSION;
 

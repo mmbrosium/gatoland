@@ -23,7 +23,7 @@ function estadoNovo(){
     titulo:null,
     deck:[],
     campanha:{ fase:0 },                          // fases vencidas (a próxima é a de índice `fase`)
-    opcoes:{ som:true, vibrar:true },
+    opcoes:{ som:true, volSom:.8, musica:true, volMusica:.5, vibrar:true, idioma:'pt' },
   };
 }
 

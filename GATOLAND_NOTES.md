@@ -173,6 +173,12 @@ Ele testou a v0.4 no celular: som e tudo "perfeito, bem bonitinho". Pediu (na or
 8. **Figurinhas**: ele vai separar à mão (são ~8.000, muita coisa não é gato). **Prioridade pras animadas**
    (ele adorou os gatos animados).
 
+Decisões dele (perguntei em 11/12):
+- Turno da batalha: **energia por turno** (estilo Slay the Spire: ganha ⚡ por turno, cada carta custa ⚡; ração dá ⚡).
+- Cartas: vêm de **fases + missões E de uma lojinha com ração** (as duas coisas).
+- Idioma: **só o seletor por enquanto** (estrutura pronta, só PT); traduzir quando o jogo estabilizar.
+- Música: **eu crio no próprio jogo** (trilha medieval sintetizada, sem arquivo); dá pra trocar por arquivo depois.
+
 Pode consultar ele em caso de dúvida ("leva o tempo que for").
 
 ## Pendências / ideias

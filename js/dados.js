@@ -16,6 +16,15 @@ const CONFIG = {
   limiteRodadas: 30,           // batalha que passa disso é decidida pela % de vida
 };
 
+/* idiomas: por enquanto só PT; a estrutura já existe pra traduzir depois (textos em TEXTOS[idioma]) */
+const IDIOMAS=[
+  {id:'pt', nome:'Português (BR)'},
+  {id:'en', nome:'English', breve:true},
+  {id:'es', nome:'Español', breve:true},
+];
+const TEXTOS={ pt:{} };
+function t(chave, padrao){ const l=TEXTOS[(typeof state!=='undefined'&&state.opcoes.idioma)||'pt']||{}; return l[chave] ?? TEXTOS.pt[chave] ?? padrao ?? chave; }
+
 const RARIDADES = {
   comum:    { nome:'Comum',    peso:60, racao:1 },
   raro:     { nome:'Raro',     peso:25, racao:1 },
