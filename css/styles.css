@@ -482,7 +482,7 @@ body{
 .cj-desc{font-size:.74rem;color:var(--txt-fraco);line-height:1.15;align-self:start}
 .cj-custo{position:absolute;top:-7px;left:-7px;width:22px;height:22px;border-radius:50%;background:linear-gradient(180deg,#ffd877,#d99a2a);color:#2a1a00;font-weight:900;font-size:.82rem;display:flex;align-items:center;justify-content:center;border:2px solid #1a1206;z-index:1}
 .cj-qtd{position:absolute;top:4px;right:6px;font-size:.72rem;font-weight:800;color:var(--txt-fraco)}
-.t-equip .cj-nome::after{content:" · equip";font-family:'Nunito',sans-serif;font-size:.62rem;color:var(--txt-fraco)}
+.t-equip .cj-nome::after{content:"equipamento";display:block;font-family:"Nunito",sans-serif;font-size:.6rem;font-weight:700;letter-spacing:.3px;color:var(--txt-fraco)}
 
 /* arena */
 .arena-painel:has(.cb){padding:10px 8px 12px;max-height:100dvh;width:min(100vw,560px)}
