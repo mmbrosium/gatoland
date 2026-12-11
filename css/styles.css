@@ -64,16 +64,21 @@ body{
   font-size:1.7rem;letter-spacing:2px;color:var(--ouro);
   text-shadow:0 2px 2px rgba(0,0,0,.5),0 0 16px rgba(232,200,132,.3);
 }
-.btn-instru{
-  position:absolute;z-index:3;top:max(10px,env(safe-area-inset-top,0));right:12px;
-  width:34px;height:34px;border-radius:50%;cursor:pointer;
+.btn-redondo{
+  position:absolute;z-index:3;top:max(10px,env(safe-area-inset-top,0));
+  width:34px;height:34px;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;
   font-family:'Cinzel',serif;font-weight:700;font-size:1.05rem;color:var(--ouro);
   background:linear-gradient(180deg,#17293b,#0b1724);border:2px solid var(--ouro-esc);
   box-shadow:0 3px 8px rgba(0,0,0,.4);transition:box-shadow .2s,color .2s}
-.btn-instru:hover{color:#fff3d6;box-shadow:0 0 14px rgba(232,200,132,.55)}
+.btn-redondo:hover{color:#fff3d6;box-shadow:0 0 14px rgba(232,200,132,.55)}
+.btn-instru{right:12px}
+.btn-esq{left:12px;font-size:.95rem}
+.btn-esq2{left:52px;font-size:.95rem}
+.btn-redondo.pulsa{animation:pulsa 1.4s ease-in-out infinite}
+@keyframes pulsa{0%,100%{box-shadow:0 0 0 0 rgba(255,196,77,.7)}50%{box-shadow:0 0 0 7px rgba(255,196,77,0)}}
 
 /* abas = texto com separador | */
-.abas{position:relative;z-index:2;display:flex;align-items:center;justify-content:center;gap:16px}
+.abas{position:relative;z-index:2;display:flex;align-items:center;justify-content:center;gap:12px}
 .aba{
   background:none;border:none;cursor:pointer;padding:4px 2px;font-family:'Cinzel',serif;
   font-weight:700;font-size:1.05rem;letter-spacing:1px;color:rgba(232,200,132,.45);
@@ -207,7 +212,7 @@ body{
 .carta-nome{font-family:'Cinzel',serif;font-weight:700;font-size:1.02rem;color:var(--ouro);text-align:center;line-height:1.1}
 .carta-topo{display:flex;flex-direction:column;align-items:center;gap:2px}
 .selo-copias{font-size:.8rem;color:var(--txt-fraco)}
-.carta-stats{display:flex;flex-wrap:wrap;justify-content:center;gap:9px;font-size:.92rem;font-weight:700;color:var(--txt-fraco)}
+.carta-stats{display:grid;grid-template-columns:repeat(2,auto);justify-content:center;gap:2px 14px;font-size:.92rem;font-weight:700;color:var(--txt-fraco)}
 .carta-desc{font-size:.9rem;color:var(--txt-fraco);line-height:1.2;text-align:center;padding:0 2px 2px}
 /* faixa de raridade no rodapé da carta */
 .carta-rar{
@@ -275,6 +280,164 @@ body{
   .celula .moldura{width:92px}
   .roleta-janela{height:138px}
   .topo-titulo{font-size:1.45rem}
+  .aba{font-size:.92rem;letter-spacing:.5px}
+  .abas{gap:8px}
 }
 @media(min-width:560px){.pedia-grid{grid-template-columns:repeat(3,1fr)}}
 @media(min-width:720px){.pedia-grid{grid-template-columns:repeat(4,1fr)}}
+
+/* ============================ v0.3: peças novas ============================ */
+:focus-visible{outline:2px solid var(--ouro);outline-offset:3px;border-radius:6px}
+.oculto{display:none!important}
+.selo-aba{position:absolute;top:-6px;right:-12px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--vermelho);color:#fff;font:800 .68rem 'Nunito',sans-serif;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 2px #03060a}
+.selo-aba[hidden]{display:none}
+.selo-novo{position:absolute;top:8px;left:50%;transform:translateX(-50%) rotate(-6deg);z-index:5;background:linear-gradient(180deg,#ff5d5d,#c32d2d);color:#fff;font:800 .7rem 'Nunito',sans-serif;letter-spacing:1px;padding:2px 9px;border-radius:6px;border:1px solid #ffd0a0;box-shadow:0 3px 8px rgba(0,0,0,.4);animation:novoPula 1.6s ease-in-out infinite}
+.resultado{position:relative}
+.resultado .selo-novo{top:-9px;left:58px}
+@keyframes novoPula{0%,100%{transform:translateX(-50%) rotate(-6deg) scale(1)}50%{transform:translateX(-50%) rotate(-6deg) scale(1.1)}}
+.resultado.r-res-epico{border-color:var(--epico);box-shadow:0 0 22px rgba(196,136,255,.35)}
+.resultado.r-res-lendario{border-color:var(--lendario);box-shadow:0 0 28px rgba(255,196,77,.45)}
+.pity{color:var(--txt-fraco);font-size:.85rem;text-align:center;margin-top:-4px}
+.pity b{color:var(--epico)}
+.btn-girar.especial{background:linear-gradient(180deg,#a463e6,#6a32b0);box-shadow:0 6px 0 #42206e,0 12px 22px rgba(0,0,0,.45),0 0 22px rgba(196,136,255,.5)}
+.btn-girar.especial::before,.btn-girar.especial::after{background:#4e2585}
+
+/* blocos (missões, conquistas, batalha) */
+.bloco{width:100%;background:linear-gradient(180deg,rgba(36,57,77,.92),rgba(27,45,62,.92));border:1px solid rgba(232,200,132,.25);border-radius:16px;padding:14px;box-shadow:0 6px 16px rgba(0,0,0,.3)}
+.bloco-cab{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:10px}
+.bloco-cab h3{font-family:'Cinzel',serif;color:var(--ouro);font-size:1.12rem}
+.bloco-cab small{color:var(--txt-fraco);font-size:.8rem}
+.missoes,.conquistas,.fases{list-style:none;display:flex;flex-direction:column;gap:10px}
+.missao{display:flex;align-items:center;gap:12px;background:rgba(0,0,0,.2);border:1px solid rgba(232,200,132,.15);border-radius:10px;padding:9px 11px}
+.missao-txt{flex:1;display:flex;flex-direction:column;gap:4px;min-width:0}
+.missao-txt span{font-weight:700;font-size:.95rem}
+.missao-txt small{color:var(--txt-fraco);font-size:.78rem}
+.missao.feita{opacity:.55}
+.missao .btn-mini{margin-left:0;flex:0 0 auto}
+.missao .btn-mini:not(:disabled){background:linear-gradient(180deg,#ffe3a0,#f0a93a);color:#3a2410;border-color:#8a5a1c;animation:pulsa 1.4s infinite}
+.conquista{display:flex;gap:11px;align-items:center;background:rgba(0,0,0,.2);border-radius:10px;padding:8px 11px;opacity:.6}
+.conquista.ok{opacity:1;border:1px solid rgba(255,196,77,.35)}
+.conq-ic{font-size:1.3rem}
+.conquista b{display:block;font-family:'Cinzel',serif;color:var(--ouro);font-size:.95rem}
+.conquista small{color:var(--txt-fraco);font-size:.8rem}
+.titulo-jogador{width:100%;color:var(--lendario);font-family:'Cinzel',serif;font-size:.9rem}
+.titulo-jogador:empty{display:none}
+.t-evento{color:#ff9d9d}
+
+/* gaveta: extras */
+.gaveta-prox{display:block;color:var(--txt-fraco);font-size:.8rem;margin-top:3px}
+.gaveta-acoes{display:flex;gap:10px}
+.gaveta-acoes .gaveta-verfig{flex:1}
+.figura-botoes{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.figura-botoes button{font-size:1rem;cursor:pointer}
+
+/* instruções: chances */
+.instru-sub{font-family:'Cinzel',serif;color:var(--ouro);margin:6px 0 8px}
+.chances{width:100%;border-collapse:collapse;font-size:.9rem;margin-bottom:10px}
+.chances th{color:var(--txt-fraco);font-weight:700;font-size:.75rem;text-transform:uppercase;text-align:left;padding:4px 6px;border-bottom:1px solid rgba(232,200,132,.25)}
+.chances td{padding:6px;border-bottom:1px solid rgba(232,200,132,.1);font-weight:700}
+.regras-num{color:var(--txt-fraco);font-size:.88rem;line-height:1.35}
+
+/* presente diário */
+.diario-dias{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:6px 0 12px}
+.dia{background:rgba(0,0,0,.25);border:1px solid rgba(232,200,132,.2);border-radius:10px;padding:8px 4px;text-align:center;display:flex;flex-direction:column;gap:3px}
+.dia span{font-size:.72rem;color:var(--txt-fraco);text-transform:uppercase;letter-spacing:.5px}
+.dia b{font-size:.85rem}
+.dia.pego{opacity:.45}
+.dia.pego b::after{content:" ✓"}
+.dia.hoje{border-color:var(--lendario);box-shadow:0 0 14px rgba(255,196,77,.45);background:rgba(255,196,77,.12)}
+.dia.dia7{grid-column:span 2;border-color:var(--epico)}
+.diario-seq{color:var(--txt-fraco);text-align:center;font-size:.92rem;margin-bottom:14px}
+.btn-diario{display:block;margin:0 auto}
+
+/* avisos */
+.toasts{position:fixed;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top,0));z-index:90;display:flex;flex-direction:column;gap:8px;width:min(92vw,420px);pointer-events:none}
+.toast{background:linear-gradient(180deg,#24394d,#13273a);border:1px solid var(--ouro-esc);border-radius:12px;padding:10px 14px;font-size:.92rem;box-shadow:0 8px 22px rgba(0,0,0,.5);animation:surge .25s ease;transition:opacity .4s,transform .4s}
+.toast.conquista{border-color:var(--lendario);box-shadow:0 0 18px rgba(255,196,77,.35)}
+.toast.erro{border-color:var(--vermelho)}
+.toast.sai{opacity:0;transform:translateY(-8px)}
+.confete{position:fixed;inset:0;z-index:95;pointer-events:none}
+.flash-lenda{position:fixed;inset:0;z-index:96;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:radial-gradient(circle,rgba(255,196,77,.35),rgba(3,6,10,.85) 70%);animation:fade .3s ease;transition:opacity .6s;overflow:hidden}
+.flash-lenda.sai{opacity:0}
+.flash-raios{position:absolute;width:200vmax;height:200vmax;background:repeating-conic-gradient(rgba(255,214,120,.16) 0 10deg,transparent 10deg 20deg);animation:gira 8s linear infinite}
+@keyframes gira{to{transform:rotate(360deg)}}
+.flash-txt{position:relative;font:700 clamp(2.4rem,11vw,4.4rem) 'Cinzel',serif;color:var(--lendario);text-shadow:0 0 30px rgba(255,196,77,.9),0 4px 0 #6b4410;animation:surge .5s ease}
+.flash-nome{position:relative;font:700 1.4rem 'Cinzel',serif;color:#fff3d6}
+
+/* batalha: aba */
+.batalha{width:100%;display:flex;flex-direction:column;gap:18px}
+.vazio{text-align:center;color:var(--txt-fraco);font-size:1.05rem;padding:40px 10px;line-height:1.5}
+.slots{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.slot{background:rgba(0,0,0,.25);border:1px solid rgba(232,200,132,.25);border-radius:12px;padding:10px 6px;display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--txt);font-family:inherit;cursor:pointer}
+.slot .moldura{width:74%}
+.slot span{font-family:'Cinzel',serif;font-weight:700;font-size:.78rem;color:var(--ouro);text-align:center;line-height:1.1}
+.slot small{display:block;font-family:'Nunito',sans-serif;color:var(--txt-fraco);font-size:.72rem}
+.vazio-slot{cursor:default;opacity:.5}
+.vazio-slot .moldura{border-style:dashed;cursor:default}
+.dica{color:var(--txt-fraco);font-size:.82rem;margin:10px 0 8px}
+.minis{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:8px}
+.mini{background:none;border:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--txt-fraco);font-family:inherit;opacity:.65;transition:opacity .15s,transform .15s}
+.mini small{font-size:.7rem;font-weight:700}
+.mini.no-deck{opacity:1;transform:scale(1.05)}
+.mini.no-deck small{color:var(--ouro)}
+.mini.no-deck .moldura{outline:3px solid var(--ouro);outline-offset:2px}
+.fase{background:rgba(0,0,0,.22);border:1px solid rgba(232,200,132,.15);border-radius:12px;padding:10px 12px;display:grid;grid-template-columns:1fr auto;grid-template-areas:"cab btn" "inim btn";gap:6px 10px;align-items:center}
+.fase-cab{grid-area:cab}
+.fase-cab b{font-family:'Cinzel',serif;color:var(--ouro);font-size:.95rem}
+.fase-cab small{display:block;color:var(--txt-fraco);font-size:.76rem}
+.fase-inim{grid-area:inim;display:flex;gap:6px}
+.fase-inim .moldura{width:40px;border-width:2px}
+.fase-inim .moldura.r-lendario::after{display:none}
+.fase .btn-lutar{grid-area:btn;margin:0;padding:8px 14px}
+.fase.proxima{border-color:var(--lendario);box-shadow:0 0 14px rgba(255,196,77,.25)}
+.fase.proxima .btn-lutar{background:linear-gradient(180deg,#c14440,#8d2a2a);color:#ffe9c2;border-color:var(--ouro)}
+.fase.vencida{opacity:.8}
+.fase.vencida .fase-cab b::after{content:" ✓";color:#7fdc8f}
+.fase.travada{opacity:.5}
+.fase.travada .moldura{cursor:default}
+
+/* batalha: arena */
+.arena{align-items:center}
+.arena-painel{border-radius:18px;border-bottom:2px solid var(--ouro-esc);max-height:96vh;width:min(96vw,520px);padding:16px 12px 18px}
+.arena-titulo{font-family:'Cinzel',serif;font-weight:700;color:var(--ouro);text-align:center;font-size:1.15rem;margin-bottom:10px}
+.time{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.arena-vs{text-align:center;font:700 1rem 'Cinzel',serif;color:var(--vermelho);margin:8px 0;letter-spacing:3px}
+.lutador{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;transition:opacity .3s,filter .3s}
+.lutador .moldura{width:68%;cursor:default}
+.lutador .moldura.r-lendario::after{display:none}
+.l-nome{font-family:'Cinzel',serif;font-weight:700;font-size:.72rem;color:var(--ouro);text-align:center;line-height:1.1}
+.l-nome small{font-family:'Nunito',sans-serif;color:var(--txt-fraco)}
+.l-hp{font-size:.72rem;color:var(--txt-fraco);font-weight:700}
+.barra.vida{width:86%;height:6px}
+.barra.vida .barra-preench{width:100%;background:linear-gradient(90deg,#5fd27a,#2fa34e);transition:width .35s}
+.time-i .barra.vida .barra-preench{background:linear-gradient(90deg,#ff7a6a,#c43a3a)}
+.lutador.caido{opacity:.35;filter:grayscale(1)}
+.lutador.age .moldura{animation:age .35s ease}
+.time-i .lutador.age .moldura{animation-name:ageI}
+@keyframes age{50%{transform:translateY(-12px) scale(1.06)}}
+@keyframes ageI{50%{transform:translateY(12px) scale(1.06)}}
+.lutador.leva .moldura{animation:leva .35s ease}
+@keyframes leva{20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+.flutua{position:absolute;top:18%;left:50%;transform:translateX(-50%);font:800 1.2rem 'Nunito',sans-serif;pointer-events:none;animation:flutua .9s ease forwards;text-shadow:0 2px 3px rgba(0,0,0,.7);z-index:4}
+.flutua.dano{color:#ff6b5b}
+.flutua.cura{color:#6ee68a}
+.flutua.erro{color:#cfd6df;font-size:.9rem}
+@keyframes flutua{from{opacity:1;transform:translate(-50%,0)}to{opacity:0;transform:translate(-50%,-34px)}}
+.arena-log{list-style:none;margin-top:12px;min-height:118px;display:flex;flex-direction:column;gap:3px;font-size:.84rem;color:var(--txt-fraco)}
+.arena-log li:first-child{color:var(--txt)}
+.arena-log li{animation:fade .2s ease}
+.lado-j{color:#8fe3a2}.lado-i{color:#ff9d8f}
+.arena-acoes{display:flex;justify-content:center;gap:10px;margin-top:10px}
+.arena-acoes .btn-mini{margin:0;padding:6px 14px}
+.arena-fim{margin-top:12px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px;animation:surge .3s ease}
+.arena-fim h3{font-family:'Cinzel',serif;font-size:1.6rem}
+.arena-fim.ganhou h3{color:var(--lendario);text-shadow:0 0 16px rgba(255,196,77,.6)}
+.arena-fim.perdeu h3{color:#ff8f80}
+.arena-fim p{color:var(--txt-fraco);font-size:.92rem}
+.arena-fim .btn-mini{margin:6px 0 0;padding:8px 26px;font-size:1rem}
+
+.rodape-botoes{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}

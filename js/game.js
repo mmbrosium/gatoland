@@ -1,157 +1,59 @@
 /* =========================================================================
-   GATOLAND — lógica do jogo (vanilla JS)
-   Calibre tudo em CONFIG, CATS e RARIDADES.
+   GATOLAND — interface: roleta, GatoPédia, diário, missões, conquistas
+   Ordem dos scripts: dados.js → estado.js → efeitos.js → game.js → batalha.js
    ========================================================================= */
 
-const SCHEMA_VERSION = 2;
-const STORAGE_KEY = 'gatoland:v1';
+const $ = s => document.querySelector(s);
 
-const CONFIG = {
-  energiaMax: 10, energiaInicial: 10, custoGiro: 1,
-  regenMs: 3 * 60 * 1000, racaoPorEnergia: 3, copiasPorNivel: 3,
-};
-
-const RARIDADES = {
-  comum:    { nome:'Comum',    peso:60, racao:1 },
-  raro:     { nome:'Raro',     peso:25, racao:1 },
-  epico:    { nome:'Épico',    peso:12, racao:2 },
-  lendario: { nome:'Lendário', peso:3,  racao:5 },
-};
-const ORDEM_RARIDADE = ['comum','raro','epico','lendario'];
-
-// Gatos: attrs = atributos de batalha | desc = o que aparece na carta | hab = habilidade (gaveta)
-const CATS = [
-  // --- Comuns ---
-  { id:'bolado',  nome:'GatoBolado',  raridade:'comum', img:'img/gato-bolado.png',
-    attrs:{atk:5,def:7,vel:4,vida:20}, desc:'Mau humor crônico. Bufa antes de bater.',
-    hab:'Bufada: +1 de ataque enquanto estiver com menos da metade da vida.' },
-  { id:'timido',  nome:'GatoTímido',  raridade:'comum', img:'img/gato-timido.png',
-    attrs:{atk:3,def:9,vel:5,vida:21}, desc:'Se esconde atrás das próprias patas.',
-    hab:'Esconde-se: 30% de chance de esquivar do primeiro golpe recebido.' },
-  { id:'banho',   nome:'GatoBanho',   raridade:'comum', img:'img/gato-banho.png',
-    attrs:{atk:6,def:6,vel:5,vida:20}, desc:'Pingando e indignado com o mundo.',
-    hab:'Encharcada: reduz a velocidade do inimigo por 1 turno.' },
-  { id:'soneca',  nome:'GatoSoneca',  raridade:'comum', img:'img/gato-soneca.png',
-    attrs:{atk:4,def:7,vel:2,vida:26}, desc:'Dorme no meio da briga, acorda inteiro.',
-    hab:'Cochilo: recupera 3 de vida se não atacar no turno.' },
-  { id:'bagre',   nome:'GatoBagre',   raridade:'comum', img:'img/gato-bagre.png',
-    attrs:{atk:7,def:5,vel:4,vida:19}, desc:'Cara de bagre, totalmente escorregadio.',
-    hab:'Escorrega: ignora a defesa do inimigo uma vez por luta.' },
-  { id:'serio',   nome:'GatoSério',   raridade:'comum', img:'img/gato-serio.png',
-    attrs:{atk:6,def:8,vel:3,vida:22}, desc:'Não acha graça em nada. Em nada.',
-    hab:'Cara séria: +2 de defesa no primeiro turno.' },
-  // --- Raros ---
-  { id:'ble',     nome:'GatoBlé',     raridade:'raro', img:'img/gato-ble.png',
-    attrs:{atk:7,def:6,vel:8,vida:22}, desc:'Língua de fora, zoeira no talo.',
-    hab:'Blé!: 20% de chance do inimigo errar o próprio ataque.' },
-  { id:'lele',    nome:'GatoLelé',    raridade:'raro', img:'img/gato-lele.png',
-    attrs:{atk:8,def:4,vel:9,vida:20}, desc:'Da cabeça lelé, imprevisível.',
-    hab:'Surto: o dano varia muito, pode sair fraco ou crítico.' },
-  { id:'zoio',    nome:'GatoZóio',    raridade:'raro', img:'img/gato-zoio.png',
-    attrs:{atk:6,def:7,vel:8,vida:23}, desc:'Enxerga tudo, prevê o golpe.',
-    hab:'Visão: sempre acerta, ignora esquivas.' },
-  { id:'sorriso', nome:'GatoSorriso', raridade:'raro', img:'img/gato-sorriso.png',
-    attrs:{atk:7,def:7,vel:7,vida:24}, desc:'Sorriso que desarma qualquer um.',
-    hab:'Charme: -2 de defesa do inimigo por 2 turnos.' },
-  { id:'doido',   nome:'GatoDoido',   raridade:'raro', img:'img/gato-doido.png',
-    attrs:{atk:11,def:3,vel:9,vida:18}, desc:'Fora de si. Bate forte, se cuida pouco.',
-    hab:'Fúria: +4 de ataque, mas -2 de defesa.' },
-  // --- Épicos ---
-  { id:'gritante',    nome:'GatoGritante',    raridade:'epico', img:'img/gato-gritante.png',
-    attrs:{atk:10,def:5,vel:7,vida:24}, desc:'O grito ecoa pela arena inteira.',
-    hab:'Berro: atordoa o inimigo e pula o turno dele (recarga 3).' },
-  { id:'romantico',   nome:'GatoRomântico',   raridade:'epico', img:'img/gato-romantico.png',
-    attrs:{atk:8,def:8,vel:7,vida:26}, desc:'Chega com buquê e intenções sérias.',
-    hab:'Buquê: cura 5 de vida de um aliado.' },
-  { id:'inteligente', nome:'GatoInteligente', raridade:'epico', img:'img/gato-inteligente.png',
-    attrs:{atk:9,def:8,vel:8,vida:25}, desc:'De óculos e com o plano já pronto.',
-    hab:'Tática: copia a habilidade do último gato usado.' },
-  // --- Lendários ---
-  { id:'olhudo',     nome:'GatoOlhudo',     raridade:'lendario', img:'img/gato-olhudo.png',
-    attrs:{atk:9,def:9,vel:9,vida:30}, desc:'Olhos gigantes que hipnotizam a arena.',
-    hab:'Hipnose: controla o inimigo por 1 turno (recarga 4).' },
-  { id:'ibuprofeno', nome:'GatoIbuprofeno', raridade:'lendario', img:'img/gato-ibuprofeno.png',
-    attrs:{atk:7,def:10,vel:6,vida:34}, desc:'O doutor da turma, tira a dor geral.',
-    hab:'Dose: cura 8 de vida e remove efeitos negativos de um aliado.' },
-];
-
-/* ---------------------------------------------------------------- estado */
-let state = carregar();
-function estadoNovo(){ return { schema:SCHEMA_VERSION, energia:CONFIG.energiaInicial, racao:0, ultimaRegen:Date.now(), colecao:{} }; }
-function carregar(){
-  try{
-    const bruto = localStorage.getItem(STORAGE_KEY);
-    if(!bruto) return estadoNovo();
-    const s = JSON.parse(bruto);
-    if(s.schema !== SCHEMA_VERSION){
-      s.schema = SCHEMA_VERSION; s.colecao = s.colecao || {};
-      if(typeof s.energia !== 'number') s.energia = CONFIG.energiaInicial;
-      if(typeof s.racao !== 'number') s.racao = 0;
-      if(typeof s.ultimaRegen !== 'number') s.ultimaRegen = Date.now();
-    }
-    return s;
-  }catch(e){ return estadoNovo(); }
+/* =========================================================== sorteio */
+function sortearRaridade(minimo){
+  const ids=ORDEM_RARIDADE.slice(minimo?ORDEM_RARIDADE.indexOf(minimo):0);
+  const total=ids.reduce((a,id)=>a+RARIDADES[id].peso,0);
+  let roll=Math.random()*total;
+  for(const id of ids){ roll-=RARIDADES[id].peso; if(roll<=0) return id; }
+  return ids[0];
 }
-function salvar(){
-  // Safari em aba anônima / armazenamento cheio pode lançar erro: o jogo segue, só não persiste
-  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }catch(e){ console.warn('GatoLand: não deu pra salvar o progresso', e); }
-}
-
-/* ------------------------------------------------------------- energia */
-function regenerarEnergia(){
-  if(state.energia >= CONFIG.energiaMax){ state.ultimaRegen = Date.now(); return; }
-  const agora = Date.now();
-  const ganhos = Math.floor((agora - state.ultimaRegen) / CONFIG.regenMs);
-  if(ganhos > 0){
-    state.energia = Math.min(CONFIG.energiaMax, state.energia + ganhos);
-    state.ultimaRegen += ganhos * CONFIG.regenMs;
-    if(state.energia >= CONFIG.energiaMax) state.ultimaRegen = agora;
-    salvar();
-  }
-}
-function msProximaEnergia(){ return state.energia >= CONFIG.energiaMax ? 0 : CONFIG.regenMs - (Date.now() - state.ultimaRegen); }
-
-/* -------------------------------------------------------------- sorteio */
-function sortearRaridade(){
-  const total = Object.values(RARIDADES).reduce((a,r)=>a+r.peso,0);
-  let roll = Math.random()*total;
-  for(const [id,r] of Object.entries(RARIDADES)){ roll-=r.peso; if(roll<=0) return id; }
-  return 'comum';
-}
-function sortearGato(){
-  const rar = sortearRaridade();
-  const pool = CATS.filter(c=>c.raridade===rar);
-  const lista = pool.length ? pool : CATS;
+function sortearGato(minimo){
+  const rar=sortearRaridade(minimo);
+  const pool=CATS.filter(c=>c.raridade===rar && gatoDisponivel(c));
+  const lista=pool.length ? pool : CATS.filter(gatoDisponivel);
   return lista[Math.floor(Math.random()*lista.length)];
 }
-function gatoVisual(){ return CATS[Math.floor(Math.random()*CATS.length)]; }
-function gatoPorId(id){ return CATS.find(c=>c.id===id); }
-function nivelDoGato(id){ const c=state.colecao[id]; return c ? 1+Math.floor((c.copias-1)/CONFIG.copiasPorNivel) : 0; }
+function gatoVisual(){ const l=CATS.filter(gatoDisponivel); return l[Math.floor(Math.random()*l.length)]; }
+function epicoOuMais(rar){ return rar==='epico'||rar==='lendario'; }
 
 function registrarGanho(gato){
-  if(!state.colecao[gato.id]){ state.colecao[gato.id]={copias:1}; salvar(); return {gato,duplicata:false,racaoGanha:0}; }
-  state.colecao[gato.id].copias += 1;
-  const racaoGanha = RARIDADES[gato.raridade].racao;
-  state.racao += racaoGanha; salvar();
-  return {gato,duplicata:true,racaoGanha};
+  state.stats.giros++;
+  state.pity = epicoOuMais(gato.raridade) ? 0 : state.pity+1;
+  let r;
+  if(!state.colecao[gato.id]){
+    state.colecao[gato.id]={copias:1,novo:true};
+    r={gato,duplicata:false,racaoGanha:0};
+  }else{
+    state.colecao[gato.id].copias+=1;
+    const racaoGanha=RARIDADES[gato.raridade].racao;
+    state.racao+=racaoGanha; state.stats.duplicatas++;
+    r={gato,duplicata:true,racaoGanha};
+  }
+  salvar();
+  evento('giro');
+  if(r.duplicata) evento('duplicata');
+  if(gato.raridade!=='comum') evento('raroMais');
+  return r;
 }
 
-/* =========================================================================
-   UI
-   ========================================================================= */
-const $ = s => document.querySelector(s);
+/* =========================================================== UI base */
 const trilho=$('#trilho'), janela=document.querySelector('.roleta-janela');
-const btnGirar=$('#btn-girar'), btnTrocar=$('#btn-trocar'), btnReset=$('#btn-reset');
+const btnGirar=$('#btn-girar'), btnTrocar=$('#btn-trocar');
 const aviso=$('#aviso'), resultado=$('#resultado');
 let girando=false;
 
 function molduraHTML(cat, bloqueado){
   const cls = bloqueado ? '' : 'r-'+cat.raridade;
-  const alt = bloqueado ? '???' : cat.nome;
-  // camada borrada preenche o círculo (fim do "quadrado sobre bola"); a nítida fica por cima
+  const alt = bloqueado ? 'Gato não descoberto' : cat.nome;
   return `<div class="moldura ${cls}">`+
-           `<img class="moldura-bg" src="${cat.img}" alt="" aria-hidden="true" />`+
-           `<img class="moldura-fg" src="${cat.img}" alt="${alt}" />`+
+           `<img class="moldura-bg" src="${cat.img}" alt="" aria-hidden="true" loading="lazy" />`+
+           `<img class="moldura-fg" src="${cat.img}" alt="${escapar(alt)}" loading="lazy" />`+
          `</div>`;
 }
 function statsInline(a){
@@ -159,59 +61,107 @@ function statsInline(a){
          `<span title="Velocidade">💨${a.vel}</span><span title="Vida">❤️${a.vida}</span>`;
 }
 
-/* troca de abas */
-document.querySelectorAll('.aba').forEach(btn=>{
-  btn.addEventListener('click', ()=>{
-    document.querySelectorAll('.aba').forEach(b=>b.classList.remove('ativa'));
-    document.querySelectorAll('.painel').forEach(p=>p.classList.remove('ativo'));
-    btn.classList.add('ativa');
-    $('#aba-'+btn.dataset.aba).classList.add('ativo');
-    window.scrollTo({top:0,behavior:'smooth'});
-  });
-});
+/* ---- abas ---- */
+function irParaAba(nome){
+  document.querySelectorAll('.aba').forEach(b=>{ const on=b.dataset.aba===nome; b.classList.toggle('ativa',on); b.setAttribute('aria-selected',on); });
+  document.querySelectorAll('.painel').forEach(p=>p.classList.toggle('ativo', p.id==='aba-'+nome));
+  window.scrollTo({top:0,behavior:'smooth'});
+  if(nome==='batalha' && typeof Batalha!=='undefined') Batalha.render();
+}
+document.querySelectorAll('.aba').forEach(btn=>btn.addEventListener('click',()=>{ Som.clique(); irParaAba(btn.dataset.aba); }));
 
-/* render() = HUD inteiro + coleção (chamar quando a coleção muda).
-   renderHUD() = só energia/ração/botões (roda a cada segundo pro cronômetro). */
-function render(){ renderHUD(); renderColecao(); }
+/* ---- modais: abrir/fechar com foco preso dentro (acessibilidade) ---- */
+const pilhaModais=[];
+function abrirModal(el){
+  el.classList.remove('oculto'); el.setAttribute('aria-hidden','false');
+  pilhaModais.push({el, voltar:document.activeElement});
+  const alvo=el.querySelector('[data-foco]')||el.querySelector('button,[href],[tabindex="0"]');
+  if(alvo) setTimeout(()=>alvo.focus(),30);
+}
+function fecharModal(el){
+  if(el.classList.contains('oculto')) return;
+  el.classList.add('oculto'); el.setAttribute('aria-hidden','true');
+  const i=pilhaModais.findIndex(m=>m.el===el);
+  if(i>=0){ const m=pilhaModais.splice(i,1)[0]; if(m.voltar&&m.voltar.focus) m.voltar.focus(); }
+}
+document.addEventListener('keydown',e=>{
+  const topo=pilhaModais[pilhaModais.length-1];
+  if(e.key==='Escape' && topo){ fecharModal(topo.el); return; }
+  if(e.key==='Tab' && topo){
+    const f=[...topo.el.querySelectorAll('button:not([disabled]),[href],input,[tabindex="0"]')].filter(x=>x.offsetParent!==null);
+    if(!f.length) return;
+    const ini=f[0], fim=f[f.length-1];
+    if(e.shiftKey && document.activeElement===ini){ e.preventDefault(); fim.focus(); }
+    else if(!e.shiftKey && document.activeElement===fim){ e.preventDefault(); ini.focus(); }
+  }
+});
+document.querySelectorAll('[data-fechar-modal]').forEach(el=>el.addEventListener('click',()=>fecharModal(el.closest('.gaveta,.figura'))));
+/* torna um elemento "clicável" também pelo teclado */
+function clicavel(el, fn, rotulo){
+  el.tabIndex=0; el.setAttribute('role','button'); if(rotulo) el.setAttribute('aria-label',rotulo);
+  el.addEventListener('click',fn);
+  el.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); fn(); } });
+}
+
+/* =========================================================== render */
+function render(){ renderHUD(); renderColecao(); renderMissoes(); }
 function renderHUD(){
   regenerarEnergia();
   $('#energia-valor').textContent=state.energia;
   $('#energia-max').textContent=CONFIG.energiaMax;
-  $('#energia-barra').style.width=(state.energia/CONFIG.energiaMax*100)+'%';
+  $('#energia-barra').style.width=Math.min(100,state.energia/CONFIG.energiaMax*100)+'%';
   $('#racao-valor').textContent=state.racao;
-  $('#total-gatos').textContent=CATS.length;
+  $('#total-gatos').textContent=CATS.filter(c=>!c.evento||state.colecao[c.id]||gatoDisponivel(c)).length;
   $('#coletados').textContent=Object.keys(state.colecao).length;
 
   const t=$('#energia-timer');
-  if(state.energia>=CONFIG.energiaMax){ t.textContent='cheia'; }
+  if(state.energia>=CONFIG.energiaMax){ t.textContent= state.energia>CONFIG.energiaMax ? 'acima do teto' : 'cheia'; }
   else{ const ms=msProximaEnergia(); t.textContent=`+1 em ${Math.floor(ms/60000)}:${String(Math.floor(ms%60000/1000)).padStart(2,'0')}`; }
 
-  btnGirar.disabled=girando||state.energia<CONFIG.custoGiro;
-  if(!girando) btnGirar.textContent=state.energia<CONFIG.custoGiro?'SEM ENERGIA':`GIRAR (−${CONFIG.custoGiro} ⚡)`;
+  const especial=state.giroEspecial>0;
+  btnGirar.classList.toggle('especial',especial);
+  btnGirar.disabled=girando||(!especial&&state.energia<CONFIG.custoGiro);
+  if(!girando) btnGirar.textContent= especial ? `GIRO ESPECIAL ✨ (${state.giroEspecial})`
+                                      : state.energia<CONFIG.custoGiro ? 'SEM ENERGIA' : `GIRAR (−${CONFIG.custoGiro} ⚡)`;
   btnTrocar.disabled=girando||state.racao<CONFIG.racaoPorEnergia||state.energia>=CONFIG.energiaMax;
   btnTrocar.title=`Troca ${CONFIG.racaoPorEnergia} ração por 1 ⚡`;
+
+  const faltam=CONFIG.pityEpico-state.pity;
+  $('#pity').innerHTML= faltam<=1 ? '✨ <b>Próximo giro: Épico ou melhor garantido!</b>'
+                                   : `Épico ou melhor garantido em até <b>${faltam}</b> giros`;
+  const novos=Object.values(state.colecao).filter(c=>c.novo).length;
+  const sel=$('#selo-novos'); sel.textContent=novos; sel.hidden=!novos;
+  const prontas=state.missoes.lista.filter(m=>m.prog>=missaoDef(m.id).meta&&!m.resgatada).length;
+  const sm=$('#selo-missoes'); sm.textContent=prontas; sm.hidden=!prontas;
+  $('#btn-som').textContent=state.opcoes.som?'🔊':'🔇';
 }
 
-/* ------------------------------------- GatoPédia: cartas agrupadas */
+/* =========================================================== GatoPédia */
 function renderColecao(){
   const wrap=$('#colecao'); wrap.innerHTML='';
-  for(const rar of ORDEM_RARIDADE){
-    const gatos=CATS.filter(c=>c.raridade===rar);
-    const temNoTier=gatos.filter(c=>state.colecao[c.id]).length;
+  $('#titulo-jogador').textContent = state.titulo ? '« '+state.titulo+' »' : '';
+  const grupos=ORDEM_RARIDADE.map(rar=>({id:rar, nome:RARIDADES[rar].nome, gatos:CATS.filter(c=>c.raridade===rar&&!c.evento)}));
+  for(const [ev,e] of Object.entries(EVENTOS)){
+    const gs=CATS.filter(c=>c.evento===ev && (state.colecao[c.id]||eventoAtivo(ev)));
+    if(gs.length) grupos.push({id:'evento', nome:'Evento: '+e.nome+(eventoAtivo(ev)?' (até '+e.fim.split('-').reverse().join('/')+')':''), gatos:gs});
+  }
+  for(const g of grupos){
+    const tem=g.gatos.filter(c=>state.colecao[c.id]).length;
     const grupo=document.createElement('div');
-    grupo.innerHTML=`<div class="pedia-grupo-titulo t-${rar}">${RARIDADES[rar].nome} <span class="cont">· ${temNoTier}/${gatos.length}</span></div>`;
+    grupo.innerHTML=`<div class="pedia-grupo-titulo t-${g.id}">${escapar(g.nome)} <span class="cont">· ${tem}/${g.gatos.length}</span></div>`;
     const grid=document.createElement('div'); grid.className='pedia-grid';
-    for(const c of gatos){
-      const tem=state.colecao[c.id];
+    for(const c of g.gatos){
+      const t=state.colecao[c.id];
       const carta=document.createElement('article');
-      carta.className=`carta ${tem?'r-'+c.raridade:'bloqueado'}`;
-      carta.dataset.id=c.id;
-      if(tem){
+      carta.className=`carta ${t?'r-'+c.raridade:'bloqueado'}`;
+      if(t){
+        const nv=nivelDoGato(c.id);
         carta.innerHTML=`
+          ${t.novo?'<span class="selo-novo">NOVO!</span>':''}
           ${molduraHTML(c,false)}
-          <div class="carta-topo"><span class="carta-nome">${c.nome}</span><span class="selo-copias">${tem.copias}x · Nv${nivelDoGato(c.id)}</span></div>
+          <div class="carta-topo"><span class="carta-nome">${c.nome}</span><span class="selo-copias">${t.copias}x · Nv${nv}</span></div>
           <div class="carta-rar b-${c.raridade}">${RARIDADES[c.raridade].nome}</div>
-          <div class="carta-stats">${statsInline(c.attrs)}</div>
+          <div class="carta-stats">${statsInline(attrsNoNivel(c,nv))}</div>
           <p class="carta-desc">${c.desc}</p>`;
       }else{
         carta.innerHTML=`
@@ -220,33 +170,41 @@ function renderColecao(){
           <div class="carta-rar b-${c.raridade}">${RARIDADES[c.raridade].nome}</div>
           <p class="carta-desc">Gire pra descobrir este gato.</p>`;
       }
-      carta.addEventListener('click',()=>abrirGaveta(c.id));
+      clicavel(carta,()=>abrirGaveta(c.id), t?c.nome:'Gato não descoberto, '+RARIDADES[c.raridade].nome);
       grid.appendChild(carta);
     }
     grupo.appendChild(grid); wrap.appendChild(grupo);
   }
+  renderConquistas();
 }
 
-/* ------------------------------------- gaveta (drawer) */
+/* ---- gaveta da carta ---- */
 const gaveta=$('#gaveta');
 function abrirGaveta(id){
-  const c=gatoPorId(id); const tem=state.colecao[id];
+  const c=gatoPorId(id); const t=state.colecao[id];
   const corpo=$('#gaveta-conteudo');
-  if(tem){
+  if(t){
+    const nv=nivelDoGato(id), a=attrsNoNivel(c,nv);
+    const prox=CONFIG.copiasPorNivel-((t.copias-1)%CONFIG.copiasPorNivel);
     corpo.innerHTML=`
       <div class="gaveta-cab">
         ${molduraHTML(c,false)}
-        <div><h3>${c.nome}</h3><div class="tag t-${c.raridade}">${RARIDADES[c.raridade].nome} · Nível ${nivelDoGato(id)} · ${tem.copias}x</div></div>
+        <div><h3>${c.nome}</h3><div class="tag t-${c.raridade}">${RARIDADES[c.raridade].nome} · Nível ${nv} · ${t.copias}x</div>
+        <small class="gaveta-prox">Mais ${prox} cópia${prox>1?'s':''} pro nível ${nv+1}</small></div>
       </div>
       <div class="gaveta-stats">
-        <div class="gstat">⚔️ Ataque <b>${c.attrs.atk}</b></div>
-        <div class="gstat">🛡️ Defesa <b>${c.attrs.def}</b></div>
-        <div class="gstat">💨 Velocidade <b>${c.attrs.vel}</b></div>
-        <div class="gstat">❤️ Vida <b>${c.attrs.vida}</b></div>
+        <div class="gstat">⚔️ Ataque <b>${a.atk}</b></div>
+        <div class="gstat">🛡️ Defesa <b>${a.def}</b></div>
+        <div class="gstat">💨 Velocidade <b>${a.vel}</b></div>
+        <div class="gstat">❤️ Vida <b>${a.vida}</b></div>
       </div>
       <p class="gaveta-desc">${c.desc}</p>
       <div class="gaveta-hab"><b>Habilidade —</b> ${c.hab}</div>
-      <button class="gaveta-verfig" data-verfig>🔍 Ver figurinha / salvar</button>`;
+      <div class="gaveta-acoes">
+        <button class="gaveta-verfig" data-verfig>🔍 Ver figurinha</button>
+        <button class="gaveta-verfig" data-share>📤 Compartilhar carta</button>
+      </div>`;
+    if(t.novo){ t.novo=false; salvar(); renderColecao(); renderHUD(); }
   }else{
     corpo.innerHTML=`
       <div class="gaveta-cab">
@@ -255,61 +213,98 @@ function abrirGaveta(id){
       </div>
       <p class="gaveta-trava">🔒 Gato ainda não descoberto.<br>Gire a roleta pra encontrá-lo!</p>`;
   }
-  gaveta.classList.remove('oculto'); gaveta.setAttribute('aria-hidden','false');
-  if(tem){
-    const m=corpo.querySelector('.moldura'); if(m) m.addEventListener('click',()=>abrirFigura(c));
-    const b=corpo.querySelector('[data-verfig]'); if(b) b.addEventListener('click',()=>abrirFigura(c));
+  abrirModal(gaveta);
+  if(t){
+    corpo.querySelector('.moldura').addEventListener('click',()=>abrirFigura(c));
+    corpo.querySelector('[data-verfig]').addEventListener('click',()=>abrirFigura(c));
+    corpo.querySelector('[data-share]').addEventListener('click',()=>compartilharCarta(c));
   }
 }
-function fecharGaveta(){ gaveta.classList.add('oculto'); gaveta.setAttribute('aria-hidden','true'); }
-gaveta.querySelectorAll('[data-fechar]').forEach(el=>el.addEventListener('click',fecharGaveta));
 
-/* lightbox da figurinha (ver inteira + salvar) */
+/* ---- lightbox da figurinha ---- */
 const figura=$('#figura');
 function abrirFigura(c){
-  $('#figura-img').src=c.img;
-  $('#figura-img').alt=c.nome;
+  $('#figura-img').src=c.img; $('#figura-img').alt=c.nome;
   $('#figura-nome').textContent=c.nome;
-  const save=$('#figura-save');
-  save.href=c.img; save.setAttribute('download', c.nome+'.png');
-  figura.classList.remove('oculto'); figura.setAttribute('aria-hidden','false');
+  const save=$('#figura-save'); save.href=c.img; save.setAttribute('download', c.nome+'.'+c.img.split('.').pop());
+  $('#figura-share').onclick=()=>compartilharCarta(c);
+  abrirModal(figura);
 }
-function fecharFigura(){ figura.classList.add('oculto'); figura.setAttribute('aria-hidden','true'); }
-figura.querySelectorAll('[data-fechar-figura]').forEach(el=>el.addEventListener('click',fecharFigura));
 
-/* modal de instruções */
-const instru=$('#instru');
-$('#btn-instru').addEventListener('click',()=>{ instru.classList.remove('oculto'); instru.setAttribute('aria-hidden','false'); });
-function fecharInstru(){ instru.classList.add('oculto'); instru.setAttribute('aria-hidden','true'); }
-instru.querySelectorAll('[data-fechar-instru]').forEach(el=>el.addEventListener('click',fecharInstru));
+/* ---- carta compartilhável: desenha a carta num canvas e usa o compartilhar do celular ---- */
+const COR_RAR={comum:'#d7dde6',raro:'#6cb6ff',epico:'#c488ff',lendario:'#ffc44d'};
+async function cartaCanvas(c){
+  const W=600,H=800, cv=document.createElement('canvas'); cv.width=W; cv.height=H;
+  const x=cv.getContext('2d');
+  try{ await document.fonts.load('700 48px Cinzel'); await document.fonts.load('700 24px Nunito'); }catch(e){}
+  const g=x.createLinearGradient(0,0,0,H); g.addColorStop(0,'#26384a'); g.addColorStop(1,'#0e1f2d');
+  x.fillStyle=g; x.fillRect(0,0,W,H);
+  x.strokeStyle='#b98f4c'; x.lineWidth=10; x.strokeRect(15,15,W-30,H-30);
+  x.strokeStyle='rgba(232,200,132,.4)'; x.lineWidth=2; x.strokeRect(32,32,W-64,H-64);
+  const img=await new Promise((ok,erro)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=erro; i.src=c.img; });
+  const cx=W/2, cy=300, r=200, cor=COR_RAR[c.raridade];
+  x.save(); x.shadowColor=cor; x.shadowBlur=c.raridade==='comum'?10:40;
+  x.beginPath(); x.arc(cx,cy,r+10,0,Math.PI*2); x.fillStyle=cor; x.fill(); x.restore();
+  x.save(); x.beginPath(); x.arc(cx,cy,r,0,Math.PI*2); x.clip();
+  const s=Math.max(2*r/img.width,2*r/img.height);
+  x.drawImage(img,cx-img.width*s/2,cy-img.height*s/2,img.width*s,img.height*s); x.restore();
+  x.textAlign='center'; x.fillStyle='#e8c884'; x.font='700 52px Cinzel, serif';
+  x.fillText(c.nome,cx,580);
+  x.fillStyle=cor; x.font='700 30px Cinzel, serif';
+  const nv=nivelDoGato(c.id);
+  x.fillText(RARIDADES[c.raridade].nome.toUpperCase()+(nv?'  ·  NÍVEL '+nv:''),cx,630);
+  x.fillStyle='#b2c0cf'; x.font='600 26px Nunito, sans-serif';
+  x.fillText(c.desc.length>44?c.desc.slice(0,42)+'…':c.desc,cx,684);
+  x.fillStyle='rgba(232,200,132,.7)'; x.font='700 24px Cinzel, serif';
+  x.fillText('GatoLand',cx,748);
+  return cv;
+}
+async function compartilharCarta(c){
+  try{
+    const cv=await cartaCanvas(c);
+    const blob=await new Promise(ok=>cv.toBlob(ok,'image/png'));
+    const arq=new File([blob],c.nome+'.png',{type:'image/png'});
+    const texto=`Olha o ${c.nome} que eu tirei na GatoLand! 🐱 ${location.href.split('#')[0]}`;
+    if(navigator.canShare && navigator.canShare({files:[arq]})){
+      await navigator.share({files:[arq], text:texto, title:'GatoLand'});
+    }else{
+      const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=arq.name; a.click();
+      setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+      toast('Carta salva! Agora é só mandar pros amigos 📤');
+    }
+  }catch(e){ if(e&&e.name!=='AbortError') toast('Não deu pra compartilhar agora.','erro'); }
+}
 
-document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ fecharGaveta(); fecharInstru(); fecharFigura(); } });
-
-/* ------------------------------------- roleta */
+/* =========================================================== roleta */
 const CELULAS_ESTEIRA=55, INDICE_VENCEDOR=48;
 function montarEsteira(vencedor){
   trilho.innerHTML='';
   for(let i=0;i<CELULAS_ESTEIRA;i++){
     const g=(i===INDICE_VENCEDOR)?vencedor:gatoVisual();
     const cel=document.createElement('div');
-    cel.className='celula';
-    cel.innerHTML=molduraHTML(g,false);
+    cel.className='celula'; cel.innerHTML=molduraHTML(g,false);
     trilho.appendChild(cel);
   }
 }
 function girar(){
   if(girando) return;
+  Som.destravar();
   regenerarEnergia();
-  if(state.energia<CONFIG.custoGiro){ render(); return; }
+  const especial=state.giroEspecial>0;
+  if(!especial && state.energia<CONFIG.custoGiro){ renderHUD(); return; }
   girando=true; aviso.textContent=''; resultado.classList.add('oculto');
-  if(state.energia>=CONFIG.energiaMax) state.ultimaRegen=Date.now();
-  state.energia-=CONFIG.custoGiro; salvar(); renderHUD();
+  if(especial) state.giroEspecial--;
+  else{ if(state.energia>=CONFIG.energiaMax) state.ultimaRegen=Date.now(); state.energia-=CONFIG.custoGiro; }
+  salvar(); renderHUD();
 
-  const vencedor=sortearGato();
+  // pity: o 15º giro sem Épico+ é garantido; giro especial também
+  const garantido = especial || state.pity>=CONFIG.pityEpico-1;
+  const vencedor=sortearGato(garantido?'epico':null);
   montarEsteira(vencedor);
   trilho.style.transition='none'; trilho.style.transform='translateX(0)'; void trilho.offsetWidth;
 
   const cel=trilho.children[INDICE_VENCEDOR];
+  const passo=cel.offsetWidth+12;
   const alvo=cel.offsetLeft+cel.offsetWidth/2-janela.offsetWidth/2;
   const jitter=(Math.random()-0.5)*cel.offsetWidth*0.55;
   requestAnimationFrame(()=>{
@@ -317,57 +312,206 @@ function girar(){
     trilho.style.transform=`translateX(${-(alvo+jitter)}px)`;
   });
 
-  // conclui o giro por evento OU por tempo — se a aba trocar, o transitionend
-  // é cancelado, então o timeout garante que não trave.
-  let feito=false;
+  // tique a cada gato que passa pelo marcador
+  let ultimaCel=0, feito=false;
+  (function tiques(){
+    if(feito) return;
+    const m=getComputedStyle(trilho).transform;
+    const x= m&&m!=='none' ? -parseFloat(m.split(',')[4]) : 0;
+    const idx=Math.floor((x+janela.offsetWidth/2)/passo);
+    if(idx!==ultimaCel){ ultimaCel=idx; Som.tick(); }
+    requestAnimationFrame(tiques);
+  })();
+
+  // conclui por evento OU por tempo (se a aba trocar, o transitionend é cancelado)
   const concluir=()=>{ if(feito) return; feito=true; clearTimeout(timer); finalizarGiro(vencedor); };
   trilho.addEventListener('transitionend',concluir,{once:true});
   const timer=setTimeout(concluir,5300);
 }
 function finalizarGiro(vencedor){
   const r=registrarGanho(vencedor);
-  mostrarResultado(r); girando=false; salvar(); render();
+  girando=false; mostrarResultado(r); render();
 }
 function mostrarResultado({gato,duplicata,racaoGanha}){
+  const rar=gato.raridade;
   let linha;
   if(!duplicata){
     linha='<strong>Novo gatinho!</strong> entrou pra GatoPédia.';
-    if(gato.raridade==='lendario') aviso.textContent='✨ LENDÁRIO! Que sorte.';
+    if(rar==='lendario') aviso.textContent='✨ LENDÁRIO! Que sorte.';
   }else{
-    linha=`Duplicata → <strong>+${racaoGanha} 🍖</strong> e subiu pro nível ${nivelDoGato(gato.id)}.`;
+    linha=`Duplicata → <strong>+${racaoGanha} 🍖</strong> · ${state.colecao[gato.id].copias}x, nível ${nivelDoGato(gato.id)}.`;
   }
-  resultado.className='resultado';
-  resultado.innerHTML=`${molduraHTML(gato,false)}
+  resultado.className='resultado r-res-'+rar;
+  resultado.innerHTML=`${!duplicata?'<span class="selo-novo">NOVO!</span>':''}${molduraHTML(gato,false)}
     <div class="r-txt"><h3>${gato.nome}</h3>
-    <span class="tag t-${gato.raridade}">${RARIDADES[gato.raridade].nome}</span>
+    <span class="tag t-${rar}">${RARIDADES[rar].nome}</span>
     <p>${linha}</p></div>`;
+  clicavel(resultado.querySelector('.moldura'),()=>abrirGaveta(gato.id),'Ver '+gato.nome);
+  Som.ganho(rar);
+  vibrar(rar==='lendario'?[60,40,60,40,160]:epicoOuMais(rar)?[40,30,80]:30);
+  if(epicoOuMais(rar)) confete(rar);
+  if(rar==='lendario') flashLendario(gato);
 }
 
-/* ------------------------------------- ações HUD */
+/* ---- ações do HUD ---- */
 function trocarRacao(){
   if(state.racao<CONFIG.racaoPorEnergia||state.energia>=CONFIG.energiaMax) return;
   state.racao-=CONFIG.racaoPorEnergia;
   state.energia=Math.min(CONFIG.energiaMax,state.energia+1);
-  salvar(); renderHUD();
-}
-function resetar(){
-  if(!confirm('Apagar todo o progresso neste navegador?')) return;
-  state=estadoNovo(); salvar(); resultado.classList.add('oculto'); aviso.textContent=''; render();
+  Som.moeda(); salvar(); evento('troca'); renderHUD();
 }
 btnGirar.addEventListener('click',girar);
 btnTrocar.addEventListener('click',trocarRacao);
-btnReset.addEventListener('click',resetar);
 
-/* =========================================================================
-   NEVE (fundo discreto, pixelada)
-   ========================================================================= */
+/* =========================================================== missões diárias */
+function missaoDef(id){ return MISSOES.find(m=>m.id===id) || {meta:1,premio:{},texto:'?'}; }
+function hashStr(s){ let h=2166136261; for(const ch of s){ h^=ch.charCodeAt(0); h=Math.imul(h,16777619); } return h>>>0; }
+function garantirMissoesDoDia(){
+  const hoje=hojeStr();
+  if(state.missoes.dia===hoje) return;
+  // 3 missões sorteadas pelo dia (mesma lista o dia todo), sem repetir o tipo de evento
+  let h=hashStr(hoje); const ids=[]; const usados=new Set();
+  const pool=MISSOES.slice();
+  while(ids.length<3 && pool.length){
+    h=Math.imul(h^h>>>13,0x5bd1e995)>>>0;
+    const m=pool.splice(h%pool.length,1)[0];
+    if(usados.has(m.evento)) continue;
+    usados.add(m.evento); ids.push(m.id);
+  }
+  state.missoes={dia:hoje, lista:ids.map(id=>({id,prog:0,resgatada:false}))};
+  salvar();
+}
+/* todo progresso do jogo passa por aqui */
+function evento(tipo, n=1){
+  garantirMissoesDoDia();
+  let mudou=false;
+  for(const m of state.missoes.lista){
+    const d=missaoDef(m.id);
+    if(d.evento===tipo && m.prog<d.meta){
+      m.prog=Math.min(d.meta,m.prog+n); mudou=true;
+      if(m.prog>=d.meta) toast(`📜 Missão cumprida: <b>${d.texto}</b>. Pegue o prêmio!`);
+    }
+  }
+  if(mudou){ salvar(); renderMissoes(); }
+  checarConquistas();
+}
+function renderMissoes(){
+  garantirMissoesDoDia();
+  const box=$('#missoes'); if(!box) return;
+  box.innerHTML=state.missoes.lista.map(m=>{
+    const d=missaoDef(m.id), pronta=m.prog>=d.meta;
+    return `<li class="missao ${m.resgatada?'feita':''}">
+      <div class="missao-txt"><span>${d.texto}</span>
+        <div class="barra"><div class="barra-preench" style="width:${m.prog/d.meta*100}%"></div></div>
+        <small>${m.prog}/${d.meta} · ${premioTexto(d.premio)}</small></div>
+      <button class="btn-mini" data-missao="${m.id}" ${pronta&&!m.resgatada?'':'disabled'}>${m.resgatada?'✓':'Pegar'}</button>
+    </li>`;
+  }).join('');
+  box.querySelectorAll('[data-missao]').forEach(b=>b.addEventListener('click',()=>{
+    const m=state.missoes.lista.find(x=>x.id===b.dataset.missao), d=missaoDef(m.id);
+    if(m.resgatada||m.prog<d.meta) return;
+    m.resgatada=true; darPremio(d.premio); salvar(); Som.moeda(); vibrar(20);
+    toast(`Prêmio: <b>${premioTexto(d.premio)}</b>`); render();
+  }));
+}
+
+/* =========================================================== conquistas */
+function checarConquistas(){
+  for(const c of CONQUISTAS){
+    if(state.conquistas[c.id] || !c.ok(state)) continue;
+    state.conquistas[c.id]=true; darPremio(c.premio);
+    if(c.titulo) state.titulo=c.titulo;
+    salvar();
+    toast(`🏆 <b>${c.nome}</b> · ${premioTexto(c.premio)}${c.titulo?` · título “${c.titulo}”`:''}`,'conquista');
+    Som.vitoria();
+  }
+}
+function renderConquistas(){
+  const box=$('#conquistas'); if(!box) return;
+  const feitas=CONQUISTAS.filter(c=>state.conquistas[c.id]).length;
+  $('#conquistas-cont').textContent=`${feitas}/${CONQUISTAS.length}`;
+  box.innerHTML=CONQUISTAS.map(c=>`<li class="conquista ${state.conquistas[c.id]?'ok':''}">
+    <span class="conq-ic">${state.conquistas[c.id]?'🏆':'🔒'}</span>
+    <div><b>${c.nome}</b><small>${c.desc} · ${premioTexto(c.premio)}${c.titulo?` · título “${c.titulo}”`:''}</small></div></li>`).join('');
+}
+
+/* =========================================================== recompensa diária */
+const modalDiario=$('#diario');
+function diarioDisponivel(){ return state.diario.ultimoDia!==hojeStr(); }
+function diaDoCiclo(){
+  // qual dia (1..7) vai ser pego hoje
+  const seq = state.diario.ultimoDia===ontemStr() ? state.diario.sequencia+1 : 1;
+  return ((seq-1)%DIARIO.length)+1;
+}
+function abrirDiario(){
+  const dia=diaDoCiclo(), pode=diarioDisponivel();
+  const atual = pode ? dia : ((state.diario.sequencia-1)%DIARIO.length)+1;
+  $('#diario-dias').innerHTML=DIARIO.map((p,i)=>{
+    const n=i+1, cls = n<atual||(!pode&&n===atual) ? 'pego' : n===atual ? 'hoje' : '';
+    return `<div class="dia ${cls} ${n===7?'dia7':''}"><span>Dia ${n}</span><b>${premioTexto(p).replace(' giro especial','<br>giro especial')}</b></div>`;
+  }).join('');
+  $('#diario-seq').textContent = pode
+    ? (dia>1?`Sequência: ${state.diario.sequencia} dia${state.diario.sequencia>1?'s':''}. Não perca amanhã!`:'Entre todo dia: perdeu um dia, volta pro dia 1.')
+    : 'Volte amanhã pra continuar a sequência!';
+  const b=$('#btn-diario'); b.disabled=!pode; b.textContent=pode?'Pegar prêmio':'Já pego hoje ✓';
+  abrirModal(modalDiario);
+}
+$('#btn-diario').addEventListener('click',()=>{
+  if(!diarioDisponivel()) return;
+  const continua=state.diario.ultimoDia===ontemStr();
+  const dia=diaDoCiclo();
+  state.diario.sequencia = continua ? state.diario.sequencia+1 : 1;
+  state.diario.maiorSequencia=Math.max(state.diario.maiorSequencia,state.diario.sequencia);
+  state.diario.ultimoDia=hojeStr();
+  const p=DIARIO[dia-1]; darPremio(p); salvar();
+  Som.ganho(dia===7?'lendario':'raro'); vibrar([30,30,60]); if(dia===7) confete('lendario');
+  toast(`🎁 Dia ${dia}: <b>${premioTexto(p)}</b>`);
+  checarConquistas(); fecharModal(modalDiario); render(); renderBotaoDiario();
+});
+function renderBotaoDiario(){ $('#btn-presente').classList.toggle('pulsa',diarioDisponivel()); }
+$('#btn-presente').addEventListener('click',()=>{ Som.clique(); abrirDiario(); });
+
+/* =========================================================== instruções (com chances) */
+function renderInstru(){
+  const total=Object.values(RARIDADES).reduce((a,r)=>a+r.peso,0);
+  $('#chances').innerHTML=ORDEM_RARIDADE.map(id=>{
+    const r=RARIDADES[id], n=CATS.filter(c=>c.raridade===id&&gatoDisponivel(c)).length;
+    return `<tr><td class="t-${id}">${r.nome}</td><td>${(r.peso/total*100).toFixed(0)}%</td><td>${n} gato${n!==1?'s':''}</td><td>+${r.racao} 🍖</td></tr>`;
+  }).join('');
+  $('#regras-num').innerHTML=
+    `Energia: +1 a cada ${CONFIG.regenMs/60000} min, até ${CONFIG.energiaMax}. `+
+    `${CONFIG.racaoPorEnergia} 🍖 = 1 ⚡. A cada ${CONFIG.copiasPorNivel} cópias o gato sobe 1 nível (+${CONFIG.bonusPorNivel*100}% nos atributos). `+
+    `Nunca passa de ${CONFIG.pityEpico} giros sem Épico ou melhor.`;
+}
+$('#btn-instru').addEventListener('click',()=>{ renderInstru(); abrirModal($('#instru')); });
+
+/* =========================================================== som, backup, reset */
+$('#btn-som').addEventListener('click',()=>{ state.opcoes.som=!state.opcoes.som; salvar(); renderHUD(); Som.clique(); });
+$('#btn-exportar').addEventListener('click',async()=>{
+  const cod=exportarCodigo();
+  try{ await navigator.clipboard.writeText(cod); toast('Código de backup copiado! Guarde num lugar seguro 💾'); }
+  catch(e){ prompt('Copie e guarde este código de backup:',cod); }
+});
+$('#btn-importar').addEventListener('click',()=>{
+  const cod=prompt('Cole aqui o código de backup (o progresso atual neste navegador será substituído):');
+  if(!cod) return;
+  try{ state=importarCodigo(cod); salvar(); render(); renderBotaoDiario(); toast('Progresso restaurado! ✅'); }
+  catch(e){ toast('Código inválido. Confira se copiou inteiro.','erro'); }
+});
+$('#btn-reset').addEventListener('click',()=>{
+  if(!confirm('Apagar todo o progresso neste navegador?')) return;
+  state=estadoNovo(); salvar(); resultado.classList.add('oculto'); aviso.textContent=''; render(); renderBotaoDiario();
+});
+$('#versao').textContent='v'+APP_VERSION;
+
+/* =========================================================== partículas (neve/folhas/pétalas) */
 (function particulas(){
   const cv=document.getElementById('neve'); const ctx=cv.getContext('2d');
   let p=[], W, H;
-  // paletas por clima
   const CORES_FOLHA=['#c47a3a','#b85c2a','#8a9a3a','#c99a2e'];
   const CORES_PETALA=['#e9bcd8','#d7a0c8','#f0cfe4'];
-  function clima(){ return window.__clima || 'neve'; }
+  const parado=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function clima(){ return parado ? 'nenhum' : (window.__clima || 'neve'); }
   function dim(){ W=cv.width=innerWidth; H=cv.height=innerHeight; criar(); }
   function criar(){
     const c=clima();
@@ -377,14 +521,9 @@ btnReset.addEventListener('click',resetar);
   function novo(){
     const c=clima();
     const cor = c==='folhas'?CORES_FOLHA[Math.floor(Math.random()*CORES_FOLHA.length)]
-             : c==='petalas'?CORES_PETALA[Math.floor(Math.random()*CORES_PETALA.length)]
-             : null;
-    return {
-      x:Math.random()*W, y:Math.random()*H,
-      r:0.8+Math.random()*2.4, vy:0.22+Math.random()*0.7, vx:(Math.random()-0.5)*0.4,
-      fase:Math.random()*Math.PI*2, giro:Math.random()*Math.PI*2, vgiro:(Math.random()-.5)*.06,
-      a:0.2+Math.random()*0.45, cor,
-    };
+             : c==='petalas'?CORES_PETALA[Math.floor(Math.random()*CORES_PETALA.length)] : null;
+    return { x:Math.random()*W, y:Math.random()*H, r:0.8+Math.random()*2.4, vy:0.22+Math.random()*0.7, vx:(Math.random()-0.5)*0.4,
+      fase:Math.random()*Math.PI*2, giro:Math.random()*Math.PI*2, vgiro:(Math.random()-.5)*.06, a:0.2+Math.random()*0.45, cor };
   }
   function loop(){
     ctx.clearRect(0,0,W,H);
@@ -394,25 +533,27 @@ btnReset.addEventListener('click',resetar);
       f.y+=f.vy; f.x+=f.vx+Math.sin(f.fase)*(c==='neve'?0.3:0.6);
       if(f.y>H+6){ f.y=-6; f.x=Math.random()*W; }
       if(f.x<-6) f.x=W; if(f.x>W+6) f.x=0;
-      if(c==='neve'){
-        ctx.beginPath(); ctx.fillStyle=`rgba(226,236,255,${f.a})`;
-        ctx.arc(f.x,f.y,f.r,0,Math.PI*2); ctx.fill();
-      }else{
-        // folha/pétala: pequeno retângulo girando
-        ctx.save(); ctx.translate(f.x,f.y); ctx.rotate(f.giro);
-        ctx.globalAlpha=f.a; ctx.fillStyle=f.cor||'#c47a3a';
-        ctx.fillRect(-f.r, -f.r*1.6, f.r*2, f.r*3.2);
-        ctx.restore(); ctx.globalAlpha=1;
-      }
+      if(c==='neve'){ ctx.beginPath(); ctx.fillStyle=`rgba(226,236,255,${f.a})`; ctx.arc(f.x,f.y,f.r,0,Math.PI*2); ctx.fill(); }
+      else{ ctx.save(); ctx.translate(f.x,f.y); ctx.rotate(f.giro); ctx.globalAlpha=f.a; ctx.fillStyle=f.cor||'#c47a3a';
+        ctx.fillRect(-f.r,-f.r*1.6,f.r*2,f.r*3.2); ctx.restore(); ctx.globalAlpha=1; }
     }
     requestAnimationFrame(loop);
   }
   addEventListener('resize',dim);
-  addEventListener('clima-mudou',criar); // o cenario.js troca o clima
+  addEventListener('clima-mudou',criar);
   dim(); loop();
 })();
 
-/* boot */
+/* =========================================================== boot */
 montarEsteira(gatoVisual());
-render();
+garantirMissoesDoDia();
+render(); renderBotaoDiario(); checarConquistas();
 setInterval(()=>{ if(!girando) renderHUD(); },1000);
+// virou o dia com o app aberto (ou voltou pro app): renova missões e presente
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden){ garantirMissoesDoDia(); render(); renderBotaoDiario(); } });
+if(diarioDisponivel()) setTimeout(abrirDiario,700);
+
+/* PWA: instala na tela inicial e funciona offline */
+if('serviceWorker' in navigator && location.protocol!=='file:'){
+  addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
