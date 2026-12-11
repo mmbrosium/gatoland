@@ -636,5 +636,8 @@ if(diarioDisponivel()) setTimeout(abrirDiario,700);
 
 /* PWA: instala na tela inicial e funciona offline */
 if('serviceWorker' in navigator && location.protocol!=='file:'){
-  addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+  addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{}));
+  // versão nova assumiu: recarrega uma vez pra não ficar metade velho, metade novo
+  let recarregou=false; const tinhaSW=!!navigator.serviceWorker.controller; // na 1ª visita não recarrega
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{ if(recarregou||!tinhaSW) return; recarregou=true; location.reload(); });
 }

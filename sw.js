@@ -1,7 +1,7 @@
 /* GatoLand — service worker: guarda o jogo pra abrir offline.
-   SEMPRE suba a VERSAO quando mudar qualquer arquivo (junto com APP_VERSION em js/dados.js),
+   SEMPRE suba a VERSAO quando mudar qualquer arquivo (junto com APP_VERSION em js/dados.js e os ?v= do index.html),
    senão o celular continua com a versão antiga em cache. */
-const VERSAO = 'gatoland-0.5.2';
+const VERSAO = 'gatoland-0.5.3';
 const ARQUIVOS = [
   './', 'index.html', 'css/styles.css', 'manifest.webmanifest',
   'js/cenario.js', 'js/dados.js', 'js/cartas.js', 'js/estado.js', 'js/efeitos.js', 'js/game.js', 'js/batalha.js',
@@ -70,7 +70,7 @@ const ARQUIVOS = [
 ];
 
 self.addEventListener('install', e=>{
-  e.waitUntil(caches.open(VERSAO).then(c=>c.addAll(ARQUIVOS)).then(()=>self.skipWaiting()));
+  e.waitUntil(caches.open(VERSAO).then(c=>c.addAll(ARQUIVOS.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting()));
 });
 self.addEventListener('activate', e=>{
   e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==VERSAO).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));
@@ -88,7 +88,8 @@ self.addEventListener('fetch', e=>{
     return;
   }
   if(url.origin!==location.origin) return;
-  e.respondWith(fetch(req).then(r=>{
+  // cache:'no-cache' = sempre confere com o servidor (o GitHub Pages manda guardar 10 min e isso misturava versões)
+  e.respondWith(fetch(req,{cache:'no-cache'}).then(r=>{
     if(r.ok){ const cp=r.clone(); caches.open(VERSAO).then(c=>c.put(req,cp)); }
     return r;
   }).catch(()=>caches.match(req,{ignoreSearch:true}).then(r=>r||caches.match('index.html'))));
