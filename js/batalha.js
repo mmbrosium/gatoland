@@ -1,20 +1,36 @@
 /* =========================================================================
    GATOLAND — batalha 3x3 por turnos (automática) + deck + campanha
    O motor simula a luta inteira primeiro (lista de passos) e depois a tela
-   "toca" os passos com animação. Cada habilidade é ligada pelo id do gato.
+   "toca" os passos com animação. Habilidades: ver o comentário do motor logo abaixo.
    ========================================================================= */
 
 const Batalha = (()=>{
 
-  /* ------------------------------------------------------------ motor */
+  /* ------------------------------------------------------------ motor
+     Dois tipos de habilidade:
+     1) Especiais dos 16 gatos originais, ligadas pelo id (bolado, timido, ... ibuprofeno).
+     2) Efeitos combináveis, ligados pelo campo `efeito` do gato em dados.js (gatos novos):
+        esquiva:0.2         chance de esquivar            critico:0.25        chance de dano x2
+        atordoa:0.2         chance de atordoar no golpe   duplo:0.3           chance de bater 2x
+        veneno:{v,r}        dano v por r rodadas          roubo:0.3           cura % do dano causado
+        espinhos:0.25       devolve % do dano recebido    blindado:2          recebe v a menos por golpe
+        escudo:6            absorve v de dano no começo   provoca:true        inimigos miram nele
+        emboscada:true      1º golpe com dano x2          executa:0.3         dano x2 se alvo < 30% vida
+        enfraquece:{v,r}    golpe tira v de ataque        regen:2             cura v no fim de cada rodada
+        imune:true          não é atordoado/hipnotizado   renasce:0.4         volta 1x com 40% da vida
+        medo:{v,r}          início: inimigos -v defesa    furia:{v,r}         início: aliados +v ataque
+        cura:{v,rec,time}   cura o mais ferido (ou o time todo) a cada `rec` turnos, se alguém < 70%
+  */
   const rnd=(a,b)=>a+Math.random()*(b-a);
   const ATIVAS={ gritante:'berro', romantico:'buque', ibuprofeno:'dose', olhudo:'hipnose' };
 
   function criarUnidade(cat, nivel, lado, idx, forca=1){
     const a0=attrsNoNivel(cat,nivel), a={};
     for(const k in a0) a[k]=Math.max(1,Math.round(a0[k]*forca));
-    const u={ cat, nivel, lado, idx, max:a.vida, hp:a.vida, atk:a.atk, def:a.def, vel:a.vel,
-      cd:0, usos:0, primeiroGolpe:true, ef:{}, atordoado:false, hipnose:false };
+    const e=cat.efeito||{};
+    const u={ cat, e, nivel, lado, idx, max:a.vida, hp:a.vida, atk:a.atk, def:a.def, vel:a.vel,
+      cd:0, usos:0, primeiroGolpe:true, ef:{}, atordoado:false, hipnose:false,
+      escudo:e.escudo||0, renasceu:false };
     if(cat.id==='doido'){ u.atk+=4; u.def=Math.max(0,u.def-2); }
     return u;
   }
@@ -35,25 +51,62 @@ const Batalha = (()=>{
     const aliados=u=>(u.lado==='j'?J:I).filter(vivo);
     const inimigos=u=>(u.lado==='j'?I:J).filter(vivo);
     const acabou=()=>!J.some(vivo)||!I.some(vivo);
+    const imune=u=>!!u.e.imune;
 
-    function golpe(at, alvo, rodada, {mult=1}={}){
+    /* tira vida respeitando escudo e "renasce". Retorna o dano que entrou. */
+    function ferir(u, dano){
+      if(u.escudo>0){ const abs=Math.min(u.escudo,dano); u.escudo-=abs; dano-=abs; }
+      u.hp=Math.max(0,u.hp-dano);
+      if(u.hp<=0 && u.e.renasce && !u.renasceu){
+        u.renasceu=true; u.ef={}; u.pendRenasce=true;   // volta depois do log do golpe
+      }
+      return dano;
+    }
+    function renascer(u){
+      if(!u.pendRenasce) return;
+      u.pendRenasce=false; u.hp=Math.max(1,Math.round(u.max*u.e.renasce));
+      log(`${nomeU(u)} se levanta de novo! <b>+${u.hp}</b>`,{alvo:ref(u),tipo:'cura',valor:u.hp});
+    }
+
+    function golpe(at, alvo, rodada, {mult=1, segundo=false}={}){
       // esquivas (o GatoZóio sempre acerta)
       if(at.cat.id!=='zoio'){
         if(alvo.cat.id==='timido' && Math.random()<.30){ log(`${nomeU(alvo)} se esconde e esquiva!`,{ator:ref(at),alvo:ref(alvo),tipo:'erro'}); return; }
         if(alvo.cat.id==='ble' && Math.random()<.20){ log(`Blé! ${nomeU(at)} erra o ataque.`,{ator:ref(at),alvo:ref(alvo),tipo:'erro'}); return; }
+        if(alvo.e.esquiva && Math.random()<alvo.e.esquiva){ log(`${nomeU(alvo)} esquiva!`,{ator:ref(at),alvo:ref(alvo),tipo:'erro'}); return; }
       }
-      let atk=at.atk + (at.cat.id==='bolado' && at.hp<at.max/2 ? 3 : 0);
-      let def=alvo.def + (alvo.cat.id==='serio' && rodada<=2 ? 4 : 0) - (alvo.ef.charme?alvo.ef.charme.v:0);
+      let atk=at.atk + (at.cat.id==='bolado' && at.hp<at.max/2 ? 3 : 0)
+              + (at.ef.furia?at.ef.furia.v:0) - (at.ef.fraco?at.ef.fraco.v:0);
+      let def=alvo.def + (alvo.cat.id==='serio' && rodada<=2 ? 4 : 0)
+              - (alvo.ef.charme?alvo.ef.charme.v:0) - (alvo.ef.medo?alvo.ef.medo.v:0);
       let extra='';
       if(at.cat.id==='bagre' && at.primeiroGolpe){ def=0; extra=' (escorregou, ignorou a defesa)'; }
+      if(at.e.emboscada && at.primeiroGolpe){ mult*=2; extra=' (de surpresa!)'; }
       at.primeiroGolpe=false;
+      if(at.e.executa && alvo.hp/alvo.max<at.e.executa){ mult*=2; extra=' (golpe final!)'; }
+      if(at.e.critico && Math.random()<at.e.critico){ mult*=2; extra=' (crítico!)'; }
       const varia = at.cat.id==='lele' ? rnd(.4,2) : rnd(.85,1.15);
       if(at.cat.id==='lele' && varia>1.6) extra=' (surto crítico!)';
-      const dano=Math.max(1,Math.round(atk*18/(10+Math.max(0,def))*varia*mult));
-      alvo.hp=Math.max(0,alvo.hp-dano);
+      let dano=Math.max(1,Math.round(Math.max(1,atk)*18/(10+Math.max(0,def))*varia*mult));
+      if(alvo.e.blindado) dano=Math.max(1,dano-alvo.e.blindado);
+      const tinhaEscudo=alvo.escudo>0;
+      const entrou=ferir(alvo,dano);
+      if(tinhaEscudo && entrou<dano) extra+=` (escudo segurou ${dano-entrou})`;
       if(at.cat.id==='banho') alvo.ef.lento={v:3,r:2};
       if(at.cat.id==='sorriso') alvo.ef.charme={v:2,r:2};
-      log(`${nomeU(at)} ataca ${nomeU(alvo)}: <b>-${dano}</b>${extra}${alvo.hp<=0?' — nocaute!':''}`,{ator:ref(at),alvo:ref(alvo),tipo:'golpe',valor:dano});
+      if(at.e.veneno && vivo(alvo)) alvo.ef.veneno={...at.e.veneno};
+      if(at.e.enfraquece && vivo(alvo)) alvo.ef.fraco={...at.e.enfraquece};
+      log(`${nomeU(at)} ataca ${nomeU(alvo)}: <b>-${entrou}</b>${extra}${alvo.hp<=0?' — nocaute!':''}`,{ator:ref(at),alvo:ref(alvo),tipo:'golpe',valor:entrou});
+      renascer(alvo);
+      if(at.e.roubo && entrou>0 && vivo(at)){ const c=Math.max(1,Math.round(entrou*at.e.roubo)); const a=at.hp; at.hp=Math.min(at.max,at.hp+c);
+        if(at.hp>a) log(`${nomeU(at)} recupera <b>+${at.hp-a}</b>`,{alvo:ref(at),tipo:'cura',valor:at.hp-a}); }
+      if(alvo.e.espinhos && entrou>0 && vivo(at)){ const d=ferir(at,Math.max(1,Math.round(entrou*alvo.e.espinhos)));
+        log(`${nomeU(alvo)} devolve <b>-${d}</b> em ${nomeU(at)}`,{ator:ref(alvo),alvo:ref(at),tipo:'golpe',valor:d}); renascer(at); }
+      if(at.e.atordoa && vivo(alvo) && !imune(alvo) && Math.random()<at.e.atordoa){
+        alvo.atordoado=true; log(`${nomeU(alvo)} fica atordoado!`,{alvo:ref(alvo),tipo:'efeito'}); }
+      if(at.e.duplo && !segundo && vivo(at) && Math.random()<at.e.duplo){
+        const t=alvoInimigo(at); if(t){ log(`${nomeU(at)} ataca de novo!`,{ator:ref(at),tipo:'efeito'}); golpe(at,t,rodada,{segundo:true}); }
+      }
     }
     function curar(at, alvo, v, limpar){
       const antes=alvo.hp; alvo.hp=Math.min(alvo.max,alvo.hp+v);
@@ -61,7 +114,8 @@ const Batalha = (()=>{
       log(`${nomeU(at)} cura ${nomeU(alvo)}: <b>+${alvo.hp-antes}</b>${limpar?' e tira os efeitos':''}`,{ator:ref(at),alvo:ref(alvo),tipo:'cura',valor:alvo.hp-antes});
     }
     const maisFerido=u=>aliados(u).sort((a,b)=>a.hp/a.max-b.hp/b.max)[0];
-    const alvoInimigo=u=>{ const l=inimigos(u); return l[Math.floor(Math.random()*l.length)]; };
+    // alvo: quem tem "provoca" atrai os golpes
+    const alvoInimigo=u=>{ const l=inimigos(u); const p=l.filter(x=>x.e.provoca); const pool=p.length?p:l; return pool[Math.floor(Math.random()*pool.length)]; };
 
     // ativas (usadas também pela cópia do GatoInteligente). Retorna true se gastou o turno.
     function usarAtiva(u, tipo, rodada){
@@ -69,14 +123,21 @@ const Batalha = (()=>{
       if(tipo==='dose'){ const a=aliados(u).find(x=>Object.keys(x.ef).length)||maisFerido(u);
         if(!a||(a.hp/a.max>=.6&&!Object.keys(a.ef).length)) return false; curar(u,a,8,true); return true; }
       if(tipo==='berro'){ const t=alvoInimigo(u); if(!t) return false; golpe(u,t,rodada);
-        if(vivo(t)){ t.atordoado=true; log(`${nomeU(u)} solta um BERRO! ${nomeU(t)} fica atordoado.`,{ator:ref(u),alvo:ref(t),tipo:'efeito'}); } return true; }
+        if(vivo(t)&&!imune(t)){ t.atordoado=true; log(`${nomeU(u)} solta um BERRO! ${nomeU(t)} fica atordoado.`,{ator:ref(u),alvo:ref(t),tipo:'efeito'}); } return true; }
       if(tipo==='hipnose'){ const t=alvoInimigo(u); if(!t) return false; golpe(u,t,rodada);
-        if(vivo(t)){ t.hipnose=true; log(`${nomeU(u)} hipnotiza ${nomeU(t)}!`,{ator:ref(u),alvo:ref(t),tipo:'efeito'}); } return true; }
+        if(vivo(t)&&!imune(t)){ t.hipnose=true; log(`${nomeU(u)} hipnotiza ${nomeU(t)}!`,{ator:ref(u),alvo:ref(t),tipo:'efeito'}); } return true; }
       return false;
     }
     const RECARGA={ buque:2, dose:3, berro:3, hipnose:4 };
 
     log('A batalha começou!',{tipo:'inicio'});
+    // efeitos de início de luta
+    for(const u of todos){
+      if(u.e.medo){ for(const x of inimigos(u)) x.ef.medo={...u.e.medo};
+        log(`${nomeU(u)} assusta o time adversário (-${u.e.medo.v} de defesa)!`,{ator:ref(u),tipo:'efeito'}); }
+      if(u.e.furia){ for(const x of aliados(u)) x.ef.furia={...u.e.furia};
+        log(`${nomeU(u)} anima o time (+${u.e.furia.v} de ataque)!`,{ator:ref(u),tipo:'efeito'}); }
+    }
     let rodada=0;
     while(!acabou() && rodada<CONFIG.limiteRodadas){
       rodada++;
@@ -100,7 +161,18 @@ const Batalha = (()=>{
           const n=passos.length;
           if(usarAtiva(u,ultimaAtiva,rodada)){ passos[n].txt='🧠 Tática! '+passos[n].txt; u.cd=3; continue; }
         }
+        if(u.e.cura && u.cd===0){
+          const c=u.e.cura;
+          if(c.time && aliados(u).some(a=>a.hp/a.max<.7)){ for(const a of aliados(u)) if(a.hp<a.max) curar(u,a,c.v); u.cd=c.rec; continue; }
+          if(!c.time){ const a=maisFerido(u); if(a && a.hp/a.max<.7){ curar(u,a,c.v); u.cd=c.rec; continue; } }
+        }
         const t=alvoInimigo(u); if(t) golpe(u,t,rodada);
+      }
+      // fim da rodada: veneno, regeneração, duração dos efeitos
+      for(const u of todos){
+        if(!vivo(u)) continue;
+        if(u.ef.veneno){ const d=ferir(u,u.ef.veneno.v); log(`${nomeU(u)} sente o veneno: <b>-${d}</b>${u.hp<=0?' — nocaute!':''}`,{alvo:ref(u),tipo:'golpe',valor:d}); renascer(u); }
+        if(vivo(u) && u.e.regen && u.hp<u.max){ const a=u.hp; u.hp=Math.min(u.max,u.hp+u.e.regen); log(`${nomeU(u)} ronrona: <b>+${u.hp-a}</b>`,{alvo:ref(u),tipo:'cura',valor:u.hp-a}); }
       }
       for(const u of todos){ for(const k of Object.keys(u.ef)){ if(--u.ef[k].r<=0) delete u.ef[k]; } }
     }
