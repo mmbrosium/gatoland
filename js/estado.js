@@ -21,7 +21,9 @@ function estadoNovo(){
     missoes:{ dia:null, lista:[] },
     conquistas:{},                                // id -> true
     titulo:null,
-    deck:[],
+    deck:[],                                      // 3 em campo + 2 reservas
+    cartas:cartasIniciais(),                      // id -> quantas tem
+    baralho:[...BARALHO_INICIAL],                 // 15 ids (até 3 de cada)
     campanha:{ fase:0 },                          // fases vencidas (a próxima é a de índice `fase`)
     opcoes:{ som:true, volSom:.8, musica:true, volMusica:.5, vibrar:true, idioma:'pt' },
   };
@@ -32,7 +34,7 @@ function migrar(s){
   const base=estadoNovo();
   for(const k of Object.keys(base)){
     if(s[k]===undefined || s[k]===null && base[k]!==null) s[k]=base[k];
-    else if(typeof base[k]==='object' && base[k] && !Array.isArray(base[k]) && k!=='colecao' && k!=='conquistas'){
+    else if(typeof base[k]==='object' && base[k] && !Array.isArray(base[k]) && k!=='colecao' && k!=='conquistas' && k!=='cartas'){
       s[k]=Object.assign({}, base[k], s[k]);
     }
   }
@@ -42,6 +44,10 @@ function migrar(s){
   // remove gatos que saíram do catálogo e do deck
   for(const id of Object.keys(s.colecao)) if(!CATS.some(c=>c.id===id)) delete s.colecao[id];
   s.deck=(s.deck||[]).filter(id=>s.colecao[id]).slice(0,CONFIG.tamanhoDeck);
+  // cartas: tira as que não existem mais e garante que o baralho só usa o que tem (até 3 de cada)
+  for(const id of Object.keys(s.cartas)) if(!CARTAS[id] || !(s.cartas[id]>0)) delete s.cartas[id];
+  const usadas={};
+  s.baralho=(Array.isArray(s.baralho)?s.baralho:[]).filter(id=>{ usadas[id]=(usadas[id]||0)+1; return CARTAS[id] && usadas[id]<=Math.min(COPIAS_MAX,s.cartas[id]||0); });
   s.schema=SCHEMA_VERSION;
   return s;
 }
@@ -101,12 +107,14 @@ function darPremio(p){
   if(p.energia) state.energia+=p.energia;
   if(p.racao) state.racao+=p.racao;
   if(p.giroEspecial) state.giroEspecial+=p.giroEspecial;
+  if(p.carta) state.cartas[p.carta]=(state.cartas[p.carta]||0)+1;
 }
 function premioTexto(p){
   const partes=[];
   if(p.energia) partes.push(`+${p.energia} ⚡`);
   if(p.racao) partes.push(`+${p.racao} 🍖`);
   if(p.giroEspecial) partes.push(`${p.giroEspecial} giro especial ✨`);
+  if(p.carta && CARTAS[p.carta]) partes.push(`carta ${CARTAS[p.carta].icone} ${CARTAS[p.carta].nome}`);
   return partes.join(' · ');
 }
 function eventoAtivo(ev, d=new Date()){

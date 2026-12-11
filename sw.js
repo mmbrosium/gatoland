@@ -1,10 +1,10 @@
 /* GatoLand — service worker: guarda o jogo pra abrir offline.
    SEMPRE suba a VERSAO quando mudar qualquer arquivo (junto com APP_VERSION em js/dados.js),
    senão o celular continua com a versão antiga em cache. */
-const VERSAO = 'gatoland-0.4.0';
+const VERSAO = 'gatoland-0.5.0';
 const ARQUIVOS = [
   './', 'index.html', 'css/styles.css', 'manifest.webmanifest',
-  'js/cenario.js', 'js/dados.js', 'js/estado.js', 'js/efeitos.js', 'js/game.js', 'js/batalha.js',
+  'js/cenario.js', 'js/dados.js', 'js/cartas.js', 'js/estado.js', 'js/efeitos.js', 'js/game.js', 'js/batalha.js',
   'icons/icon-192.png', 'icons/icon-512.png',
   'img/gato-achatado.webp',
   'img/gato-amassado.webp',

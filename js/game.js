@@ -87,7 +87,10 @@ function fecharModal(el){
 }
 document.addEventListener('keydown',e=>{
   const topo=pilhaModais[pilhaModais.length-1];
-  if(e.key==='Escape' && topo){ fecharModal(topo.el); return; }
+  if(e.key==='Escape' && topo){
+    // no meio de uma luta, Esc não fecha a arena (usa o Desistir)
+    if(topo.el.id==='arena' && typeof Batalha!=='undefined' && Batalha.luta && !Batalha.luta.fim) return;
+    fecharModal(topo.el); return; }
   if(e.key==='Tab' && topo){
     const f=[...topo.el.querySelectorAll('button:not([disabled]),[href],input,[tabindex="0"]')].filter(x=>x.offsetParent!==null);
     if(!f.length) return;
@@ -453,8 +456,14 @@ function renderMissoes(){
   box.querySelectorAll('[data-missao]').forEach(b=>b.addEventListener('click',()=>{
     const m=state.missoes.lista.find(x=>x.id===b.dataset.missao), d=missaoDef(m.id);
     if(m.resgatada||m.prog<d.meta) return;
-    m.resgatada=true; darPremio(d.premio); salvar(); Som.moeda(); vibrar(20);
-    toast(`Prêmio: <b>${premioTexto(d.premio)}</b>`); render();
+    m.resgatada=true; darPremio(d.premio); Som.moeda(); vibrar(20);
+    toast(`Prêmio: <b>${premioTexto(d.premio)}</b>`);
+    // as 3 do dia feitas: baú com uma carta surpresa
+    if(state.missoes.lista.every(x=>x.resgatada) && !state.missoes.bau){
+      state.missoes.bau=true; const c=cartaAleatoria(); darPremio({carta:c});
+      setTimeout(()=>{ toast(`🧰 Baú das missões: carta <b>${CARTAS[c].icone} ${CARTAS[c].nome}</b>!`,'conquista'); Som.ganho(CARTAS[c].rar); },600);
+    }
+    salvar(); render();
   }));
 }
 
