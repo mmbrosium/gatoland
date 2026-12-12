@@ -164,6 +164,12 @@ Playwright já vem instalado (`require('playwright')`). Use `devices['iPhone 13'
 1. Subir `APP_VERSION` (`js/dados.js`) e `VERSAO` (`sw.js`) — **sem isso o celular continua com a versão velha em cache**.
 2. Merge na `main`. GitHub Pages publica sozinho (Settings → Pages → branch `main`, pasta `/root`).
 
+## Ideia registrada (12/12): donos dos gatos e adversários
+- O jogador terá um **personagem (dono dos gatos)**; os adversários das fases também viram personagens (um dono/treinador por fase, chefes com cara própria).
+- Na tela de batalha já há espaço: retrato do dono no canto do painel de pedra (como o herói no canto das referências) e retrato do adversário junto do nome da fase no topo.
+- Arte: o usuário gera (prompts em blocos de 5, em português); nada copiado de outro jogo.
+- Multiplayer: talvez numa build futura (precisa do servidor/app do plano maior).
+
 ## Próximo grande passo: batalha com 3 recursos e rotas (pedido em 12/12) — FILA ATUAL
 
 Ele quer a mecânica do Night of the Full Moon (só a mecânica, nada de nomes/arte de lá) misturada com Pokémon
