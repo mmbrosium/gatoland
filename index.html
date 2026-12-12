@@ -18,7 +18,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
   <!-- ?v= tem que acompanhar APP_VERSION: impede misturar HTML novo com CSS/JS velhos do cache -->
-  <link rel="stylesheet" href="css/styles.css?v=0.5.3" />
+  <link rel="stylesheet" href="css/styles.css?v=0.5.4" />
 </head>
 <body>
   <!-- cenário procedural (gerado pelo cenario.js, muda a cada abertura) -->
@@ -256,20 +256,17 @@
   </div>
 
   <!-- arena da batalha -->
-  <div id="arena" class="gaveta arena oculto" aria-hidden="true">
-    <div class="gaveta-fundo" data-fechar-arena></div>
-    <div class="gaveta-painel arena-painel" role="dialog" aria-modal="true" aria-label="Batalha">
-      <button class="gaveta-x" data-fechar-arena aria-label="Fechar">✕</button>
-      <div id="arena-corpo"></div>
-    </div>
-  </div>
+  <!-- tela própria da batalha: ocupa a tela toda e esconde o resto do app -->
+  <section id="arena" class="tela-luta oculto" aria-hidden="true" aria-label="Batalha">
+    <div id="arena-corpo"></div>
+  </section>
 
-  <script src="js/cenario.js?v=0.5.3"></script>
-  <script src="js/dados.js?v=0.5.3"></script>
-  <script src="js/cartas.js?v=0.5.3"></script>
-  <script src="js/estado.js?v=0.5.3"></script>
-  <script src="js/efeitos.js?v=0.5.3"></script>
-  <script src="js/game.js?v=0.5.3"></script>
-  <script src="js/batalha.js?v=0.5.3"></script>
+  <script src="js/cenario.js?v=0.5.4"></script>
+  <script src="js/dados.js?v=0.5.4"></script>
+  <script src="js/cartas.js?v=0.5.4"></script>
+  <script src="js/estado.js?v=0.5.4"></script>
+  <script src="js/efeitos.js?v=0.5.4"></script>
+  <script src="js/game.js?v=0.5.4"></script>
+  <script src="js/batalha.js?v=0.5.4"></script>
 </body>
 </html>

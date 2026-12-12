@@ -159,23 +159,36 @@ const Batalha = (()=>{
     B=Motor.criar({timeJ, timeI, baralhoJ:state.baralho, baralhoI:BARALHO_IA[f.ia||0], forcaI:f.forca||1, energiaI:f.energia||ENERGIA_TURNO});
     ctxLuta={iFase,nivel,f}; sel={}; visto=0; travado=false;
     montarArena();
-    if(arena.classList.contains('oculto')) abrirModal(arena);
+    abrirTela();
     tocar(true);
   }
 
   const slotHTML=(lado,i)=>`<div class="cb-slot" data-l="${lado}${i}" tabindex="0" role="button"></div>`;
   function montarArena(){
     corpo().innerHTML=`<div class="cb">
-      <div class="cb-topo"><span class="cb-fase">${ctxLuta.f.nome}${ctxLuta.f.chefe?' 👑':''} <small>Nv${ctxLuta.nivel}</small></span><span class="cb-rodada"></span><button class="btn-mini" id="cb-desistir">Desistir</button></div>
-      <div class="cb-res" id="cb-res-i"></div>
-      <div class="cb-lado cb-i">${[0,1,2].map(i=>slotHTML('i',i)).join('')}</div>
-      <div class="cb-log" aria-live="polite"></div>
-      <div class="cb-lado cb-j">${[0,1,2].map(i=>slotHTML('j',i)).join('')}</div>
-      <div class="cb-res" id="cb-res-j"></div>
-      <div class="cb-barra"><span class="cb-energia" aria-label="Energia"></span><span class="cb-instr"></span><span class="cb-pilha" title="Cartas no monte"></span></div>
+      <div class="cb-topo">
+        <div class="cb-titulo"><span class="cb-fase">${ctxLuta.f.nome}${ctxLuta.f.chefe?' 👑':''}</span><small><span class="cb-nv">Nv ${ctxLuta.nivel}</span> · <span class="cb-rodada"></span></small></div>
+        <button class="cb-sair" id="cb-desistir" aria-label="Sair da batalha" title="Sair (conta como derrota)">⬅</button>
+      </div>
+      <div class="cb-campo">
+        <div class="cb-placa cb-placa-i">
+          <div class="cb-lado cb-i">${[0,1,2].map(i=>slotHTML('i',i)).join('')}</div>
+          <div class="cb-res" id="cb-res-i"></div>
+        </div>
+        <div class="cb-log" aria-live="polite"></div>
+        <div class="cb-placa cb-placa-j">
+          <div class="cb-lado cb-j">${[0,1,2].map(i=>slotHTML('j',i)).join('')}</div>
+          <div class="cb-res" id="cb-res-j"></div>
+        </div>
+      </div>
+      <div class="cb-instr"></div>
       <div class="cb-acoes"></div>
       <div class="cb-mao"></div>
-      <button class="cb-fim-turno" id="cb-fim-turno">Encerrar turno ⏭</button>
+      <div class="cb-painel">
+        <div class="cb-energia" aria-label="Energia"><span class="cb-en-ico"></span><div class="cb-en-barra"><div class="cb-en-preench"></div><b class="cb-en-num"></b></div></div>
+        <span class="cb-pilha" title="Cartas no monte"></span>
+        <button class="cb-fim-turno" id="cb-fim-turno">Encerrar<br>turno</button>
+      </div>
       <div class="arena-fim oculto"></div>
     </div>`;
     corpo().querySelectorAll('.cb-slot').forEach(el=>{
@@ -207,9 +220,12 @@ const Batalha = (()=>{
     });
     $b('#cb-res-j').textContent=est.rj?`🐱 reserva ×${est.rj}`:'';
     $b('#cb-res-i').textContent=est.ri?`🐱 reserva ×${est.ri}`:'';
-    $b('.cb-energia').innerHTML=`${ICO('energia')}<b>${est.en.j}</b>`;
+    const enMax=Math.max(B.energiaTurno.j, est.en.j);
+    if(!$b('.cb-en-ico').innerHTML) $b('.cb-en-ico').innerHTML=ICO('energia');
+    $b('.cb-en-preench').style.width=(est.en.j/enMax*100)+'%';
+    $b('.cb-en-num').textContent=`${est.en.j}/${enMax}`;
     $b('.cb-pilha').innerHTML=`<img class="cb-verso" src="img/cartas/verso.jpg" alt="" /><b>${B.pilha.j.length}</b>`;
-    $b('.cb-rodada').textContent=`Rodada ${Math.min(B.rodada,LIMITE_RODADAS)}`;
+    $b('.cb-rodada').textContent=`Rodada ${Math.min(B.rodada,LIMITE_RODADAS)}/${LIMITE_RODADAS}`;
   }
   const flutuar=(el,txt,cls)=>{ const s=document.createElement('span'); s.className='flutua '+cls; s.textContent=txt; el.appendChild(s); setTimeout(()=>s.remove(),900); };
   const slotEl=r=>r&&r.idx>=0&&corpo().querySelector(`[data-l="${r.lado}${r.idx}"]`);
@@ -293,9 +309,25 @@ const Batalha = (()=>{
     mao.innerHTML=B.mao.j.map((id,i)=>cartaHTML(id,{custoOk:CARTAS[id].custo<=B.energia.j,attrs:`data-i="${i}" tabindex="0" role="button"`}).replace('class="carta-jogo ',`class="carta-jogo ${sel.carta===i?'escolhida ':''}`)).join('')
       || `<p class="cb-mao-vazia">${B.lado==='j'&&!B.fim?'Sem cartas na mão.':''}</p>`;
     mao.classList.toggle('travada',!minhaVez);
+    leque(mao);
     mao.querySelectorAll('[data-i]').forEach(el=>{ const ir=()=>tocarCarta(+el.dataset.i);
       el.addEventListener('click',ir); el.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); ir(); } }); });
   }
+  /* mão em leque: cartas se sobrepõem pra caber, com leve giro, como numa mão de verdade */
+  function leque(mao){
+    const cs=[...mao.querySelectorAll('.carta-jogo')], n=cs.length; if(!n) return;
+    const W=mao.clientWidth-28, cw=cs[0].offsetWidth||110; // offsetWidth ignora o giro
+    const passo=n>1?Math.min(cw+8,(W-cw)/(n-1)):0;
+    cs.forEach((el,i)=>{
+      const meio=i-(n-1)/2;
+      el.style.marginLeft=i?`${passo-cw}px`:'0';
+      el.style.setProperty('--giro',`${meio*(passo<cw?2.5:1.2)}deg`);
+      el.style.setProperty('--desce',`${meio*meio*2}px`);
+      el.style.zIndex=el.classList.contains('escolhida')?20:i+1;
+    });
+  }
+  addEventListener('resize',()=>{ const m=$b('.cb-mao'); if(m&&aberto) leque(m); });
+
   function acaoBarra(a){
     if(a==='cancelar') sel={};
     else if(a==='patinha'){ sel.acao='patinha'; sel.trocar=false; }
@@ -353,8 +385,37 @@ const Batalha = (()=>{
     if(podem && B.energia.j>=1 && !confirm(`Ainda ${podem>1?'há gatos que podem':'há um gato que pode'} agir e sobrou ${B.energia.j} ⚡. Encerrar o turno mesmo assim?`)) return;
     sel={}; Som.clique(); Motor.encerrarTurno(B); tocar(false);
   }
+  /* ---- tela própria: esconde o app; o botão voltar do celular = sair da luta ---- */
+  let aberto=false, voltarFoco=null;
+  function abrirTela(){
+    if(aberto) return;
+    aberto=true; voltarFoco=document.activeElement;
+    document.body.classList.add('em-luta');
+    arena.classList.remove('oculto'); arena.setAttribute('aria-hidden','false');
+    window.scrollTo(0,0);
+    try{ history.pushState({gatoLuta:1},''); }catch(e){}
+  }
+  function fecharTela(viaVoltar){
+    if(!aberto) return;
+    aberto=false;
+    document.body.classList.remove('em-luta');
+    arena.classList.add('oculto'); arena.setAttribute('aria-hidden','true');
+    if(!viaVoltar && history.state && history.state.gatoLuta) history.back();
+    if(voltarFoco&&voltarFoco.focus) voltarFoco.focus();
+  }
+  function sairPedindo(){ // sair no meio = derrota; retorna false se o jogador desistiu de sair
+    if(B && !B.fim){ if(travado || !confirm('Sair agora conta como derrota. Sair mesmo?')) return false; B.fim={venceu:false,desistiu:true}; terminar(); }
+    return true;
+  }
+  addEventListener('popstate',()=>{
+    if(!aberto) return;
+    if(!sairPedindo()){ try{ history.pushState({gatoLuta:1},''); }catch(e){} return; }
+    fecharTela(true);
+  });
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape' && aberto && B && B.fim) fecharTela(); });
+
   function desistir(){
-    if(B.fim){ fecharModal(arena); return; }
+    if(B.fim){ fecharTela(); return; }
     if(travado) return;
     if(!confirm('Desistir desta luta? Conta como derrota.')) return;
     B.fim={venceu:false, desistiu:true}; B.ev.push({txt:'Você desistiu.',tipo:'fim',est:Motor.foto(B)}); tocar(true);
@@ -383,20 +444,15 @@ const Batalha = (()=>{
       ? `<h3>Vitória!</h3><p>${primeira?'Fase concluída! ':''}Prêmio: <b>${premioTexto(premio)}</b></p>${premio.carta?`<div class="fim-carta">${cartaHTML(premio.carta)}</div>`:''}${primeira&&iFase+1<CAMPANHA.length?`<p>Próxima fase liberada: <b>${CAMPANHA[iFase+1].nome}</b></p>`:''}${primeira&&iFase+1===CAMPANHA.length?'<p>Você zerou a campanha! 👑</p>':''}`
       : `<h3>Derrota…</h3><p>${B.fim.desistiu?'Fica pra próxima!':'Dica: equipe acessórios cedo, guarde a Lambida pra quem está quase caindo e use o Miado no inimigo mais forte.'}</p>`)
       + `<div class="fim-botoes"><button class="btn-mini" id="cb-denovo">🔁 Jogar de novo</button><button class="btn-mini" id="cb-sair" data-foco>Voltar</button></div>`;
-    $b('#cb-sair').addEventListener('click',()=>fecharModal(arena));
+    $b('#cb-sair').addEventListener('click',()=>fecharTela());
     $b('#cb-denovo').addEventListener('click',()=>{
-      if(state.baralho.length!==BARALHO_TAM){ fecharModal(arena); subAba='cartas'; render(); return; }
+      if(state.baralho.length!==BARALHO_TAM){ fecharTela(); subAba='cartas'; render(); return; }
       lutar(iFase, nivel);
     });
     $b('#cb-sair').focus();
     renderHUD(); render();
   }
 
-  // fechar a arena no meio da luta = desistir (pergunta antes)
-  arena.querySelectorAll('[data-fechar-arena]').forEach(el=>el.addEventListener('click',()=>{
-    if(B && !B.fim){ if(travado || !confirm('Sair agora conta como derrota. Sair mesmo?')) return; B.fim={venceu:false,desistiu:true}; terminar(); }
-    fecharModal(arena);
-  }));
 
   return { render, autoDeck, autoBaralho, get luta(){ return B; } };
 })();
