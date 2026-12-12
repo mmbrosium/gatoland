@@ -577,9 +577,21 @@ $('#btn-importar').addEventListener('click',()=>{
 });
 $('#btn-reset').addEventListener('click',()=>{
   if(!confirm('Apagar todo o progresso neste navegador? Isso não tem volta.')) return;
-  const opc=state.opcoes; state=estadoNovo(); state.opcoes=opc; salvar(); renderConfig(); fecharModal($('#config')); resultado.classList.add('oculto'); aviso.textContent=''; render(); renderBotaoDiario();
+  const opc=state.opcoes; state=MODO_DEV?estadoDev():estadoNovo(); state.opcoes=opc; salvar(); renderConfig(); fecharModal($('#config')); resultado.classList.add('oculto'); aviso.textContent=''; render(); renderBotaoDiario();
 });
-$('#versao').textContent='v'+APP_VERSION;
+$('#versao').textContent='v'+APP_VERSION+(MODO_DEV?' · DEV TEST':'');
+
+/* =========================================================== Dev Test (save separado, tudo liberado) */
+$('#btn-dev').textContent = MODO_DEV ? '🚪 Sair do Dev Test' : '🧪 Abrir Dev Test';
+$('#btn-dev-reset').hidden = !MODO_DEV;
+if(MODO_DEV) $('#dev-nota').textContent='Você está no Dev Test. Nada daqui vai pro seu jogo de verdade. Energia e ração se enchem sozinhas.';
+$('#btn-dev').addEventListener('click',()=>{ salvar(); trocarModoDev(!MODO_DEV); });
+$('#btn-dev-reset').addEventListener('click',()=>{ if(!confirm('Recomeçar o Dev Test com tudo liberado de novo?')) return; try{ localStorage.removeItem('gatoland:dev'); }catch(e){} location.reload(); });
+if(MODO_DEV){
+  const selo=$('#selo-dev'); selo.hidden=false; document.body.classList.add('modo-dev');
+  selo.addEventListener('click',()=>{ renderConfig(); abrirModal($('#config')); });
+  setInterval(()=>{ if(state.energia<CONFIG.energiaMax) state.energia=CONFIG.energiaMax; if(state.racao<9999) state.racao=99999; },1000);
+}
 
 /* =========================================================== partículas (neve/folhas/pétalas) */
 (function particulas(){

@@ -3,7 +3,10 @@
    ========================================================================= */
 
 const SCHEMA_VERSION = 3;
-const STORAGE_KEY = 'gatoland:v1';   // mantém a chave antiga: a migração cuida do resto
+/* Dev Test: um save separado, com tudo liberado, só pra testar. Não encosta no save de verdade. */
+const MODO_DEV = (()=>{ try{ return localStorage.getItem('gatoland:modo')==='dev'; }catch(e){ return false; } })();
+const STORAGE_KEY = MODO_DEV ? 'gatoland:dev' : 'gatoland:v1';   // 'v1' mantém a chave antiga: a migração cuida do resto
+function trocarModoDev(ligar){ try{ ligar?localStorage.setItem('gatoland:modo','dev'):localStorage.removeItem('gatoland:modo'); }catch(e){} location.reload(); }
 
 function hojeStr(d=new Date()){
   return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -25,6 +28,7 @@ function estadoNovo(){
     cartas:cartasIniciais(),                      // id -> quantas tem
     baralho:[...BARALHO_INICIAL],                 // 15 ids (até 3 de cada)
     campanha:{ fase:0 },                          // fases vencidas (a próxima é a de índice `fase`)
+    tutorialFeito:false,                          // prêmio da batalha tutorial só na primeira vez
     opcoes:{ som:true, volSom:.8, musica:true, volMusica:.5, vibrar:true, idioma:'pt' },
   };
 }
@@ -52,10 +56,23 @@ function migrar(s){
   return s;
 }
 
+/* save do Dev Test: todos os gatos no nível 10, todas as cartas, ração à vontade e campanha toda aberta */
+function estadoDev(){
+  const s=estadoNovo();
+  for(const c of CATS) s.colecao[c.id]={copias:1+CONFIG.copiasPorNivel*9, novo:false};
+  for(const id of Object.keys(CARTAS)) s.cartas[id]=COPIAS_MAX;
+  s.deck=[...CATS].sort((a,b)=>ORDEM_RARIDADE.indexOf(b.raridade)-ORDEM_RARIDADE.indexOf(a.raridade)).slice(0,CONFIG.tamanhoDeck).map(c=>c.id);
+  s.racao=99999; s.energia=CONFIG.energiaMax;
+  s.campanha.fase=CAMPANHA.length; s.tutorialFeito=true;
+  for(const c of CONQUISTAS){ try{ if(c.ok(s)) s.conquistas[c.id]=true; }catch(e){} } // sem enxurrada de avisos ao entrar
+  try{ const real=JSON.parse(localStorage.getItem('gatoland:v1')||'null'); if(real&&real.opcoes) s.opcoes=Object.assign(s.opcoes,real.opcoes); }catch(e){}
+  return s;
+}
+
 function carregar(){
   try{
     const bruto=localStorage.getItem(STORAGE_KEY);
-    if(!bruto) return estadoNovo();
+    if(!bruto) return MODO_DEV ? estadoDev() : estadoNovo();
     return migrar(JSON.parse(bruto));
   }catch(e){ return estadoNovo(); }
 }

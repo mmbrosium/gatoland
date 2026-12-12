@@ -614,3 +614,32 @@ body.em-luta .topo,body.em-luta .conteudo,body.em-luta .rodape{display:none}
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+/* ============================ DEV TEST ============================ */
+.selo-dev{position:fixed;left:8px;bottom:calc(8px + env(safe-area-inset-bottom,0));z-index:95;font:800 .7rem 'Nunito',sans-serif;letter-spacing:.5px;color:#1a1206;background:#7fdc8f;border:2px solid #1a1206;border-radius:999px;padding:4px 10px;box-shadow:0 3px 8px rgba(0,0,0,.5);cursor:pointer}
+body.em-luta .selo-dev{display:none}
+body.modo-dev .conteudo{padding-bottom:40px}
+
+/* ============================ TUTORIAL ============================ */
+.tut-card{display:flex;align-items:center;gap:10px;width:100%;text-align:left;margin:8px 0 12px;padding:10px 12px;border-radius:12px;border:2px dashed #6aa8ff;background:rgba(106,168,255,.12);color:inherit;font:inherit;cursor:pointer}
+.tut-card:hover{background:rgba(106,168,255,.2)}
+.tut-card-ico{font-size:1.8rem;line-height:1}
+.tut-card b{display:block}
+.tut-card small{opacity:.85}
+.cb-campo{position:relative}
+.cb-tutor{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:25;width:min(94%,440px);background:#fff8e6;color:#2b1d0e;border:3px solid #2b1d0e;border-radius:14px;padding:10px 12px 8px;box-shadow:0 6px 18px rgba(0,0,0,.55);font-size:.9rem;line-height:1.3;animation:tutEntra .25s ease-out}
+.cb-tutor[data-pos=cima]{top:2px;transform:translateX(-50%)}
+.cb-tutor[data-pos=baixo]{top:auto;bottom:2px;transform:translateX(-50%)}
+.cb-tutor.apagado{opacity:.12;pointer-events:none}
+.cb-tutor{transition:opacity .2s}
+.cb-tutor p{margin:0 0 8px}
+.cb-tutor-bt{display:flex;align-items:center;gap:8px;justify-content:flex-end}
+.cb-tutor-bt small{margin-right:auto;opacity:.6;font-weight:700}
+.cb-tutor button{font:800 .8rem 'Nunito',sans-serif;border-radius:999px;padding:5px 12px;cursor:pointer;border:2px solid #2b1d0e}
+.tut-ok{background:#7fdc8f;color:#1a1206}
+.tut-pular{background:transparent;color:#2b1d0e;opacity:.7}
+@keyframes tutEntra{from{opacity:0}}
+.tut-foco{outline:3px solid #ffd84a;outline-offset:3px;border-radius:12px;animation:tutBrilho 1.1s ease-in-out infinite}
+@keyframes tutBrilho{50%{outline-color:rgba(255,216,74,.25)}}
+@media (prefers-reduced-motion:reduce){.tut-foco,.cb-tutor{animation:none}}
+.cb-dev{font:800 .65rem "Nunito",sans-serif;color:#7fdc8f;letter-spacing:.5px;vertical-align:middle}
