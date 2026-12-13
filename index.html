@@ -18,7 +18,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
   <!-- ?v= tem que acompanhar APP_VERSION: impede misturar HTML novo com CSS/JS velhos do cache -->
-  <link rel="stylesheet" href="css/styles.css?v=0.5.3" />
+  <link rel="stylesheet" href="css/styles.css?v=0.5.5" />
 </head>
 <body>
   <!-- cenário procedural (gerado pelo cenario.js, muda a cada abertura) -->
@@ -217,6 +217,13 @@
         <button id="btn-reset" class="cfg-acao perigo" title="Apaga seu progresso neste navegador">🗑️ Apagar</button>
       </div>
       <p class="cfg-nota">O progresso fica salvo neste aparelho. Exporte um código pra levar pra outro lugar.</p>
+
+      <h4 class="instru-sub">🧪 Dev Test</h4>
+      <div class="cfg-progresso">
+        <button id="btn-dev" class="cfg-acao" title="Abre um jogo separado com tudo liberado"></button>
+        <button id="btn-dev-reset" class="cfg-acao" hidden title="Volta o Dev Test pro começo, com tudo liberado de novo">♻️ Recomeçar</button>
+      </div>
+      <p class="cfg-nota" id="dev-nota">Um jogo separado, com todos os gatos, cartas e fases liberados, pra testar. Seu progresso de verdade fica guardado e intocado.</p>
     </div>
   </div>
 
@@ -256,20 +263,19 @@
   </div>
 
   <!-- arena da batalha -->
-  <div id="arena" class="gaveta arena oculto" aria-hidden="true">
-    <div class="gaveta-fundo" data-fechar-arena></div>
-    <div class="gaveta-painel arena-painel" role="dialog" aria-modal="true" aria-label="Batalha">
-      <button class="gaveta-x" data-fechar-arena aria-label="Fechar">✕</button>
-      <div id="arena-corpo"></div>
-    </div>
-  </div>
+  <button id="selo-dev" class="selo-dev" hidden aria-label="Dev Test ligado. Abrir configurações">🧪 DEV TEST</button>
 
-  <script src="js/cenario.js?v=0.5.3"></script>
-  <script src="js/dados.js?v=0.5.3"></script>
-  <script src="js/cartas.js?v=0.5.3"></script>
-  <script src="js/estado.js?v=0.5.3"></script>
-  <script src="js/efeitos.js?v=0.5.3"></script>
-  <script src="js/game.js?v=0.5.3"></script>
-  <script src="js/batalha.js?v=0.5.3"></script>
+  <!-- tela própria da batalha: ocupa a tela toda e esconde o resto do app -->
+  <section id="arena" class="tela-luta oculto" aria-hidden="true" aria-label="Batalha">
+    <div id="arena-corpo"></div>
+  </section>
+
+  <script src="js/cenario.js?v=0.5.5"></script>
+  <script src="js/dados.js?v=0.5.5"></script>
+  <script src="js/cartas.js?v=0.5.5"></script>
+  <script src="js/estado.js?v=0.5.5"></script>
+  <script src="js/efeitos.js?v=0.5.5"></script>
+  <script src="js/game.js?v=0.5.5"></script>
+  <script src="js/batalha.js?v=0.5.5"></script>
 </body>
 </html>

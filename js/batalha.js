@@ -47,7 +47,8 @@ const Batalha = (()=>{
   function render(){
     const el=$b('#batalha-conteudo'); if(!el) return;
     if(!meusGatos().length){
-      el.innerHTML=`<div class="bloco"><p class="vazio">Você ainda não tem gatos.<br>Gire a roleta pra montar seu time!</p></div>`;
+      el.innerHTML=`<div class="bloco"><p class="vazio">Você ainda não tem gatos.<br>Gire a roleta pra montar seu time!</p>${tutorialCard()}</div>`;
+      ligarTutorial(el);
       return;
     }
     deckValido();
@@ -137,13 +138,22 @@ const Batalha = (()=>{
         <div class="bloco-cab"><h3>Campanha</h3><small>${Math.min(state.campanha.fase,CAMPANHA.length)}/${CAMPANHA.length}</small></div>
         ${prontoB?'':`<p class="aviso-b">⚠️ Seu baralho tem ${state.baralho.length}/${BARALHO_TAM} cartas. <button class="btn-mini" id="ir-cartas">Arrumar</button></p>`}
         <p class="dica">Fase nova: inimigos no nível dela. Fase já vencida: escolha o nível original ou o do seu time.</p>
+        ${tutorialCard()}
         <ul class="fases">${fases}</ul>
       </div>`;
+    ligarTutorial(box);
     const ir=box.querySelector('#ir-cartas'); if(ir) ir.addEventListener('click',()=>{ subAba='cartas'; render(); });
     box.querySelectorAll('[data-fase]').forEach(b=>b.addEventListener('click',()=>{
       if(state.baralho.length!==BARALHO_TAM){ toast(`Monte um baralho de ${BARALHO_TAM} cartas primeiro.`,'erro'); subAba='cartas'; render(); return; }
       lutar(+b.dataset.fase,+b.dataset.nv); }));
   }
+
+  /* ---------------------------------------------------------- tutorial (entrada) */
+  const PREMIO_TUTORIAL={racao:10};
+  function tutorialCard(){
+    return `<button class="tut-card" id="btn-tutorial"><span class="tut-card-ico">📘</span><span><b>Tutorial: aprenda a lutar</b><small>Uma luta guiada, com gatos emprestados.${state.tutorialFeito?'':` Primeira vitória: ${premioTexto(PREMIO_TUTORIAL)}`}</small></span></button>`;
+  }
+  function ligarTutorial(box){ const b=box.querySelector('#btn-tutorial'); if(b) b.addEventListener('click',lutarTutorial); }
 
   /* ================================================================ arena de cartas */
   let B=null, ctxLuta=null, travado=false, sel={}, visto=0;
@@ -159,23 +169,85 @@ const Batalha = (()=>{
     B=Motor.criar({timeJ, timeI, baralhoJ:state.baralho, baralhoI:BARALHO_IA[f.ia||0], forcaI:f.forca||1, energiaI:f.energia||ENERGIA_TURNO});
     ctxLuta={iFase,nivel,f}; sel={}; visto=0; travado=false;
     montarArena();
-    if(arena.classList.contains('oculto')) abrirModal(arena);
+    abrirTela();
     tocar(true);
+  }
+
+  /* luta guiada: 3 gatos comuns emprestados contra 2 fracos, com uma mão montada pra ensinar */
+  const MAO_TUTORIAL=['racao','arranhao','capacete','lambida','miado'];
+  function lutarTutorial(){
+    Som.destravar();
+    const comuns=CATS.filter(c=>c.raridade==='comum');
+    const timeJ=comuns.slice(0,3).map(cat=>({cat,nivel:3}));
+    const timeI=comuns.slice(3,5).map(cat=>({cat,nivel:1}));
+    B=Motor.criar({timeJ, timeI, baralhoJ:[...MAO_TUTORIAL,...BARALHO_INICIAL.slice(0,BARALHO_TAM-MAO_TUTORIAL.length)], baralhoI:BARALHO_IA[0], forcaI:.5});
+    B.pilha.j.push(...B.mao.j); B.mao.j=[];
+    for(const id of MAO_TUTORIAL){ const k=B.pilha.j.indexOf(id); if(k>=0) B.pilha.j.splice(k,1); B.mao.j.push(id); }
+    ctxLuta={iFase:-1, nivel:1, f:{nome:'📘 Tutorial'}, tutorial:{passo:0}}; sel={}; visto=0; travado=false;
+    montarArena();
+    abrirTela();
+    tocar(true);
+  }
+
+  /* o "treinador": um balão por passo. ok = espera o botão Entendi; feito = espera o jogador fazer */
+  const golpeiJa=()=>B.ev.some(e=>e.tipo==='golpe'&&e.ator&&e.ator.lado==='j');
+  const usou=id=>!B.mao.j.includes(id) || B.rodada>1;
+  const PASSOS_TUTOR=[
+    {pos:'meio', txt:'Bem-vindo à arena! Em cima ficam os inimigos, embaixo os seus gatos. Derrube todos os gatos do outro lado pra vencer.', ok:true},
+    {pos:'cima', txt:'Toque num gato seu. Os que brilham ainda podem agir neste turno.', foco:'.cb-placa-j', feito:()=>!!sel.ator||golpeiJa()||B.rodada>1},
+    {pos:'baixo', txt:'Agora toque num inimigo: é a <b>Patinha</b>, o ataque básico. Custa 1 ⚡.', foco:'.cb-placa-i', feito:()=>golpeiJa()||B.rodada>1},
+    {pos:'cima', txt:'Essa barra é sua <b>energia</b> ⚡. Você ganha 3 por turno, e cada ação ou carta gasta um pouco.', foco:'.cb-energia', ok:true},
+    {pos:'cima', txt:'Agora as cartas! Toque no <b>Pote de Ração</b>: custa 0 e dá +2 ⚡.', foco:'.cb-mao', feito:()=>usou('racao')},
+    {pos:'cima', txt:'Toque em <b>Arranhão</b>, depois no gato seu que vai atacar e no inimigo. É mais forte que a Patinha e conta como a ação do gato.', foco:'.cb-mao', feito:()=>usou('arranhao')},
+    {pos:'cima', txt:'<b>Capacetinho</b> é um equipamento: fica no gato até o fim da luta. Toque nele e depois num gato seu.', foco:'.cb-mao', feito:()=>usou('capacete')},
+    {pos:'cima', txt:'Cada gato age uma vez por turno. Quando acabar, toque em <b>Encerrar turno</b>: o adversário joga e você compra cartas novas.', foco:'#cb-fim-turno', feito:()=>B.rodada>1},
+    {pos:'meio', txt:'Agora é com você! <b>Lambida</b> cura um aliado e <b>Miado</b> atordoa um inimigo. Tocando num gato seu aparecem também a habilidade e a troca com a reserva.', ok:true},
+  ];
+  function tutor(){
+    const t=ctxLuta&&ctxLuta.tutorial, campo=corpo().querySelector('.cb-campo'); if(!campo) return;
+    corpo().querySelectorAll('.tut-foco').forEach(e=>e.classList.remove('tut-foco'));
+    let bal=campo.querySelector('.cb-tutor');
+    if(!t || t.passo<0 || B.fim){ if(bal) bal.remove(); return; }
+    while(t.passo<PASSOS_TUTOR.length && PASSOS_TUTOR[t.passo].feito && PASSOS_TUTOR[t.passo].feito()) t.passo++;
+    const p=PASSOS_TUTOR[t.passo];
+    if(!p){ t.passo=-1; if(bal) bal.remove(); return; }
+    if(!bal){ bal=document.createElement('div'); bal.className='cb-tutor'; bal.setAttribute('role','status'); campo.appendChild(bal); }
+    if(bal.dataset.p!==String(t.passo)){
+      bal.dataset.p=t.passo; bal.dataset.pos=p.pos||'meio';
+      bal.innerHTML=`<p>${p.txt}</p><div class="cb-tutor-bt"><small>${t.passo+1}/${PASSOS_TUTOR.length}</small><button class="tut-pular">Pular tutorial</button>${p.ok?'<button class="tut-ok">Entendi</button>':''}</div>`;
+      bal.querySelector('.tut-pular').addEventListener('click',()=>{ t.passo=-1; tutor(); });
+      const ok=bal.querySelector('.tut-ok'); if(ok) ok.addEventListener('click',()=>{ Som.clique(); t.passo++; tutor(); });
+    }
+    bal.classList.toggle('apagado', !p.ok && (sel.carta!=null || travado)); // escolhendo alvo: o balão sai da frente
+    if(p.foco && !travado){ const f=corpo().querySelector(p.foco); if(f) f.classList.add('tut-foco'); }
   }
 
   const slotHTML=(lado,i)=>`<div class="cb-slot" data-l="${lado}${i}" tabindex="0" role="button"></div>`;
   function montarArena(){
     corpo().innerHTML=`<div class="cb">
-      <div class="cb-topo"><span class="cb-fase">${ctxLuta.f.nome}${ctxLuta.f.chefe?' 👑':''} <small>Nv${ctxLuta.nivel}</small></span><span class="cb-rodada"></span><button class="btn-mini" id="cb-desistir">Desistir</button></div>
-      <div class="cb-res" id="cb-res-i"></div>
-      <div class="cb-lado cb-i">${[0,1,2].map(i=>slotHTML('i',i)).join('')}</div>
-      <div class="cb-log" aria-live="polite"></div>
-      <div class="cb-lado cb-j">${[0,1,2].map(i=>slotHTML('j',i)).join('')}</div>
-      <div class="cb-res" id="cb-res-j"></div>
-      <div class="cb-barra"><span class="cb-energia" aria-label="Energia"></span><span class="cb-instr"></span><span class="cb-pilha" title="Cartas no monte"></span></div>
+      <div class="cb-topo">
+        <div class="cb-titulo"><span class="cb-fase">${ctxLuta.f.nome}${ctxLuta.f.chefe?' 👑':''}${MODO_DEV?' <small class="cb-dev">🧪 dev</small>':''}</span><small>${ctxLuta.tutorial?'':`<span class="cb-nv">Nv ${ctxLuta.nivel}</span> · `}<span class="cb-rodada"></span></small></div>
+        <button class="cb-sair" id="cb-desistir" aria-label="Sair da batalha" title="Sair (conta como derrota)">⬅</button>
+      </div>
+      <div class="cb-campo">
+        <div class="cb-placa cb-placa-i">
+          <div class="cb-lado cb-i">${[0,1,2].map(i=>slotHTML('i',i)).join('')}</div>
+          <div class="cb-res" id="cb-res-i"></div>
+        </div>
+        <div class="cb-log" aria-live="polite"></div>
+        <div class="cb-placa cb-placa-j">
+          <div class="cb-lado cb-j">${[0,1,2].map(i=>slotHTML('j',i)).join('')}</div>
+          <div class="cb-res" id="cb-res-j"></div>
+        </div>
+      </div>
+      <div class="cb-instr"></div>
       <div class="cb-acoes"></div>
       <div class="cb-mao"></div>
-      <button class="cb-fim-turno" id="cb-fim-turno">Encerrar turno ⏭</button>
+      <div class="cb-painel">
+        <div class="cb-energia" aria-label="Energia"><span class="cb-en-ico"></span><div class="cb-en-barra"><div class="cb-en-preench"></div><b class="cb-en-num"></b></div></div>
+        <span class="cb-pilha" title="Cartas no monte"></span>
+        <button class="cb-fim-turno" id="cb-fim-turno">Encerrar<br>turno</button>
+      </div>
       <div class="arena-fim oculto"></div>
     </div>`;
     corpo().querySelectorAll('.cb-slot').forEach(el=>{
@@ -207,9 +279,12 @@ const Batalha = (()=>{
     });
     $b('#cb-res-j').textContent=est.rj?`🐱 reserva ×${est.rj}`:'';
     $b('#cb-res-i').textContent=est.ri?`🐱 reserva ×${est.ri}`:'';
-    $b('.cb-energia').innerHTML=`${ICO('energia')}<b>${est.en.j}</b>`;
+    const enMax=Math.max(B.energiaTurno.j, est.en.j);
+    if(!$b('.cb-en-ico').innerHTML) $b('.cb-en-ico').innerHTML=ICO('energia');
+    $b('.cb-en-preench').style.width=(est.en.j/enMax*100)+'%';
+    $b('.cb-en-num').textContent=`${est.en.j}/${enMax}`;
     $b('.cb-pilha').innerHTML=`<img class="cb-verso" src="img/cartas/verso.jpg" alt="" /><b>${B.pilha.j.length}</b>`;
-    $b('.cb-rodada').textContent=`Rodada ${Math.min(B.rodada,LIMITE_RODADAS)}`;
+    $b('.cb-rodada').textContent=`Rodada ${Math.min(B.rodada,LIMITE_RODADAS)}/${LIMITE_RODADAS}`;
   }
   const flutuar=(el,txt,cls)=>{ const s=document.createElement('span'); s.className='flutua '+cls; s.textContent=txt; el.appendChild(s); setTimeout(()=>s.remove(),900); };
   const slotEl=r=>r&&r.idx>=0&&corpo().querySelector(`[data-l="${r.lado}${r.idx}"]`);
@@ -293,9 +368,26 @@ const Batalha = (()=>{
     mao.innerHTML=B.mao.j.map((id,i)=>cartaHTML(id,{custoOk:CARTAS[id].custo<=B.energia.j,attrs:`data-i="${i}" tabindex="0" role="button"`}).replace('class="carta-jogo ',`class="carta-jogo ${sel.carta===i?'escolhida ':''}`)).join('')
       || `<p class="cb-mao-vazia">${B.lado==='j'&&!B.fim?'Sem cartas na mão.':''}</p>`;
     mao.classList.toggle('travada',!minhaVez);
+    leque(mao);
     mao.querySelectorAll('[data-i]').forEach(el=>{ const ir=()=>tocarCarta(+el.dataset.i);
       el.addEventListener('click',ir); el.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); ir(); } }); });
+    tutor();
   }
+  /* mão em leque: cartas se sobrepõem pra caber, com leve giro, como numa mão de verdade */
+  function leque(mao){
+    const cs=[...mao.querySelectorAll('.carta-jogo')], n=cs.length; if(!n) return;
+    const W=mao.clientWidth-28, cw=cs[0].offsetWidth||110; // offsetWidth ignora o giro
+    const passo=n>1?Math.min(cw+8,(W-cw)/(n-1)):0;
+    cs.forEach((el,i)=>{
+      const meio=i-(n-1)/2;
+      el.style.marginLeft=i?`${passo-cw}px`:'0';
+      el.style.setProperty('--giro',`${meio*(passo<cw?2.5:1.2)}deg`);
+      el.style.setProperty('--desce',`${meio*meio*2}px`);
+      el.style.zIndex=el.classList.contains('escolhida')?20:i+1;
+    });
+  }
+  addEventListener('resize',()=>{ const m=$b('.cb-mao'); if(m&&aberto) leque(m); });
+
   function acaoBarra(a){
     if(a==='cancelar') sel={};
     else if(a==='patinha'){ sel.acao='patinha'; sel.trocar=false; }
@@ -350,11 +442,40 @@ const Batalha = (()=>{
   function encerrar(){
     if(travado||B.lado!=='j'||B.fim) return;
     const podem=B.campo.j.filter(u=>Motor.podeAgir(B,u)).length;
-    if(podem && B.energia.j>=1 && !confirm(`Ainda ${podem>1?'há gatos que podem':'há um gato que pode'} agir e sobrou ${B.energia.j} ⚡. Encerrar o turno mesmo assim?`)) return;
+    if(podem && B.energia.j>=1 && !ctxLuta.tutorial && !confirm(`Ainda ${podem>1?'há gatos que podem':'há um gato que pode'} agir e sobrou ${B.energia.j} ⚡. Encerrar o turno mesmo assim?`)) return;
     sel={}; Som.clique(); Motor.encerrarTurno(B); tocar(false);
   }
+  /* ---- tela própria: esconde o app; o botão voltar do celular = sair da luta ---- */
+  let aberto=false, voltarFoco=null;
+  function abrirTela(){
+    if(aberto) return;
+    aberto=true; voltarFoco=document.activeElement;
+    document.body.classList.add('em-luta');
+    arena.classList.remove('oculto'); arena.setAttribute('aria-hidden','false');
+    window.scrollTo(0,0);
+    try{ history.pushState({gatoLuta:1},''); }catch(e){}
+  }
+  function fecharTela(viaVoltar){
+    if(!aberto) return;
+    aberto=false;
+    document.body.classList.remove('em-luta');
+    arena.classList.add('oculto'); arena.setAttribute('aria-hidden','true');
+    if(!viaVoltar && history.state && history.state.gatoLuta) history.back();
+    if(voltarFoco&&voltarFoco.focus) voltarFoco.focus();
+  }
+  function sairPedindo(){ // sair no meio = derrota; retorna false se o jogador desistiu de sair
+    if(B && !B.fim){ if(travado || !confirm('Sair agora conta como derrota. Sair mesmo?')) return false; B.fim={venceu:false,desistiu:true}; terminar(); }
+    return true;
+  }
+  addEventListener('popstate',()=>{
+    if(!aberto) return;
+    if(!sairPedindo()){ try{ history.pushState({gatoLuta:1},''); }catch(e){} return; }
+    fecharTela(true);
+  });
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape' && aberto && B && B.fim) fecharTela(); });
+
   function desistir(){
-    if(B.fim){ fecharModal(arena); return; }
+    if(B.fim){ fecharTela(); return; }
     if(travado) return;
     if(!confirm('Desistir desta luta? Conta como derrota.')) return;
     B.fim={venceu:false, desistiu:true}; B.ev.push({txt:'Você desistiu.',tipo:'fim',est:Motor.foto(B)}); tocar(true);
@@ -363,6 +484,7 @@ const Batalha = (()=>{
   function terminar(){
     if(ctxLuta.encerrada) return; ctxLuta.encerrada=true;
     const {iFase,f,nivel}=ctxLuta, venceu=B.fim.venceu;
+    if(ctxLuta.tutorial){ terminarTutorial(venceu); return; }
     state.stats.batalhas++;
     let premio=null, primeira=false;
     if(venceu){
@@ -383,20 +505,30 @@ const Batalha = (()=>{
       ? `<h3>Vitória!</h3><p>${primeira?'Fase concluída! ':''}Prêmio: <b>${premioTexto(premio)}</b></p>${premio.carta?`<div class="fim-carta">${cartaHTML(premio.carta)}</div>`:''}${primeira&&iFase+1<CAMPANHA.length?`<p>Próxima fase liberada: <b>${CAMPANHA[iFase+1].nome}</b></p>`:''}${primeira&&iFase+1===CAMPANHA.length?'<p>Você zerou a campanha! 👑</p>':''}`
       : `<h3>Derrota…</h3><p>${B.fim.desistiu?'Fica pra próxima!':'Dica: equipe acessórios cedo, guarde a Lambida pra quem está quase caindo e use o Miado no inimigo mais forte.'}</p>`)
       + `<div class="fim-botoes"><button class="btn-mini" id="cb-denovo">🔁 Jogar de novo</button><button class="btn-mini" id="cb-sair" data-foco>Voltar</button></div>`;
-    $b('#cb-sair').addEventListener('click',()=>fecharModal(arena));
+    $b('#cb-sair').addEventListener('click',()=>fecharTela());
     $b('#cb-denovo').addEventListener('click',()=>{
-      if(state.baralho.length!==BARALHO_TAM){ fecharModal(arena); subAba='cartas'; render(); return; }
+      if(state.baralho.length!==BARALHO_TAM){ fecharTela(); subAba='cartas'; render(); return; }
       lutar(iFase, nivel);
     });
     $b('#cb-sair').focus();
     renderHUD(); render();
   }
 
-  // fechar a arena no meio da luta = desistir (pergunta antes)
-  arena.querySelectorAll('[data-fechar-arena]').forEach(el=>el.addEventListener('click',()=>{
-    if(B && !B.fim){ if(travado || !confirm('Sair agora conta como derrota. Sair mesmo?')) return; B.fim={venceu:false,desistiu:true}; terminar(); }
-    fecharModal(arena);
-  }));
+  function terminarTutorial(venceu){
+    const primeira = venceu && !state.tutorialFeito;
+    if(primeira){ state.tutorialFeito=true; darPremio(PREMIO_TUTORIAL); salvar(); }
+    venceu ? (Som.vitoria(), vibrar([40,40,80]), primeira&&confete('epico')) : (Som.derrota(), vibrar(120));
+    const box=corpo().querySelector('.arena-fim');
+    box.className='arena-fim '+(venceu?'ganhou':'perdeu');
+    box.innerHTML=(venceu
+      ? `<h3>Tutorial completo!</h3><p>${primeira?`Prêmio: <b>${premioTexto(PREMIO_TUTORIAL)}</b>`:'Mandou bem!'}</p><p>Agora monte seu time na aba 🐱 Time e encare a campanha.</p>`
+      : `<h3>Quase!</h3><p>${B.fim.desistiu?'Volte quando quiser.':'Dica: ataque sempre o mesmo inimigo pra derrubar rápido, e cure quem está com pouca vida.'}</p>`)
+      + `<div class="fim-botoes"><button class="btn-mini" id="cb-denovo">🔁 Refazer tutorial</button><button class="btn-mini" id="cb-sair" data-foco>Voltar</button></div>`;
+    $b('#cb-sair').addEventListener('click',()=>fecharTela());
+    $b('#cb-denovo').addEventListener('click',lutarTutorial);
+    $b('#cb-sair').focus();
+    renderHUD(); render();
+  }
 
   return { render, autoDeck, autoBaralho, get luta(){ return B; } };
 })();

@@ -164,6 +164,12 @@ Playwright já vem instalado (`require('playwright')`). Use `devices['iPhone 13'
 1. Subir `APP_VERSION` (`js/dados.js`) e `VERSAO` (`sw.js`) — **sem isso o celular continua com a versão velha em cache**.
 2. Merge na `main`. GitHub Pages publica sozinho (Settings → Pages → branch `main`, pasta `/root`).
 
+## Ideia registrada (12/12): donos dos gatos e adversários
+- O jogador terá um **personagem (dono dos gatos)**; os adversários das fases também viram personagens (um dono/treinador por fase, chefes com cara própria).
+- Na tela de batalha já há espaço: retrato do dono no canto do painel de pedra (como o herói no canto das referências) e retrato do adversário junto do nome da fase no topo.
+- Arte: o usuário gera (prompts em blocos de 5, em português); nada copiado de outro jogo.
+- Multiplayer: talvez numa build futura (precisa do servidor/app do plano maior).
+
 ## Próximo grande passo: batalha com 3 recursos e rotas (pedido em 12/12) — FILA ATUAL
 
 Ele quer a mecânica do Night of the Full Moon (só a mecânica, nada de nomes/arte de lá) misturada com Pokémon
@@ -263,3 +269,5 @@ Pode consultar ele em caso de dúvida ("leva o tempo que for").
   escolha de nível ao repetir, jogar de novo). Prompts das artes em ARTE_PIXEL.md.
 - **v0.5.1** (12/12): artes do usuário ligadas: 19 ícones de carta + 4 ícones da batalha (patinha, energia, trocar, habilidade); carta virou vertical com moldura por raridade (`img/cartas/moldura_*.jpg`) e texto por cima (fonte em `cqw`, escala com a largura); mão da batalha em fileira com rolagem; monte mostra o verso. Peitoral refeito (v0.5.2): as 20 cartas têm arte.
 - **v0.5.3** (12/12): celular abria metade velho/metade novo (HTML novo + CSS/JS do cache de 10 min do GitHub Pages → JS travava, coleção vazia). CSS/JS agora com `?v=` da versão no index, service worker busca com `cache:'no-cache'` e recarrega a página uma vez quando a versão nova assume. **Ao lançar versão: subir APP_VERSION, VERSAO do sw.js e os `?v=` do index.html.**
+- **v0.5.4** (12/12): batalha ganhou **tela própria** em tela cheia (antes era janela/modal): o resto do app some (`body.em-luta`), cenário em pixel atrás, inimigos em cima, faixa de narração no meio, seus gatos embaixo, mão em leque (`leque()` em batalha.js calcula a sobreposição pra caber 5 cartas no celular) e painel de pedra com barra de energia, monte e "Encerrar turno" verde. Botão ⬅ no canto e o voltar do celular/navegador = sair (pergunta, conta derrota). Referência visual: prints do Night of the Full Moon que o usuário mandou (só o layout, nada de arte/nome).
+- **v0.5.5** (12/12): **Dev Test** nas configurações: um jogo separado (chave `gatoland:dev`, flag `gatoland:modo='dev'`, ver `MODO_DEV`/`estadoDev()` em estado.js) com todos os gatos no nível 10, todas as cartas ×3, campanha toda aberta, ração e energia que se enchem sozinhas. O save real (`gatoland:v1`) não é tocado. Selo verde "🧪 DEV TEST" no canto; "Recomeçar" zera só o Dev Test. **Batalha tutorial** (card 📘 no topo das Fases, e também na tela sem gatos): 3 gatos comuns emprestados contra 2 fracos, mão montada (Ração, Arranhão, Capacetinho, Lambida, Miado) e um balão de 9 passos (`PASSOS_TUTOR` em batalha.js) que espera o jogador fazer cada coisa. Primeira vitória: +10 ração (`state.tutorialFeito`). Não conta pra campanha nem pra estatística.
