@@ -49,11 +49,12 @@ const Batalha = (()=>{
   function cartaHTML(id,{qtd,custoOk=true,attrs='',efic}={}){
     const c=CARTAS[id];
     if(efic==null) efic=c.classe&&state.avatar.classe ? eficacia(state.avatar.classe,id) : 1;
+    const lv=state.melhorias[id]||0;
     return `<div ${attrs} class="carta-jogo c-${c.rar} t-${c.tipo} ${custoOk?'':'cara'}" data-carta="${id}" aria-label="${c.nome}, custa ${c.custo}">
       <span class="cj-custo">${c.custo}</span>
       <span class="cj-janela">${c.arte?`<img class="cj-arte" src="${c.arte}" alt="" loading="lazy" />`:`<span class="cj-emoji">${c.icone}</span>`}${c.tipo==='equip'?'<span class="cj-tipo">equip.</span>':''}</span>
-      <b class="cj-nome${c.nome.length>13?' longo':''}">${c.nome}</b>
-      <small class="cj-desc">${c.desc}</small>
+      <b class="cj-nome${c.nome.length+(lv?2:0)>13?' longo':''}">${c.nome}${lv?`<span class="cj-mais">${'+'.repeat(lv)}</span>`:''}</b>
+      <small class="cj-desc">${c.desc}${lv?` <b class="cj-forte">(+${lv*25}%)</b>`:''}</small>
       ${qtd!=null?`<span class="cj-qtd">x${qtd}</span>`:''}
       ${c.classe?`<span class="cj-classe" style="--cc:${CLASSES[c.classe].cor}" title="Carta de ${CLASSES[c.classe].nome}">${CLASSES[c.classe].icone}</span>`:''}
       ${efic<1?`<span class="cj-efic" title="Fora da sua classe: funciona com ${Math.round(efic*100)}%">${Math.round(efic*100)}%</span>`:''}
@@ -71,11 +72,12 @@ const Batalha = (()=>{
     }
     deckValido(); arrumarBaralhos();
     const nB=state.baralho.length;
-    const abas=[['campanha','🗺️ Fases'],['voce',`${state.avatar.rosto||'👤'} Você${state.avatar.classe?'':' ⚠️'}`],['time','🐱 Time'],['cartas',`🃏 Cartas${nB!==BARALHO_TAM?' ⚠️':''}`],['loja','🛒 Loja']];
+    if(subAba==='loja') subAba='campanha';
+    const abas=[['campanha','🗺️ Mapa'],['voce',`${state.avatar.rosto||'👤'} Você${state.avatar.classe?'':' ⚠️'}`],['time','🐱 Time'],['cartas',`🃏 Cartas${nB!==BARALHO_TAM?' ⚠️':''}`]];
     el.innerHTML=`<nav class="sub-abas" role="tablist">${abas.map(([id,t])=>`<button class="sub-aba ${subAba===id?'ativa':''}" data-sub="${id}" role="tab" aria-selected="${subAba===id}">${t}</button>`).join('')}</nav>
       <div id="sub-conteudo"></div>`;
     el.querySelectorAll('[data-sub]').forEach(b=>b.addEventListener('click',()=>{ subAba=b.dataset.sub; Som.clique(); render(); }));
-    ({campanha:renderCampanha, voce:renderVoce, time:renderTime, cartas:renderCartas, loja:renderLoja})[subAba]($b('#sub-conteudo'));
+    ({campanha:renderMapa, voce:renderVoce, time:renderTime, cartas:renderCartas, loja:renderLoja})[subAba]($b('#sub-conteudo'));
   }
 
   function renderTime(box){
@@ -242,34 +244,95 @@ const Batalha = (()=>{
       if(state.racao<pr) return; comprar(id,pr); toast(`Comprou <b>${CARTAS[id].icone} ${CARTAS[id].nome}</b>`); }));
   }
 
-  function renderCampanha(box){
-    const nm=nivelMedio();
-    const fases=CAMPANHA.map((f,i)=>{
-      const venc=i<state.campanha.fase, prox=i===state.campanha.fase, trav=i>state.campanha.fase;
-      const premio = venc ? premioTexto(PREMIO_REPETIR) : premioTexto(f.premio);
-      const inim=[...f.inimigos,...(f.reservas||[])];
-      return `<li class="fase ${venc?'vencida':''} ${prox?'proxima':''} ${trav?'travada':''}">
-        <div class="fase-cab"><b>${i+1}. ${f.nome}${f.chefe?' 👑':''}</b><small>nível ${f.nivel}${f.reservas?` · +${f.reservas.length} reserva${f.reservas.length>1?'s':''}`:''} · ${premio}</small></div>
-        <div class="fase-inim">${inim.map(id=>molduraHTML(gatoPorId(id),trav)).join('')}</div>
-        ${venc
-          ? `<div class="fase-nivel"><button class="btn-mini" data-fase="${i}" data-nv="${f.nivel}">Nv ${f.nivel} <small>original</small></button><button class="btn-mini" data-fase="${i}" data-nv="${nm}">Nv ${nm} <small>seu time</small></button></div>`
-          : `<button class="btn-mini btn-lutar" data-fase="${i}" data-nv="${f.nivel}" ${trav?'disabled':''}>${trav?'🔒':'Lutar!'}</button>`}
-      </li>`;
-    }).join('');
-    const prontoB=state.baralho.length===BARALHO_TAM;
-    box.innerHTML=`<div class="bloco">
-        <div class="bloco-cab"><h3>Campanha</h3><small>${Math.min(state.campanha.fase,CAMPANHA.length)}/${CAMPANHA.length}</small></div>
-        ${prontoB?'':`<p class="aviso-b">⚠️ Seu baralho tem ${state.baralho.length}/${BARALHO_TAM} cartas. <button class="btn-mini" id="ir-cartas">Arrumar</button></p>`}
-        <p class="dica">Fase nova: inimigos no nível dela. Fase já vencida: escolha o nível original ou o do seu time.</p>
+  /* ------------------------------------------------------------ 🗺️ MAPA: fases + cidades (loja, ferreiro, boticário) */
+  const CIDADES=[
+    {nome:'Vila do Começo',   icone:'🏡', depois:-1, predios:['loja']},
+    {nome:'Vila do Bigode',   icone:'🏘️', depois:2,  predios:['loja','ferreiro']},
+    {nome:'Porto das Sardinhas',icone:'⚓', depois:5, predios:['loja','ferreiro','boticario']},
+    {nome:'Cidadela da Lua',  icone:'🏰', depois:8,  predios:['loja','ferreiro','boticario']},
+  ];
+  const PREDIOS={ loja:{nome:'Loja',icone:'🛒',desc:'Cartas e baú surpresa'}, ferreiro:{nome:'Ferreiro',icone:'⚒️',desc:'Melhora suas cartas'}, boticario:{nome:'Boticário',icone:'⚗️',desc:'Poções pra levar na luta'} };
+  let mapaSel=null; // null | {cidade:i, predio}
+  let faseAberta=null;
+  function renderMapa(box){
+    if(mapaSel) return renderCidade(box);
+    const feitas=state.campanha.fase;
+    const nos=[];
+    CIDADES.forEach((c,ci)=>{ if(c.depois===-1) nos.push({cidade:ci}); });
+    CAMPANHA.forEach((f,i)=>{ nos.push({fase:i}); CIDADES.forEach((c,ci)=>{ if(c.depois===i) nos.push({cidade:ci}); }); });
+    const lado=k=>['centro','dir','centro','esq'][k%4];
+    box.innerHTML=`<div class="bloco mapa-bloco">
+        <div class="bloco-cab"><h3>Mapa</h3><small>${Math.min(feitas,CAMPANHA.length)}/${CAMPANHA.length} fases</small></div>
         ${tutorialCard()}
-        <ul class="fases">${fases}</ul>
+        ${state.baralho.length===BARALHO_TAM?'':`<p class="aviso-b">⚠️ Seu baralho tem ${state.baralho.length}/${BARALHO_TAM} cartas. <button class="btn-mini" id="ir-cartas">Arrumar</button></p>`}
+        <ol class="mapa">${nos.map((n,k)=>{
+          if(n.cidade!=null){ const c=CIDADES[n.cidade], aberta=feitas>c.depois;
+            return `<li class="no no-cidade ${lado(k)} ${aberta?'':'trav'}"><button class="no-bt" data-cidade="${n.cidade}" ${aberta?'':'disabled'}><span class="no-ico">${aberta?c.icone:'🔒'}</span><b>${c.nome}</b><small>${c.predios.map(p=>PREDIOS[p].icone).join(' ')}</small></button></li>`; }
+          const i=n.fase, f=CAMPANHA[i], venc=i<feitas, prox=i===feitas, trav=i>feitas;
+          return `<li class="no no-fase ${lado(k)} ${venc?'venc':''} ${prox?'prox':''} ${trav?'trav':''}">
+            <button class="no-bt" data-no-fase="${i}" ${trav?'disabled':''}><span class="no-ico">${trav?'🔒':venc?'✔️':f.chefe?'👑':'⚔️'}</span><b>${i+1}. ${f.nome}</b><small>nível ${f.nivel}${prox?' · próxima!':''}</small></button>
+            ${faseAberta===i&&!trav?`<div class="no-det">${faseDet(f,i)}</div>`:''}</li>`; }).join('')}</ol>
       </div>`;
     ligarTutorial(box);
     const ir=box.querySelector('#ir-cartas'); if(ir) ir.addEventListener('click',()=>{ subAba='cartas'; render(); });
+    box.querySelectorAll('[data-cidade]').forEach(b=>b.addEventListener('click',()=>{ mapaSel={cidade:+b.dataset.cidade, predio:null}; Som.clique(); render(); }));
+    box.querySelectorAll('[data-no-fase]').forEach(b=>b.addEventListener('click',()=>{ const i=+b.dataset.noFase; faseAberta=faseAberta===i?null:i; Som.clique(); render(); }));
+    ligarLutar(box);
+    const p=box.querySelector('.no.prox'); if(p && faseAberta==null) setTimeout(()=>p.scrollIntoView({block:'center',behavior:'smooth'}),60);
+  }
+  function faseDet(f,i){
+    const venc=i<state.campanha.fase, nm=nivelMedio();
+    const premio = venc ? premioTexto(PREMIO_REPETIR) : premioTexto(f.premio);
+    const inim=[...f.inimigos,...(f.reservas||[])];
+    return `<small>${f.reservas?`+${f.reservas.length} reserva${f.reservas.length>1?'s':''} · `:''}prêmio: ${premio}</small>
+      <div class="fase-inim">${inim.map(id=>molduraHTML(gatoPorId(id),false)).join('')}</div>
+      ${venc ? `<div class="fase-nivel"><button class="btn-mini" data-fase="${i}" data-nv="${f.nivel}">Nv ${f.nivel} <small>original</small></button><button class="btn-mini" data-fase="${i}" data-nv="${nm}">Nv ${nm} <small>seu time</small></button></div>`
+             : `<button class="btn-mini btn-lutar" data-fase="${i}" data-nv="${f.nivel}">Lutar!</button>`}`;
+  }
+  function ligarLutar(box){
     box.querySelectorAll('[data-fase]').forEach(b=>b.addEventListener('click',()=>{
       if(!state.avatar.classe){ toast('Escolha sua classe antes de lutar.','erro'); subAba='voce'; render(); return; }
       if(state.baralho.length!==BARALHO_TAM){ toast(`Monte um baralho de ${BARALHO_TAM} cartas primeiro.`,'erro'); subAba='cartas'; render(); return; }
       lutar(+b.dataset.fase,+b.dataset.nv); }));
+  }
+  function renderCidade(box){
+    const c=CIDADES[mapaSel.cidade], pr=mapaSel.predio;
+    box.innerHTML=`<div class="bloco cidade">
+        <div class="bloco-cab"><h3>${c.icone} ${c.nome}</h3><span class="saldo">🍖 ${state.racao}</span></div>
+        <div class="cidade-bt"><button class="btn-mini" id="cid-voltar">↩ Mapa</button>
+          ${c.predios.map(p=>`<button class="predio ${pr===p?'ativo':''}" data-predio="${p}"><span>${PREDIOS[p].icone}</span><b>${PREDIOS[p].nome}</b><small>${PREDIOS[p].desc}</small></button>`).join('')}</div>
+      </div><div id="predio-conteudo"></div>`;
+    box.querySelector('#cid-voltar').addEventListener('click',()=>{ mapaSel=null; Som.clique(); render(); });
+    box.querySelectorAll('[data-predio]').forEach(b=>b.addEventListener('click',()=>{ mapaSel.predio=b.dataset.predio; Som.clique(); render(); }));
+    const alvo=box.querySelector('#predio-conteudo');
+    if(pr==='loja') renderLoja(alvo);
+    else if(pr==='ferreiro') renderFerreiro(alvo);
+    else if(pr==='boticario') renderBoticario(alvo);
+    else alvo.innerHTML=`<p class="dica cidade-dica">Escolha um lugar pra visitar.</p>`;
+  }
+  function renderFerreiro(box){
+    const ids=Object.keys(CARTAS).filter(id=>state.cartas[id]&&melhoravel(id));
+    box.innerHTML=`<div class="bloco">
+        <div class="bloco-cab"><h3>⚒️ Ferreiro</h3><span class="saldo">🍖 ${state.racao}</span></div>
+        <p class="dica">Cada melhoria deixa o efeito da carta <b>25% mais forte</b> (até +2), em todas as cópias. Equipamentos não melhoram.</p>
+        ${ids.length?`<div class="lista-cartas">${ids.map(id=>{ const lv=state.melhorias[id]||0, pr=lv<MELHORIA_MAX?PRECO_MELHORIA[CARTAS[id].rar][lv]:null;
+          return `<div class="linha-carta">${cartaHTML(id,{qtd:state.cartas[id]})}
+            ${pr!=null?`<button class="btn-mini btn-comprar" data-melhorar="${id}" ${state.racao<pr?'disabled':''}>${'+'.repeat(lv+1)} · ${pr} 🍖</button>`:'<span class="max-ok">Máximo ✔️</span>'}</div>`; }).join('')}</div>`
+          :'<p class="vazio">Você não tem cartas que dê pra melhorar.</p>'}
+      </div>`;
+    box.querySelectorAll('[data-melhorar]').forEach(b=>b.addEventListener('click',()=>{ const id=b.dataset.melhorar, lv=state.melhorias[id]||0, pr=PRECO_MELHORIA[CARTAS[id].rar][lv];
+      if(state.racao<pr||lv>=MELHORIA_MAX) return; state.racao-=pr; state.melhorias[id]=lv+1; salvar(); Som.ganho('epico'); vibrar(30);
+      toast(`⚒️ <b>${CARTAS[id].nome}${'+'.repeat(lv+1)}</b> saiu da forja!`); renderHUD(); render(); }));
+  }
+  function renderBoticario(box){
+    box.innerHTML=`<div class="bloco">
+        <div class="bloco-cab"><h3>⚗️ Boticário</h3><span class="saldo">🍖 ${state.racao}</span></div>
+        <p class="dica">Poções vão com você pra luta (botão 🧪). Uma por turno; usou, acabou.</p>
+        <div class="pocoes">${Object.entries(POCOES).map(([id,p])=>`<div class="pocao"><span class="pocao-ico">${p.icone}</span><div><b>${p.nome}</b><small>${p.desc}</small><small class="pocao-tem">Você tem: ${state.pocoes[id]||0}</small></div>
+          <button class="btn-mini btn-comprar" data-pocao="${id}" ${state.racao<p.preco?'disabled':''}>${p.preco} 🍖</button></div>`).join('')}</div>
+      </div>`;
+    box.querySelectorAll('[data-pocao]').forEach(b=>b.addEventListener('click',()=>{ const id=b.dataset.pocao, p=POCOES[id]; if(state.racao<p.preco) return;
+      state.racao-=p.preco; state.pocoes[id]=(state.pocoes[id]||0)+1; salvar(); Som.moeda(); toast(`Comprou ${p.icone} <b>${p.nome}</b>`); renderHUD(); render(); }));
   }
 
   /* ---------------------------------------------------------- tutorial (entrada) */
@@ -291,7 +354,7 @@ const Batalha = (()=>{
     const timeJ=deck.map(id=>({cat:gatoPorId(id), nivel:nivelDoGato(id)}));
     const timeI=[...f.inimigos,...(f.reservas||[])].map(id=>({cat:gatoPorId(id), nivel}));
     arrumarBaralhos();
-    B=Motor.criar({timeJ, timeI, baralhoJ:[...state.baralho,...state.exiladas], baralhoI:BARALHO_IA[f.ia||0], forcaI:f.forca||1, energiaI:f.energia||ENERGIA_TURNO, classeJ:state.avatar.classe});
+    B=Motor.criar({timeJ, timeI, baralhoJ:[...state.baralho,...state.exiladas], baralhoI:BARALHO_IA[f.ia||0], forcaI:f.forca||1, energiaI:f.energia||ENERGIA_TURNO, classeJ:state.avatar.classe, melhoriasJ:{...state.melhorias}});
     ctxLuta={iFase,nivel,f}; sel={}; visto=0; travado=false;
     montarArena();
     abrirTela();
@@ -353,6 +416,7 @@ const Batalha = (()=>{
       <div class="cb-topo">
         <div class="cb-titulo"><span class="cb-fase">${ctxLuta.f.nome}${ctxLuta.f.chefe?' 👑':''}${MODO_DEV?' <small class="cb-dev">🧪 dev</small>':''}</span><small>${ctxLuta.tutorial?'':`<span class="cb-nv">Nv ${ctxLuta.nivel}</span> · `}<span class="cb-rodada"></span></small></div>
         <div class="cb-botoes-topo">
+          <button class="cb-sair" id="cb-pocao" aria-label="Poções" title="Poções">🧪</button>
           <button class="cb-sair cb-estelar" id="cb-dica" aria-label="Dica do Gato Estelar" title="Dica do Gato Estelar">🌟</button>
           <button class="cb-sair" id="cb-cfg" aria-label="Configurações rápidas" title="Som, gráfico e velocidade">⚙️</button>
           <button class="cb-sair" id="cb-desistir" aria-label="Sair da batalha" title="Sair (conta como derrota)">⬅</button>
@@ -392,6 +456,8 @@ const Batalha = (()=>{
     $b('#cb-cfg').addEventListener('click',()=>abrirConfig(true));
     $b('#cb-dica').hidden = state.opcoes.dicas===false;
     $b('#cb-dica').addEventListener('click',darDica);
+    $b('#cb-pocao').hidden = !!ctxLuta.tutorial;
+    $b('#cb-pocao').addEventListener('click',abrirPocoes);
     $b('#cb-avatar').addEventListener('click',()=>{ const cl=B.classe.j&&CLASSES[B.classe.j];
       abrirFolha(`${state.avatar.rosto} ${state.avatar.nome||'Você'}`, cl?`<p><b>${cl.icone} ${cl.nome}</b></p><p>${cl.desc}</p><p class="dica">Cartas fora da sua classe mostram a % com que funcionam.</p>`:'<p>Luta do tutorial: sem classe.</p>'); });
     const lg=$b('.cb-log'); lg.addEventListener('click',abrirHistorico);
@@ -542,6 +608,25 @@ const Batalha = (()=>{
     } finally { Math.random=rnd; }
     // cartas que dão energia vêm primeiro (liberam o resto do combo)
     return [...passos.filter(p=>['racao','banquete'].includes(p.carta)),...passos.filter(p=>!['racao','banquete'].includes(p.carta))];
+  }
+  function abrirPocoes(){
+    if(!B||B.fim) return;
+    const tem=Object.entries(POCOES).filter(([id])=>state.pocoes[id]>0);
+    const pode=B.lado==='j'&&!travado&&!B.pocaoUsada;
+    abrirFolha('🧪 Poções', tem.length ? `${pode?'':`<p class="dica">${B.pocaoUsada?'Você já usou uma poção neste turno.':'Espere a sua vez.'}</p>`}
+      <div class="pocoes">${tem.map(([id,p])=>`<div class="pocao"><span class="pocao-ico">${p.icone}</span><div><b>${p.nome} ×${state.pocoes[id]}</b><small>${p.desc}</small></div>
+        <button class="btn-mini btn-lutar" data-usar="${id}" ${pode?'':'disabled'}>Usar</button></div>`).join('')}</div>
+      <div class="pocao-alvos"></div>` : '<p class="vazio">Sem poções. Compre no ⚗️ Boticário das cidades do mapa.</p>');
+    const f=$b('.cb-folha');
+    f.querySelectorAll('[data-usar]').forEach(b=>b.addEventListener('click',()=>{
+      const id=b.dataset.usar, P=POCOES[id];
+      const usar=alvo=>{ const err=Motor.pocao(B,id,alvo); if(err){ toast(err,'erro'); return; }
+        state.pocoes[id]--; salvar(); f.classList.add('oculto'); f.innerHTML=''; Som.cura(); sel={}; tocar(true); };
+      if(P.alvo!=='aliado') return usar(null);
+      const box=f.querySelector('.pocao-alvos');
+      box.innerHTML=`<p class="dica">Em qual gato?</p><div class="pocao-gatos">${B.campo.j.map((u,i)=>Motor.vivo(u)?`<button class="cb-troca" data-pa="${i}">${molduraHTML(u.cat,false)}<small>${u.cat.nome}<br>${u.hp}/${u.max}</small></button>`:'').join('')}</div>`;
+      box.querySelectorAll('[data-pa]').forEach(x=>x.addEventListener('click',()=>usar(B.campo.j[+x.dataset.pa])));
+    }));
   }
   function darDica(){
     if(!B||B.fim||B.lado!=='j'||travado) return;

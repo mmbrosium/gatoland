@@ -31,7 +31,9 @@ function estadoNovo(){
     tutorialFeito:false,
     exiladas:[],
     avatar:{ nome:'', rosto:'🧑', classe:null, kits:{} },   // o dono dos gatos: classe define as cartas fortes
-    slots:{ ativo:0, lista:[null,null,null] },    // 3 baralhos salvos (o ativo fica em baralho/exiladas)                                  // até 5 cartas exiladas além das 15 do baralho                          // prêmio da batalha tutorial só na primeira vez
+    slots:{ ativo:0, lista:[null,null,null] },
+    melhorias:{},                                 // ferreiro: id da carta -> nível (1 ou 2)
+    pocoes:{ vida:0, forca:0, energia:0, pedra:0 }, // boticário    // 3 baralhos salvos (o ativo fica em baralho/exiladas)                                  // até 5 cartas exiladas além das 15 do baralho                          // prêmio da batalha tutorial só na primeira vez
     opcoes:{ som:true, volSom:.8, musica:true, volMusica:.5, vibrar:true, idioma:'pt', tamanho:'padrao', animacoes:true, velocidade:'normal', confirmarFim:true, dicas:true },
   };
 }
@@ -68,6 +70,7 @@ function estadoDev(){
   s.racao=99999; s.energia=CONFIG.energiaMax;
   s.campanha.fase=CAMPANHA.length; s.tutorialFeito=true;
   s.exiladas=['tempestade','emboscada','folego','banquete','bencao'];
+  s.pocoes={vida:9,forca:9,energia:9,pedra:9};
   for(const c of CONQUISTAS){ try{ if(c.ok(s)) s.conquistas[c.id]=true; }catch(e){} } // sem enxurrada de avisos ao entrar
   try{ const real=JSON.parse(localStorage.getItem('gatoland:v1')||'null'); if(real&&real.opcoes) s.opcoes=Object.assign(s.opcoes,real.opcoes); }catch(e){}
   return s;

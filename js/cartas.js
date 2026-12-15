@@ -123,6 +123,20 @@ const TAGS={
 };
 Object.keys(CARTAS).forEach(id=>{ CARTAS[id].tags=TAGS[id]||['util']; });
 
+/* ---------------------------------------------------------------- FERREIRO: melhora a carta em até 2 níveis (+25% por nível no efeito)
+   vale pra todas as cópias. Equipamentos e cartas sem número não melhoram. */
+const MELHORIA_MAX=2;
+const SEM_MELHORIA=['capacete','coleira','peitoral','guia','vampira','cristal','aljava','sache','novelo','garras','mira'];
+const melhoravel=id=>CARTAS[id]&&!SEM_MELHORIA.includes(id);
+const PRECO_MELHORIA={comum:[6,14], raro:[10,24], epico:[18,40], lendario:[30,60]};
+/* ---------------------------------------------------------------- POÇÕES (boticário): consumíveis, 1 por turno na luta */
+const POCOES={
+  vida:   {nome:'Poção de Vida',    icone:'❤️‍🩹', preco:5, alvo:'aliado', desc:'Cura 50% da vida de um gato seu.'},
+  forca:  {nome:'Poção de Força',   icone:'💪', preco:8, alvo:'nenhum', desc:'Todo o time: +3 ataque por 2 rodadas.'},
+  energia:{nome:'Poção de Energia', icone:'⚡', preco:6, alvo:'nenhum', desc:'+2 de recurso neste turno.'},
+  pedra:  {nome:'Poção de Pedra',   icone:'🪨', preco:7, alvo:'aliado', desc:'Escudo de 35% da vida num gato seu.'},
+};
+
 const ehExilada=id=>!!(CARTAS[id]&&CARTAS[id].exilio);
 const EXILADAS_MAX=5;
 const PRECO_PERMANENTE=45;
@@ -178,12 +192,12 @@ const Motor=(()=>{
   const vivo=u=>u&&u.hp>0;
 
   /* cria a luta. timeX = [{cat,nivel}] (3 em campo + reservas), baralhoX = ids de cartas */
-  function criar({timeJ, timeI, baralhoJ, baralhoI, forcaI=1, energiaI=ENERGIA_TURNO, classeJ=null}){
+  function criar({timeJ, timeI, baralhoJ, baralhoI, forcaI=1, energiaI=ENERGIA_TURNO, classeJ=null, melhoriasJ=null}){
     const mk=(t,l,f)=>t.map(g=>unidade(g.cat,g.nivel,l,f));
     const tj=mk(timeJ,'j',1), ti=mk(timeI,'i',forcaI);
     const B={ campo:{j:tj.slice(0,3), i:ti.slice(0,3)}, reserva:{j:tj.slice(3), i:ti.slice(3)}, todos:{j:tj, i:ti},
       pilha:{j:embaralhar([...baralhoJ]), i:embaralhar([...baralhoI])}, mao:{j:[],i:[]}, desc:{j:[],i:[]}, mesa:{j:[],i:[]}, exilio:{j:[],i:[]}, queimadas:{j:[],i:[]},
-      energia:{j:0,i:0}, energiaTurno:{j:ENERGIA_TURNO,i:energiaI}, lado:'j', rodada:1, ev:[], fim:null, ultimaAtiva:null, classe:{j:classeJ,i:null} };
+      energia:{j:0,i:0}, energiaTurno:{j:ENERGIA_TURNO,i:energiaI}, lado:'j', rodada:1, ev:[], fim:null, ultimaAtiva:null, classe:{j:classeJ,i:null}, melhor:{j:melhoriasJ||{},i:{}}, pocaoUsada:false };
     log(B,'A batalha começou!',{tipo:'inicio'});
     for(const l of ['j','i']) for(const u of B.campo[l]){
       if(u.e.medo){ for(const x of vivos(B,outro(l))) x.ef.medo={...u.e.medo}; log(B,`${nome(u)} assusta o time adversário (-${u.e.medo.v} de defesa)!`,{ator:ref(B,u),tipo:'efeito'}); }
@@ -310,7 +324,7 @@ const Motor=(()=>{
   function iniciarTurno(B,l){
     if(B.fim) return;
     const sobra=B.energia[l];
-    B.lado=l;
+    B.lado=l; if(l==='j') B.pocaoUsada=false;
     const cl=B.classe&&B.classe[l];
     if(cl==='mago') B.energiaTurno[l]=Math.min(6,1+B.rodada);
     else if(cl==='arqueiro') B.energiaTurno[l]=ENERGIA_TURNO+Math.min(2,Math.max(0,sobra));
@@ -424,34 +438,51 @@ const Motor=(()=>{
     else B.desc[l].push(id);
     if(c.ator && !c.naoGasta) at.agiu=true;
     const k=eficacia(B.classe&&B.classe[l],id);
+    const lv=(B.melhor&&B.melhor[l][id])||0, u=1+.25*lv; // ferreiro
     const quem=c.ator?nome(at):(l==='j'?'Você':'O adversário');
     log(B,`🃏 ${quem} usa <b>${c.nome}</b>${c.alvo!=='nenhum'&&!c.ator?' em '+nome(alvo):''}${k<1?` <small>(${Math.round(k*100)}%: fora da classe)</small>`:''}.`,{tipo:'carta',carta:id,lado:l,ator:c.ator?ref(B,at):null});
-    if(c.fx){ efeitoFx(B,c,at,alvo,k); arrumar(B); return null; }
+    if(c.fx){ efeitoFx(B,c,at,alvo,k*u); arrumar(B); return null; }
     if(c.classe && c.tipo==='equip'){ alvo.eq[id]=k; log(B,`${nome(alvo)} equipa ${c.icone} ${c.nome}${k<1?` (${Math.round(k*100)}%)`:''}.`,{alvo:ref(B,alvo),tipo:'efeito'}); arrumar(B); return null; }
     switch(id){
-      case 'racao': B.energia[l]+=2; break;
-      case 'sininho': comprar(B,l,2); break;
-      case 'arranhao': case 'bote': golpe(B,at,alvo,{mult:c.mult}); break;
-      case 'miado': golpe(B,at,alvo,{mult:c.mult}); atordoar(B,at,alvo); break;
-      case 'rugido': golpe(B,at,alvo,{mult:c.mult}); atordoar(B,at,alvo); break;
-      case 'duplo': golpe(B,at,alvo,{mult:c.mult}); if(vivo(alvo)) golpe(B,at,alvo,{mult:c.mult,segundo:true}); break;
-      case 'bola': for(const t of vivos(B,outro(l))) golpe(B,at,t,{mult:c.mult,segundo:true}); break;
-      case 'lambida': curar(B,null,alvo,Math.max(1,Math.round(alvo.max*.3))); break;
-      case 'ronrom': for(const a of vivos(B,l)) curar(B,null,a,Math.max(1,Math.round(a.max*.35)),true); break;
-      case 'caixa': alvo.escudo+=Math.round(alvo.max*.25); log(B,`${nome(alvo)} se esconde na caixa: escudo de <b>${alvo.escudo}</b>.`,{alvo:ref(B,alvo),tipo:'efeito'}); break;
+      case 'racao': B.energia[l]+=2+lv; break;
+      case 'sininho': comprar(B,l,2+(lv>=2?1:0)); break;
+      case 'arranhao': case 'bote': golpe(B,at,alvo,{mult:c.mult*u}); break;
+      case 'miado': golpe(B,at,alvo,{mult:c.mult*u}); atordoar(B,at,alvo); break;
+      case 'rugido': golpe(B,at,alvo,{mult:c.mult*u}); atordoar(B,at,alvo); break;
+      case 'duplo': golpe(B,at,alvo,{mult:c.mult*u}); if(vivo(alvo)) golpe(B,at,alvo,{mult:c.mult*u,segundo:true}); break;
+      case 'bola': for(const t of vivos(B,outro(l))) golpe(B,at,t,{mult:c.mult*u,segundo:true}); break;
+      case 'lambida': curar(B,null,alvo,Math.max(1,Math.round(alvo.max*.3*u))); break;
+      case 'ronrom': for(const a of vivos(B,l)) curar(B,null,a,Math.max(1,Math.round(a.max*.35*u)),true); break;
+      case 'caixa': alvo.escudo+=Math.round(alvo.max*.25*u); log(B,`${nome(alvo)} se esconde na caixa: escudo de <b>${alvo.escudo}</b>.`,{alvo:ref(B,alvo),tipo:'efeito'}); break;
       case 'capacete': case 'coleira': case 'peitoral': case 'guia': alvo.eq[id]=true; log(B,`${nome(alvo)} equipa ${c.icone} ${c.nome}.`,{alvo:ref(B,alvo),tipo:'efeito'}); break;
       case 'sache': alvo.agiu=false; log(B,`${nome(alvo)} come o sachê e pode agir de novo!`,{alvo:ref(B,alvo),tipo:'efeito'}); break;
       case 'novelo': alvo.distraido=true; log(B,`${nome(alvo)} fica de olho no novelo…`,{alvo:ref(B,alvo),tipo:'efeito'}); break;
-      case 'pena': alvo.ef.pena={v:3,r:2}; log(B,`${nome(alvo)} se distrai com a pena (-3 defesa).`,{alvo:ref(B,alvo),tipo:'efeito'}); break;
-      case 'erva': for(const a of vivos(B,l)) a.ef.furia={v:3,r:2}; log(B,'O time cheira a erva-de-gato: <b>+3 ataque</b>!',{tipo:'efeito'}); break;
-      case 'tempestade': for(const t of vivos(B,outro(l))) golpe(B,at,t,{mult:c.mult,segundo:true}); break;
-      case 'emboscada': golpe(B,at,alvo,{mult:c.mult}); break;
-      case 'folego': curar(B,null,alvo,Math.max(1,Math.round(alvo.max*.6)),true); break;
-      case 'banquete': B.energia[l]+=3; comprar(B,l,2); break;
+      case 'pena': alvo.ef.pena={v:3+lv,r:2}; log(B,`${nome(alvo)} se distrai com a pena (-${3+lv} defesa).`,{alvo:ref(B,alvo),tipo:'efeito'}); break;
+      case 'erva': for(const a of vivos(B,l)) a.ef.furia={v:3+lv,r:2}; log(B,`O time cheira a erva-de-gato: <b>+${3+lv} ataque</b>!`,{tipo:'efeito'}); break;
+      case 'tempestade': for(const t of vivos(B,outro(l))) golpe(B,at,t,{mult:c.mult*u,segundo:true}); break;
+      case 'emboscada': golpe(B,at,alvo,{mult:c.mult*u}); break;
+      case 'folego': curar(B,null,alvo,Math.max(1,Math.round(alvo.max*.6*u)),true); break;
+      case 'banquete': B.energia[l]+=3+lv; comprar(B,l,2); break;
       case 'bencao': for(const a of vivos(B,l)){ curar(B,null,a,a.max,true); a.escudo+=Math.round(a.max*.2); } log(B,'🌕 A lua cheia protege o time: <b>escudo</b> em todos!',{tipo:'efeito'}); break;
-      case 'noveVidas': for(const t of vivos(B,outro(l))){ const d=ferir(B,t,12); log(B,`☄️ ${nome(t)} leva <b>-${d}</b>${t.hp<=0?' — nocaute!':''}`,{alvo:ref(B,t),tipo:'golpe',valor:d}); renascer(B,t); atordoar(B,null,t); } break;
+      case 'noveVidas': for(const t of vivos(B,outro(l))){ const d=ferir(B,t,12+4*lv); log(B,`☄️ ${nome(t)} leva <b>-${d}</b>${t.hp<=0?' — nocaute!':''}`,{alvo:ref(B,t),tipo:'golpe',valor:d}); renascer(B,t); atordoar(B,null,t); } break;
       case 'garras': alvo.garras=true; log(B,`${nome(alvo)} afia as garras.`,{alvo:ref(B,alvo),tipo:'efeito'}); break;
     }
+    arrumar(B); return null;
+  }
+
+  /* poção (boticário): 1 por turno, só do jogador */
+  function pocao(B,tipo,alvo){
+    if(B.fim||B.lado!=='j') return 'Agora não dá.';
+    if(B.pocaoUsada) return 'Só uma poção por turno.';
+    const P=POCOES[tipo]; if(!P) return 'Poção inválida.';
+    if(P.alvo==='aliado' && !(vivo(alvo)&&alvo.lado==='j')) return 'Escolha um gato seu.';
+    if(tipo==='vida' && alvo.hp>=alvo.max) return 'Esse gato já está com a vida cheia.';
+    B.pocaoUsada=true;
+    log(B,`🧪 Você bebe… quer dizer, dá ${P.icone} <b>${P.nome}</b>${alvo?' pra '+nome(alvo):''}.`,{tipo:'carta',lado:'j'});
+    if(tipo==='vida') curar(B,null,alvo,Math.max(1,Math.round(alvo.max*.5)));
+    if(tipo==='pedra'){ alvo.escudo+=Math.round(alvo.max*.35); log(B,`${nome(alvo)} fica duro como pedra: escudo <b>${alvo.escudo}</b>.`,{alvo:ref(B,alvo),tipo:'efeito'}); }
+    if(tipo==='forca'){ for(const a of vivos(B,'j')) a.ef.furia={v:3,r:2}; log(B,'O time fica forte: <b>+3 ataque</b>!',{tipo:'efeito'}); }
+    if(tipo==='energia') B.energia.j+=2;
     arrumar(B); return null;
   }
 
@@ -545,6 +576,6 @@ const Motor=(()=>{
     return B;
   }
 
-  return { criar, eficacia, patinha, habilidade, trocar, jogarCarta, encerrarTurno, jogarIA, simular,
+  return { criar, eficacia, pocao, patinha, habilidade, trocar, jogarCarta, encerrarTurno, jogarIA, simular,
     alvosValidos, ativaDe, podeAgir, vivo, atkDe, defDe, velDe, foto };
 })();
