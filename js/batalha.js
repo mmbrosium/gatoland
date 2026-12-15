@@ -106,7 +106,7 @@ const Batalha = (()=>{
     const ids=Object.keys(CARTAS).filter(id=>state.cartas[id]&&!ehExilada(id));
     const exs=Object.keys(CARTAS).filter(id=>state.cartas[id]&&ehExilada(id));
     const n=state.baralho.length, ne=state.exiladas.length;
-    box.innerHTML=`${slotsHTML()}<div class="bloco">
+    box.innerHTML=`${slotsHTML()}<div class="bloco bloco-estelar"><button class="estelar-abre" id="estelar-abre"><span class="estelar-ico">🌟</span><span><b>Gato Estelar</b><small>Quer ajuda pra montar um baralho?</small></span></button><div id="estelar-area"></div></div><div class="bloco">
         <div class="bloco-cab"><h3>Baralho <span class="${n===BARALHO_TAM?'ok':'falta'}">${n}/${BARALHO_TAM}</span></h3><button class="btn-mini" id="btn-auto-b">Auto</button></div>
         <p class="dica">${n===BARALHO_TAM?'Pronto pra lutar! Use − e + pra trocar cartas (até 3 iguais).':n<BARALHO_TAM?`Faltam ${BARALHO_TAM-n} cartas pra completar.`:`Tire ${n-BARALHO_TAM} cartas.`}</p>
         <div class="lista-cartas">${ids.map(id=>{ const q=naBaralho(id), max=Math.min(COPIAS_MAX,state.cartas[id]);
@@ -128,6 +128,7 @@ const Batalha = (()=>{
     box.querySelectorAll('[data-emenos]').forEach(b=>b.addEventListener('click',()=>{ const i=state.exiladas.lastIndexOf(b.dataset.emenos); if(i>=0) state.exiladas.splice(i,1); salvar(); Som.clique(); render(); }));
     box.querySelectorAll('[data-emais]').forEach(b=>b.addEventListener('click',()=>{ state.exiladas.push(b.dataset.emais); salvar(); Som.carta(); render(); }));
     ligarSlots(box);
+    box.querySelector('#estelar-abre').addEventListener('click',()=>{ const a=box.querySelector('#estelar-area'); if(a.innerHTML){ a.innerHTML=''; return; } Som.clique(); abrirEstelar(box); });
     box.querySelector('#btn-auto-b').addEventListener('click',()=>{ autoBaralho(); Som.clique(); render(); });
     box.querySelectorAll('[data-menos]').forEach(b=>b.addEventListener('click',()=>{ const i=state.baralho.lastIndexOf(b.dataset.menos); if(i>=0) state.baralho.splice(i,1); salvar(); Som.clique(); render(); }));
     box.querySelectorAll('[data-mais]').forEach(b=>b.addEventListener('click',()=>{ state.baralho.push(b.dataset.mais); salvar(); Som.carta(); render(); }));
@@ -163,7 +164,7 @@ const Batalha = (()=>{
       const id=b.dataset.classe; if(a.classe===id) return;
       a.classe=id; a.kits=a.kits||{};
       if(!a.kits[id]){ a.kits[id]=true; KIT_CLASSE[id].forEach(k=>{ state.cartas[k]=(state.cartas[k]||0)+1; });
-        toast(`${CLASSES[id].icone} Você virou <b>${CLASSES[id].nome}</b>! Ganhou ${KIT_CLASSE[id].length} cartas da classe (estão na aba Cartas).`,'conquista'); Som.ganho('epico'); }
+        toast(`${CLASSES[id].icone} Você virou <b>${CLASSES[id].nome}</b>! Ganhou ${KIT_CLASSE[id].length} cartas da classe (estão na aba Cartas).`); Som.ganho('epico'); }
       else toast(`${CLASSES[id].icone} Agora você é <b>${CLASSES[id].nome}</b>.`);
       salvar(); render(); }));
   }
@@ -186,6 +187,40 @@ const Batalha = (()=>{
     box.querySelectorAll('[data-slot]').forEach(b=>b.addEventListener('click',()=>{ const i=+b.dataset.slot; if(i!==state.slots.ativo) trocarSlot(i); }));
     box.querySelector('#slot-nome').addEventListener('click',()=>{ const sl=state.slots, x=sl.lista[sl.ativo]||(sl.lista[sl.ativo]={baralho:[],exiladas:[]});
       const n=prompt('Nome deste baralho:',x.nome||''); if(n&&n.trim()){ x.nome=n.trim().slice(0,14); salvar(); render(); } });
+  }
+
+  /* ------------------------------------------------------------ 🌟 Gato Estelar: monta baralho por estilo */
+  function montarEstilo(estilo){
+    const cl=state.avatar.classe;
+    const nota=id=>{ const c=CARTAS[id], t=c.tags; return eficacia(cl,id)*(t.includes(estilo)?3:t.includes('util')?1.4:.5)*(1+ORDEM_RARIDADE.indexOf(c.rar)*.35); };
+    const tenho=id=>state.cartas[id]||0;
+    const normais=Object.keys(CARTAS).filter(id=>tenho(id)&&!ehExilada(id)&&eficacia(cl,id)>=.5).sort((a,b)=>nota(b)-nota(a));
+    const b=[]; const qtd=id=>b.filter(x=>x===id).length;
+    for(let i=0;i<Math.min(2,tenho('racao'));i++) b.push('racao'); // energia extra sempre ajuda
+    for(const id of normais) while(b.length<BARALHO_TAM && qtd(id)<Math.min(COPIAS_MAX,tenho(id)) && nota(id)>=1) b.push(id);
+    for(const id of normais) while(b.length<BARALHO_TAM && qtd(id)<Math.min(COPIAS_MAX,tenho(id))) b.push(id); // completa com o que tiver
+    const ex=Object.keys(CARTAS).filter(id=>tenho(id)&&ehExilada(id)&&eficacia(cl,id)>=.5).sort((a,b)=>nota(b)-nota(a));
+    const e=[]; for(const id of ex) if(e.length<EXILADAS_MAX && CARTAS[id].exilio!=='permanente') e.push(id); // não gasta as que queimam sozinho
+    return {baralho:b, exiladas:e, foco:b.filter(id=>CARTAS[id].tags.includes(estilo)).length};
+  }
+  function abrirEstelar(box){
+    const area=box.querySelector('#estelar-area');
+    area.innerHTML=`<p class="estelar-fala">Miau! ✨ Que tipo de baralho você procura?${state.avatar.classe?` Vou priorizar cartas de ${CLASSES[state.avatar.classe].icone} ${CLASSES[state.avatar.classe].nome}.`:''}</p>
+      <div class="estelar-estilos">${Object.entries(ESTILOS).map(([id,e])=>`<button class="estelar-est" data-estilo="${id}"><span>${e.icone}</span><b>${e.nome}</b><small>${e.desc}</small></button>`).join('')}</div>`;
+    area.querySelectorAll('[data-estilo]').forEach(bt=>bt.addEventListener('click',()=>{
+      const est=bt.dataset.estilo, r=montarEstilo(est), E=ESTILOS[est];
+      Som.carta();
+      const cont={}; r.baralho.forEach(id=>cont[id]=(cont[id]||0)+1);
+      area.innerHTML=`<p class="estelar-fala">${E.icone} <b>${E.nome}</b>: ${E.desc} Montei ${r.baralho.length}/${BARALHO_TAM} cartas, ${r.foco} delas focadas nisso${r.exiladas.length?`, e ${r.exiladas.length} exilada${r.exiladas.length>1?'s':''}`:''}.
+        ${r.baralho.length<BARALHO_TAM?' Faltou carta: compre mais na loja!':''}</p>
+        <div class="estelar-lista">${Object.entries(cont).map(([id,q])=>`<span class="estelar-chip ${CARTAS[id].tags.includes(est)?'foco':''}">${CARTAS[id].icone} ${CARTAS[id].nome} ×${q}</span>`).join('')}
+          ${r.exiladas.map(id=>`<span class="estelar-chip exil">🌀 ${CARTAS[id].nome}</span>`).join('')}</div>
+        <div class="estelar-bt"><button class="btn-mini" id="estelar-voltar">↩ Outro estilo</button><button class="btn-mini btn-lutar" id="estelar-usar" ${r.baralho.length<BARALHO_TAM?'disabled':''}>Usar neste baralho</button></div>`;
+      area.querySelector('#estelar-voltar').addEventListener('click',()=>abrirEstelar(box));
+      area.querySelector('#estelar-usar').addEventListener('click',()=>{ state.baralho=r.baralho; state.exiladas=r.exiladas;
+        const sl=state.slots, x=sl.lista[sl.ativo]||(sl.lista[sl.ativo]={baralho:[],exiladas:[]}); if(!x.nome||/^Baralho \d$/.test(x.nome)) x.nome=E.nome;
+        salvar(); toast(`🌟 Baralho <b>${E.nome}</b> pronto!`); render(); });
+    }));
   }
 
   function renderLoja(box){
@@ -318,6 +353,7 @@ const Batalha = (()=>{
       <div class="cb-topo">
         <div class="cb-titulo"><span class="cb-fase">${ctxLuta.f.nome}${ctxLuta.f.chefe?' 👑':''}${MODO_DEV?' <small class="cb-dev">🧪 dev</small>':''}</span><small>${ctxLuta.tutorial?'':`<span class="cb-nv">Nv ${ctxLuta.nivel}</span> · `}<span class="cb-rodada"></span></small></div>
         <div class="cb-botoes-topo">
+          <button class="cb-sair cb-estelar" id="cb-dica" aria-label="Dica do Gato Estelar" title="Dica do Gato Estelar">🌟</button>
           <button class="cb-sair" id="cb-cfg" aria-label="Configurações rápidas" title="Som, gráfico e velocidade">⚙️</button>
           <button class="cb-sair" id="cb-desistir" aria-label="Sair da batalha" title="Sair (conta como derrota)">⬅</button>
         </div>
@@ -354,6 +390,8 @@ const Batalha = (()=>{
     $b('#cb-fim-turno').addEventListener('click',encerrar);
     $b('#cb-desistir').addEventListener('click',desistir);
     $b('#cb-cfg').addEventListener('click',()=>abrirConfig(true));
+    $b('#cb-dica').hidden = state.opcoes.dicas===false;
+    $b('#cb-dica').addEventListener('click',darDica);
     $b('#cb-avatar').addEventListener('click',()=>{ const cl=B.classe.j&&CLASSES[B.classe.j];
       abrirFolha(`${state.avatar.rosto} ${state.avatar.nome||'Você'}`, cl?`<p><b>${cl.icone} ${cl.nome}</b></p><p>${cl.desc}</p><p class="dica">Cartas fora da sua classe mostram a % com que funcionam.</p>`:'<p>Luta do tutorial: sem classe.</p>'); });
     const lg=$b('.cb-log'); lg.addEventListener('click',abrirHistorico);
@@ -460,6 +498,62 @@ const Batalha = (()=>{
       ${at?`<div class="ficha-sec"><h4>Habilidade: ${NOME_ATIVA[at]}</h4><p>${DESC_ATIVA[at]}${u.cd>0?` <small>(recarga: ${u.cd} turno${u.cd>1?'s':''})</small>`:''}</p></div>`:''}
       <div class="ficha-sec"><h4>Equipamentos</h4>${eqs?`<ul class="ficha-eq">${eqs}</ul>`:'<p class="vazio-p">Nenhum.</p>'}</div>
       <div class="ficha-sec"><h4>Efeitos</h4>${efs.length?`<ul class="ficha-ef">${efs.map(e=>`<li>${e}</li>`).join('')}</ul>`:'<p class="vazio-p">Nenhum.</p>'}</div>`);
+  }
+
+  /* ---- 🌟 Gato Estelar na luta: simula as jogadas possíveis numa cópia da luta e sugere o melhor combo ---- */
+  function valor(X){
+    const p=(u)=>Math.max(0,u.hp)/u.max; let v=0;
+    for(const u of X.todos.j){ v+=p(u)+(u.hp>0?.25:0)+Math.min(.6,u.escudo/u.max*.5)+Object.keys(u.eq).length*.22+(u.ef.furia?.15:0)+(u.garras?.15:0)+(u.ef.esquiva?.12:0); }
+    for(const u of X.todos.i){ v-=1.3*p(u); if(u.hp<=0) v+=.6; else { if(u.atordoado) v+=.35; if(u.distraido) v+=.25; v+=(['fraco','medo','pena','charme','lento','veneno'].filter(k=>u.ef[k]).length)*.12; } }
+    if(X.fim) v+=X.fim.venceu?100:-100;
+    return v + X.energia.j*.13 + X.mao.j.length*.05;
+  }
+  function jogadas(X){
+    const out=[], al=X.campo.j.filter(Motor.vivo), en=X.campo.i.filter(Motor.vivo);
+    for(const u of al) if(Motor.podeAgir(X,u)){
+      for(const t of en) out.push({f:Y=>Motor.patinha(Y,acha(Y,u),acha(Y,t)), txt:`${u.cat.nome}: 🐾 Patinha em ${t.cat.nome}`, foco:[rf(X,u),rf(X,t)]});
+      if(Motor.ativaDe(X,u)&&!u.cd) for(const t of en) out.push({f:Y=>Motor.habilidade(Y,acha(Y,u),acha(Y,t)), txt:`${u.cat.nome}: habilidade ${NOME_ATIVA[Motor.ativaDe(X,u)]} em ${t.cat.nome}`, foco:[rf(X,u),rf(X,t)]});
+    }
+    const vistos=new Set();
+    X.mao.j.forEach((id,i)=>{ if(vistos.has(id)) return; vistos.add(id); const c=CARTAS[id]; if(c.custo>X.energia.j) return;
+      const ators=c.ator?al.filter(u=>c.naoGasta||Motor.podeAgir(X,u)):[null];
+      const alvos=c.alvo==='inimigo'?en:c.alvo==='aliado'?al:[null];
+      for(const a of ators) for(const t of alvos) out.push({f:Y=>Motor.jogarCarta(Y,Y.mao.j.indexOf(id),a&&acha(Y,a),t&&acha(Y,t)), carta:id,
+        txt:`${c.icone} ${c.nome}${a?` com ${a.cat.nome}`:''}${t?` ${c.alvo==='inimigo'?'em':'no'} ${t.cat.nome}`:''}`, foco:[rf(X,a),rf(X,t)]}); });
+    return out;
+  }
+  const rf=(X,u)=>u&&{l:u.lado,k:X.todos[u.lado].indexOf(u)};
+  const acha=(Y,u)=>{ for(const l of ['j','i']){ const k=B.todos[l].indexOf(u); if(k>=0) return Y.todos[l][k]; } return null; };
+  function melhorCombo(){
+    const rnd=Math.random; Math.random=()=>.5; // simulação sem sorte: esquivas não acontecem, dano no meio da faixa
+    const passos=[]; let X=structuredClone({...B,ev:[]}), base=valor(X);
+    try{
+      for(let n=0;n<8 && !X.fim;n++){
+        let melhor=null;
+        for(const j of jogadas(X)){
+          const Y=structuredClone(X); const B0=B; B=X; // acha() procura no B atual
+          let err; try{ err=j.f(Y); }catch(e){ err='x'; } B=B0;
+          if(err) continue;
+          const g=valor(Y)-base; if(!melhor||g>melhor.g) melhor={...j,g,Y};
+        }
+        if(!melhor||melhor.g<=.02) break;
+        passos.push(melhor); X=melhor.Y; base=valor(X);
+      }
+    } finally { Math.random=rnd; }
+    // cartas que dão energia vêm primeiro (liberam o resto do combo)
+    return [...passos.filter(p=>['racao','banquete'].includes(p.carta)),...passos.filter(p=>!['racao','banquete'].includes(p.carta))];
+  }
+  function darDica(){
+    if(!B||B.fim||B.lado!=='j'||travado) return;
+    const passos=melhorCombo();
+    corpo().querySelectorAll('.tut-foco').forEach(e=>e.classList.remove('tut-foco'));
+    if(!passos.length){ abrirFolha('🌟 Gato Estelar','<p class="estelar-fala">Miau… não vejo jogada boa agora. Pode <b>encerrar o turno</b>!</p>'); return; }
+    const p0=passos[0];
+    if(p0.carta){ const i=B.mao.j.indexOf(p0.carta); const el=corpo().querySelector(`.cb-mao [data-i="${i}"]`); if(el) el.classList.add('tut-foco'); }
+    for(const r of p0.foco) if(r){ const k=B.campo[r.l].indexOf(B.todos[r.l][r.k]); const el=k>=0&&corpo().querySelector(`[data-l="${r.l}${k}"]`); if(el) el.classList.add('tut-foco'); }
+    abrirFolha('🌟 Gato Estelar',`<p class="estelar-fala">Miau! ✨ Eu faria assim:</p>
+      <ol class="estelar-passos">${passos.map(p=>`<li>${p.txt}</li>`).join('')}</ol>
+      <p class="dica">Destaquei a primeira jogada. É só uma sugestão: a sorte (esquivas, críticos) pode mudar tudo!</p>`);
   }
 
   /* ---- seleção: o que o jogador está fazendo agora ---- */

@@ -32,7 +32,7 @@ function estadoNovo(){
     exiladas:[],
     avatar:{ nome:'', rosto:'🧑', classe:null, kits:{} },   // o dono dos gatos: classe define as cartas fortes
     slots:{ ativo:0, lista:[null,null,null] },    // 3 baralhos salvos (o ativo fica em baralho/exiladas)                                  // até 5 cartas exiladas além das 15 do baralho                          // prêmio da batalha tutorial só na primeira vez
-    opcoes:{ som:true, volSom:.8, musica:true, volMusica:.5, vibrar:true, idioma:'pt', tamanho:'padrao', animacoes:true, velocidade:'normal', confirmarFim:true },
+    opcoes:{ som:true, volSom:.8, musica:true, volMusica:.5, vibrar:true, idioma:'pt', tamanho:'padrao', animacoes:true, velocidade:'normal', confirmarFim:true, dicas:true },
   };
 }
 

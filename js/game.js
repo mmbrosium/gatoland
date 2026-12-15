@@ -545,7 +545,7 @@ function renderConfig(){
   chave('#cfg-musica',o.musica,'Música'); chave('#cfg-som',o.som,'Efeitos sonoros'); chave('#cfg-vibrar',o.vibrar,'Vibração');
   $('#cfg-musica-vol').value=Math.round(o.volMusica*100); $('#cfg-musica-vol').disabled=!o.musica;
   $('#cfg-som-vol').value=Math.round(o.volSom*100);       $('#cfg-som-vol').disabled=!o.som;
-  chave('#cfg-anim',o.animacoes,'Animações'); chave('#cfg-confirmar',o.confirmarFim,'Confirmação');
+  chave('#cfg-anim',o.animacoes,'Animações'); chave('#cfg-confirmar',o.confirmarFim,'Confirmação'); chave('#cfg-dicas',o.dicas!==false,'Dicas');
   const seg=(id,v)=>document.querySelectorAll(`${id} [data-v]`).forEach(b=>{ const on=b.dataset.v===v; b.classList.toggle('ativo',on); b.setAttribute('aria-checked',on); });
   seg('#cfg-tamanho',o.tamanho); seg('#cfg-velocidade',o.velocidade);
   $('#cfg-idioma').innerHTML=IDIOMAS.map(i=>`<option value="${i.id}"${i.breve?' disabled':''}${i.id===o.idioma?' selected':''}>${i.nome}${i.breve?' (em breve)':''}</option>`).join('');
@@ -574,6 +574,7 @@ CATS_CFG.forEach(d=>d.addEventListener('toggle',()=>{ if(d.open){ Som.clique(); 
 $('#cfg-comojogar').addEventListener('click',()=>{ renderInstru(); abrirModal($('#instru')); });
 $('#cfg-tutorial').addEventListener('click',()=>{ fecharModal($('#config')); Batalha.tutorial(); });
 $('#cfg-anim').addEventListener('click',()=>{ state.opcoes.animacoes=!state.opcoes.animacoes; mudouOpcao(); });
+$('#cfg-dicas').addEventListener('click',()=>{ state.opcoes.dicas=state.opcoes.dicas===false; mudouOpcao(); const d=document.getElementById('cb-dica'); if(d) d.hidden=state.opcoes.dicas===false; });
 $('#cfg-confirmar').addEventListener('click',()=>{ state.opcoes.confirmarFim=!state.opcoes.confirmarFim; mudouOpcao(); });
 document.querySelectorAll('#cfg-tamanho [data-v]').forEach(b=>b.addEventListener('click',()=>{ state.opcoes.tamanho=b.dataset.v; Som.clique(); mudouOpcao(); }));
 document.querySelectorAll('#cfg-velocidade [data-v]').forEach(b=>b.addEventListener('click',()=>{ state.opcoes.velocidade=b.dataset.v; Som.clique(); mudouOpcao(); }));

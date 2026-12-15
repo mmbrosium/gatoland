@@ -100,6 +100,29 @@ Object.assign(CARTAS,{
 /* cartas que cada classe ganha ao ser escolhida */
 const KIT_CLASSE={ guerreiro:['investida','investida','erguido','sangue'], mago:['faisca','faisca','maldicao','arcana'], arqueiro:['flecha','flecha','mira','leve'] };
 
+/* ---------------------------------------------------------------- ESTILOS (etiquetas pro Gato Estelar montar baralhos)
+   util = carta de apoio que serve pra qualquer estilo (energia, compra) */
+const ESTILOS={
+  dano:    {nome:'Dano',         icone:'⚔️', desc:'Bater forte e derrubar rápido. Ataques caros, críticos e buffs de ataque.'},
+  tanque:  {nome:'Tanque',       icone:'🛡️', desc:'Aguentar a luta longa: escudos, defesa e cura.'},
+  esquiva: {nome:'Esquiva',      icone:'💨', desc:'Velocidade e desvios: o inimigo erra e você contra-ataca.'},
+  suporte: {nome:'Suporte',      icone:'💚', desc:'Manter o time de pé: curas, limpeza e buffs no time todo.'},
+  controle:{nome:'Controle',     icone:'🌀', desc:'Atrapalhar o inimigo: atordoar, enfraquecer, distrair.'},
+  equip:   {nome:'Equipamentos', icone:'🎒', desc:'Montar os gatos aos poucos com acessórios que duram a luta toda.'},
+};
+const TAGS={
+  racao:['util'], sininho:['util'], banquete:['util'], cristal:['util','equip'], sache:['dano','util'],
+  arranhao:['dano'], bote:['dano'], duplo:['dano'], bola:['dano'], garras:['dano'], investida:['dano'], sangue:['dano'], berserk:['dano'],
+  estrelas:['dano'], mira:['dano'], saraivada:['dano'], tripla:['dano'], tempestade:['dano'], emboscada:['dano'],
+  lambida:['suporte'], ronrom:['suporte','tanque'], erva:['dano','suporte'], grito:['dano','suporte'], arcana:['suporte','tanque'],
+  folego:['suporte'], bencao:['suporte','tanque'],
+  caixa:['tanque','suporte'], erguido:['tanque'], capacete:['tanque','equip'], peitoral:['dano','tanque','equip'], vampira:['tanque','equip','dano'],
+  coleira:['dano','equip'], guia:['esquiva','equip'], aljava:['esquiva','equip','dano'], leve:['esquiva','tanque'], flecha:['dano','esquiva'],
+  novelo:['controle','esquiva'], pena:['controle'], miado:['controle','dano'], rugido:['dano','controle'], maldicao:['controle'],
+  gelo:['controle'], faisca:['dano','controle'], noveVidas:['dano','controle'],
+};
+Object.keys(CARTAS).forEach(id=>{ CARTAS[id].tags=TAGS[id]||['util']; });
+
 const ehExilada=id=>!!(CARTAS[id]&&CARTAS[id].exilio);
 const EXILADAS_MAX=5;
 const PRECO_PERMANENTE=45;
