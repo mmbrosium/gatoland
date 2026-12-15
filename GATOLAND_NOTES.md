@@ -215,9 +215,14 @@ Plano: (1) Motor com os 3 custos + rota nos gatos + pool de cartas por rota (~10
 - **Ferreiro:** melhora carta em 3 níveis (ex.: 5 em si/10 no inimigo → 10/20 → 15/25-30). Entra nas cidades do mapa.
 - No jogo de referência o ataque básico é carta de custo 0; aqui o ataque básico é a Patinha de cada gato (decidir se continua custando 1 ⚡).
 
-**CONFLITO A DECIDIR:** em 12/12 ficou "cada gato tem rota (guerreiro/arqueiro/mago)"; em 13/12 ele propôs
-**classe no avatar (dono)**, com eficácia reduzida fora da classe (proposta: 100/50/25%). Perguntar qual vale
-(sugestão: classe no avatar define as cartas; gatos continuam com atributos/habilidades próprias).
+**DECIDIDO (15/12):** a **classe fica no avatar** (dono), que é quem joga as cartas (eficácia fora da classe:
+proposta 100/50/25%). Os gatos continuam sendo os lutadores, com atributos e habilidades próprias. Pode mudar no futuro.
+
+**Ideia (15/12): assistente de baralho ("Gato Estelar", nome provisório).** Na montagem do baralho ele oferece
+baralhos prontos por estilo (Dano, Tanque, Esquiva, Cura/Suporte, Controle, Equipamentos), montados só com as cartas
+que o jogador tem, com explicação curta; o jogador aceita e edita. Nada de luta automática: na luta, no máximo
+uma dica opcional que destaca uma jogada boa, sem jogar sozinho. Precisa de: etiquetas de estilo em cada carta
+e **vários baralhos salvos** (ex.: 3 espaços), pra variar builds (guerreiro tanque, ladino, à distância...).
 
 ## Pedidos do jogador em 11/12 (noite)
 
