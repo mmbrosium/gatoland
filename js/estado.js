@@ -28,7 +28,8 @@ function estadoNovo(){
     cartas:cartasIniciais(),                      // id -> quantas tem
     baralho:[...BARALHO_INICIAL],                 // 15 ids (até 3 de cada)
     campanha:{ fase:0 },                          // fases vencidas (a próxima é a de índice `fase`)
-    tutorialFeito:false,                          // prêmio da batalha tutorial só na primeira vez
+    tutorialFeito:false,
+    exiladas:[],                                  // até 5 cartas exiladas além das 15 do baralho                          // prêmio da batalha tutorial só na primeira vez
     opcoes:{ som:true, volSom:.8, musica:true, volMusica:.5, vibrar:true, idioma:'pt', tamanho:'padrao', animacoes:true, velocidade:'normal', confirmarFim:true },
   };
 }
@@ -64,6 +65,7 @@ function estadoDev(){
   s.deck=[...CATS].sort((a,b)=>ORDEM_RARIDADE.indexOf(b.raridade)-ORDEM_RARIDADE.indexOf(a.raridade)).slice(0,CONFIG.tamanhoDeck).map(c=>c.id);
   s.racao=99999; s.energia=CONFIG.energiaMax;
   s.campanha.fase=CAMPANHA.length; s.tutorialFeito=true;
+  s.exiladas=['tempestade','emboscada','folego','banquete','bencao'];
   for(const c of CONQUISTAS){ try{ if(c.ok(s)) s.conquistas[c.id]=true; }catch(e){} } // sem enxurrada de avisos ao entrar
   try{ const real=JSON.parse(localStorage.getItem('gatoland:v1')||'null'); if(real&&real.opcoes) s.opcoes=Object.assign(s.opcoes,real.opcoes); }catch(e){}
   return s;

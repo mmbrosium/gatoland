@@ -712,3 +712,12 @@ html.sem-anim .nuvem{animation:none}
 .ficha-eq .ico{width:22px;height:22px;vertical-align:middle;image-rendering:auto}
 .ficha-eq small{display:block;opacity:.75;margin-left:26px}
 .vazio-p{opacity:.6}
+
+/* ---- exiladas ---- */
+.cj-exilio{position:absolute;left:50%;top:3%;transform:translateX(-50%);z-index:3;font:800 6.5cqw 'Nunito',sans-serif;padding:1px 6px;border-radius:999px;white-space:nowrap;color:#fff;box-shadow:0 1px 3px rgba(0,0,0,.6)}
+.cj-exilio.unico{background:#6a4bd1}
+.cj-exilio.permanente{background:#c2451e}
+.carta-jogo:has(.cj-exilio){box-shadow:0 0 0 2px rgba(160,120,255,.5),0 4px 10px rgba(0,0,0,.4)}
+.bloco-exil{margin-top:14px;border-color:rgba(160,120,255,.35)}
+.loja-sub{font-family:'Cinzel',serif;color:var(--ouro);margin-top:18px}
+.fim-queima{color:#ffb38a;font-weight:700}

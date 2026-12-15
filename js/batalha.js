@@ -23,9 +23,22 @@ const Batalha = (()=>{
 
   /* ------------------------------------------------------------ baralho */
   const naBaralho=id=>state.baralho.filter(x=>x===id).length;
+  const naExilio=id=>state.exiladas.filter(x=>x===id).length;
+  const maxExil=id=>Math.min(CARTAS[id].exilio==='permanente'?EXILADAS_MAX:COPIAS_MAX, state.cartas[id]||0);
+  /* carta nova: entra sozinha onde couber (baralho se faltar carta; exiladas se tiver vaga) */
+  function encaixar(id){
+    if(ehExilada(id)){ if(state.exiladas.length<EXILADAS_MAX && naExilio(id)<maxExil(id)) state.exiladas.push(id); }
+    else if(state.baralho.length<BARALHO_TAM && naBaralho(id)<Math.min(COPIAS_MAX,state.cartas[id]||0)) state.baralho.push(id);
+  }
+  /* limpa o que não dá mais (carta queimada, save antigo) */
+  function arrumarBaralhos(){
+    state.exiladas=(state.exiladas||[]).filter(ehExilada);
+    const vistas={}; state.exiladas=state.exiladas.filter(id=>(vistas[id]=(vistas[id]||0)+1)<=maxExil(id)).slice(0,EXILADAS_MAX);
+    state.baralho=state.baralho.filter(id=>CARTAS[id]&&!ehExilada(id));
+  }
   function autoBaralho(){
     // as melhores cartas que você tem (até 3 de cada), com pelo menos uma ração e uma cura
-    const ordem=Object.keys(CARTAS).filter(id=>state.cartas[id]).sort((a,b)=>
+    const ordem=Object.keys(CARTAS).filter(id=>state.cartas[id]&&!ehExilada(id)).sort((a,b)=>
       ORDEM_RARIDADE.indexOf(CARTAS[b].rar)-ORDEM_RARIDADE.indexOf(CARTAS[a].rar));
     const b=[];
     ['racao','lambida'].forEach(id=>{ if(state.cartas[id]) b.push(id); });
@@ -40,6 +53,7 @@ const Batalha = (()=>{
       <b class="cj-nome${c.nome.length>13?' longo':''}">${c.nome}</b>
       <small class="cj-desc">${c.desc}</small>
       ${qtd!=null?`<span class="cj-qtd">x${qtd}</span>`:''}
+      ${c.exilio?`<span class="cj-exilio ${c.exilio}">${c.exilio==='permanente'?'🔥 queima':'🌀 exilada'}</span>`:''}
     </div>`;
   }
 
@@ -51,7 +65,7 @@ const Batalha = (()=>{
       ligarTutorial(el);
       return;
     }
-    deckValido();
+    deckValido(); arrumarBaralhos();
     const nB=state.baralho.length;
     const abas=[['campanha','🗺️ Fases'],['time','🐱 Time'],['cartas',`🃏 Cartas${nB!==BARALHO_TAM?' ⚠️':''}`],['loja','🛒 Loja']];
     el.innerHTML=`<nav class="sub-abas" role="tablist">${abas.map(([id,t])=>`<button class="sub-aba ${subAba===id?'ativa':''}" data-sub="${id}" role="tab" aria-selected="${subAba===id}">${t}</button>`).join('')}</nav>
@@ -85,8 +99,9 @@ const Batalha = (()=>{
   }
 
   function renderCartas(box){
-    const ids=Object.keys(CARTAS).filter(id=>state.cartas[id]);
-    const n=state.baralho.length;
+    const ids=Object.keys(CARTAS).filter(id=>state.cartas[id]&&!ehExilada(id));
+    const exs=Object.keys(CARTAS).filter(id=>state.cartas[id]&&ehExilada(id));
+    const n=state.baralho.length, ne=state.exiladas.length;
     box.innerHTML=`<div class="bloco">
         <div class="bloco-cab"><h3>Baralho <span class="${n===BARALHO_TAM?'ok':'falta'}">${n}/${BARALHO_TAM}</span></h3><button class="btn-mini" id="btn-auto-b">Auto</button></div>
         <p class="dica">${n===BARALHO_TAM?'Pronto pra lutar! Use − e + pra trocar cartas (até 3 iguais).':n<BARALHO_TAM?`Faltam ${BARALHO_TAM-n} cartas pra completar.`:`Tire ${n-BARALHO_TAM} cartas.`}</p>
@@ -95,27 +110,44 @@ const Batalha = (()=>{
             <div class="lc-ctrl"><button class="btn-mini" data-menos="${id}" ${q?'':'disabled'} aria-label="Tirar ${CARTAS[id].nome}">−</button>
             <b>${q}</b><button class="btn-mini" data-mais="${id}" ${q<max&&n<BARALHO_TAM?'':'disabled'} aria-label="Pôr ${CARTAS[id].nome}">+</button></div></div>`; }).join('')}</div>
         <p class="dica">Ganhe cartas vencendo fases, no baú das missões e na loja. A 🐾 Patinha (1 ⚡) não é carta: todo gato sempre pode usar.</p>
+      </div>
+      <div class="bloco bloco-exil">
+        <div class="bloco-cab"><h3>🌀 Exiladas <span class="${ne?'ok':''}">${ne}/${EXILADAS_MAX}</span></h3></div>
+        <p class="dica">Cartas fortes que vão além das ${BARALHO_TAM}: embaralham junto, mas <b>usou uma vez, saem da luta</b>. Se não usar no turno, vão pro cemitério como qualquer carta.
+          <br>🌀 <b>exilada</b>: volta na próxima luta. 🔥 <b>queima</b>: some da sua coleção depois de usada (só na loja).</p>
+        ${exs.length?`<div class="lista-cartas">${exs.map(id=>{ const q=naExilio(id), max=maxExil(id);
+          return `<div class="linha-carta">${cartaHTML(id,{qtd:state.cartas[id]})}
+            <div class="lc-ctrl"><button class="btn-mini" data-emenos="${id}" ${q?'':'disabled'} aria-label="Tirar ${CARTAS[id].nome}">−</button>
+            <b>${q}</b><button class="btn-mini" data-emais="${id}" ${q<max&&ne<EXILADAS_MAX?'':'disabled'} aria-label="Pôr ${CARTAS[id].nome}">+</button></div></div>`; }).join('')}</div>`
+          :'<p class="vazio">Você ainda não tem exiladas. Elas caem das fases e do baú, e as que queimam ficam na loja.</p>'}
       </div>`;
+    box.querySelectorAll('[data-emenos]').forEach(b=>b.addEventListener('click',()=>{ const i=state.exiladas.lastIndexOf(b.dataset.emenos); if(i>=0) state.exiladas.splice(i,1); salvar(); Som.clique(); render(); }));
+    box.querySelectorAll('[data-emais]').forEach(b=>b.addEventListener('click',()=>{ state.exiladas.push(b.dataset.emais); salvar(); Som.carta(); render(); }));
     box.querySelector('#btn-auto-b').addEventListener('click',()=>{ autoBaralho(); Som.clique(); render(); });
     box.querySelectorAll('[data-menos]').forEach(b=>b.addEventListener('click',()=>{ const i=state.baralho.lastIndexOf(b.dataset.menos); if(i>=0) state.baralho.splice(i,1); salvar(); Som.clique(); render(); }));
     box.querySelectorAll('[data-mais]').forEach(b=>b.addEventListener('click',()=>{ state.baralho.push(b.dataset.mais); salvar(); Som.carta(); render(); }));
   }
 
+  const precoDe=id=>CARTAS[id].exilio==='permanente'?PRECO_PERMANENTE:PRECO_CARTA[CARTAS[id].rar];
+  function itemLoja(id){ const pr=precoDe(id);
+    return `<div class="linha-carta">${cartaHTML(id,{qtd:state.cartas[id]||0})}
+      <button class="btn-mini btn-comprar" data-comprar="${id}" ${state.racao<pr?'disabled':''}>${pr} 🍖</button></div>`; }
   function renderLoja(box){
     box.innerHTML=`<div class="bloco">
         <div class="bloco-cab"><h3>Lojinha</h3><span class="saldo">🍖 ${state.racao}</span></div>
         <p class="dica">Troque ração por cartas. Ração vem dos gatos repetidos, das missões e das fases.</p>
         <button class="bau-loja" id="btn-bau" ${state.racao<6?'disabled':''}>🧰 Baú surpresa <small>uma carta aleatória</small><b>6 🍖</b></button>
-        <div class="lista-cartas">${Object.keys(CARTAS).map(id=>{ const pr=PRECO_CARTA[CARTAS[id].rar];
-          return `<div class="linha-carta">${cartaHTML(id,{qtd:state.cartas[id]||0})}
-            <button class="btn-mini btn-comprar" data-comprar="${id}" ${state.racao<pr?'disabled':''}>${pr} 🍖</button></div>`; }).join('')}</div>
+        <div class="lista-cartas">${Object.keys(CARTAS).filter(id=>CARTAS[id].exilio!=='permanente').map(itemLoja).join('')}</div>
+        <h4 class="loja-sub">🔥 Exiladas que queimam</h4>
+        <p class="dica">Muito fortes, mas somem da sua coleção depois de usadas. Só existem aqui.</p>
+        <div class="lista-cartas">${Object.keys(CARTAS).filter(id=>CARTAS[id].exilio==='permanente').map(itemLoja).join('')}</div>
       </div>`;
     const comprar=(id,preco)=>{ state.racao-=preco; state.cartas[id]=(state.cartas[id]||0)+1;
-      if(state.baralho.length<BARALHO_TAM && naBaralho(id)<COPIAS_MAX) state.baralho.push(id); // completa o baralho se faltar
+      encaixar(id); // completa o baralho (ou as exiladas) se faltar
       salvar(); Som.moeda(); renderHUD(); render(); };
     box.querySelector('#btn-bau').addEventListener('click',()=>{ if(state.racao<6) return; const id=cartaAleatoria(); comprar(id,6);
       toast(`🧰 Saiu <b>${CARTAS[id].icone} ${CARTAS[id].nome}</b>!`, CARTAS[id].rar==='lendario'||CARTAS[id].rar==='epico'?'conquista':''); Som.ganho(CARTAS[id].rar); });
-    box.querySelectorAll('[data-comprar]').forEach(b=>b.addEventListener('click',()=>{ const id=b.dataset.comprar, pr=PRECO_CARTA[CARTAS[id].rar];
+    box.querySelectorAll('[data-comprar]').forEach(b=>b.addEventListener('click',()=>{ const id=b.dataset.comprar, pr=precoDe(id);
       if(state.racao<pr) return; comprar(id,pr); toast(`Comprou <b>${CARTAS[id].icone} ${CARTAS[id].nome}</b>`); }));
   }
 
@@ -166,7 +198,8 @@ const Batalha = (()=>{
     const f=CAMPANHA[iFase];
     const timeJ=deck.map(id=>({cat:gatoPorId(id), nivel:nivelDoGato(id)}));
     const timeI=[...f.inimigos,...(f.reservas||[])].map(id=>({cat:gatoPorId(id), nivel}));
-    B=Motor.criar({timeJ, timeI, baralhoJ:state.baralho, baralhoI:BARALHO_IA[f.ia||0], forcaI:f.forca||1, energiaI:f.energia||ENERGIA_TURNO});
+    arrumarBaralhos();
+    B=Motor.criar({timeJ, timeI, baralhoJ:[...state.baralho,...state.exiladas], baralhoI:BARALHO_IA[f.ia||0], forcaI:f.forca||1, energiaI:f.energia||ENERGIA_TURNO});
     ctxLuta={iFase,nivel,f}; sel={}; visto=0; travado=false;
     montarArena();
     abrirTela();
@@ -294,7 +327,7 @@ const Batalha = (()=>{
     if(!$b('.cb-en-ico').innerHTML) $b('.cb-en-ico').innerHTML=ICO('energia');
     $b('.cb-en-preench').style.width=(est.en.j/enMax*100)+'%';
     $b('.cb-en-num').textContent=`${est.en.j}/${enMax}`;
-    $b('.cb-pilha').innerHTML=`<img class="cb-verso" src="img/cartas/verso.jpg" alt="" /><b>${B.pilha.j.length}</b><span class="cb-cem" title="Cemitério: volta embaralhado quando o monte zerar">🪦${B.desc.j.length}</span>`;
+    $b('.cb-pilha').innerHTML=`<img class="cb-verso" src="img/cartas/verso.jpg" alt="" /><b>${B.pilha.j.length}</b><span class="cb-cem" title="Cemitério: volta embaralhado quando o monte zerar">🪦${B.desc.j.length}</span>${B.exilio.j.length?`<span class="cb-cem" title="Exiladas usadas nesta luta">🌀${B.exilio.j.length}</span>`:''}`;
     $b('.cb-rodada').textContent=`Rodada ${Math.min(B.rodada,LIMITE_RODADAS)}/${LIMITE_RODADAS}`;
   }
   const flutuar=(el,txt,cls)=>{ const s=document.createElement('span'); s.className='flutua '+cls; s.textContent=txt; el.appendChild(s); setTimeout(()=>s.remove(),900); };
@@ -544,8 +577,13 @@ const Batalha = (()=>{
       if(!primeira && Math.random()<.15) premio.carta=cartaAleatoria(); // de vez em quando cai uma carta
       if(primeira) state.campanha.fase++;
       darPremio(premio);
-      if(premio.carta && state.baralho.length<BARALHO_TAM) state.baralho.push(premio.carta);
+      if(premio.carta) encaixar(premio.carta);
     }
+    const queimadas=B.queimadas.j;
+    for(const id of queimadas){ // exilada permanente usada: some da coleção
+      state.cartas[id]=Math.max(0,(state.cartas[id]||0)-1); if(!state.cartas[id]) delete state.cartas[id];
+    }
+    if(queimadas.length) arrumarBaralhos(); // só sai das exiladas se não sobrou cópia
     salvar();
     evento('batalha'); if(venceu) evento('vitoria');
     venceu ? (Som.vitoria(), vibrar([40,40,80]), primeira&&confete(f.chefe?'lendario':'epico')) : (Som.derrota(), vibrar(120));
@@ -554,6 +592,7 @@ const Batalha = (()=>{
     box.innerHTML = (venceu
       ? `<h3>Vitória!</h3><p>${primeira?'Fase concluída! ':''}Prêmio: <b>${premioTexto(premio)}</b></p>${premio.carta?`<div class="fim-carta">${cartaHTML(premio.carta)}</div>`:''}${primeira&&iFase+1<CAMPANHA.length?`<p>Próxima fase liberada: <b>${CAMPANHA[iFase+1].nome}</b></p>`:''}${primeira&&iFase+1===CAMPANHA.length?'<p>Você zerou a campanha! 👑</p>':''}`
       : `<h3>Derrota…</h3><p>${B.fim.desistiu?'Fica pra próxima!':'Dica: equipe acessórios cedo, guarde a Lambida pra quem está quase caindo e use o Miado no inimigo mais forte.'}</p>`)
+      + (queimadas.length?`<p class="fim-queima">🔥 Queimou: ${queimadas.map(id=>CARTAS[id].nome).join(', ')}</p>`:'')
       + `<div class="fim-botoes"><button class="btn-mini" id="cb-denovo">🔁 Jogar de novo</button><button class="btn-mini" id="cb-sair" data-foco>Voltar</button></div>`;
     $b('#cb-sair').addEventListener('click',()=>fecharTela());
     $b('#cb-denovo').addEventListener('click',()=>{

@@ -44,7 +44,20 @@ const CARTAS={
   garras:  {nome:'Garras Afiadas',   custo:1, rar:'epico',    tipo:'suporte', alvo:'aliado',  icone:'🔪', desc:'O próximo ataque desse gato é crítico (x2).'},
   ronrom:  {nome:'Ronronar Sagrado', custo:2, rar:'lendario', tipo:'suporte', alvo:'nenhum',  icone:'🎶', desc:'Cura 35% de todo o time e tira os efeitos ruins.'},
   rugido:  {nome:'Rugido do Leão',   custo:3, rar:'lendario', tipo:'ataque',  alvo:'inimigo', ator:true, mult:2.6, icone:'🦁', desc:'260% de dano e atordoa o alvo.'},
+
+  /* EXILADAS: fortes, mas usou uma vez, sai da luta.
+     exilio:'unico'      → volta na próxima luta (vem de fases, baú e loja)
+     exilio:'permanente' → queima: some da coleção depois de usada (só na loja) */
+  tempestade:{nome:'Tempestade de Pelos', custo:2, rar:'epico',    tipo:'ataque',  alvo:'nenhum',  ator:true, mult:1.2, exilio:'unico', icone:'🌪️', desc:'Acerta todos os inimigos com 120% de dano.'},
+  emboscada: {nome:'Emboscada Noturna',   custo:2, rar:'epico',    tipo:'ataque',  alvo:'inimigo', ator:true, mult:3, exilio:'unico', icone:'🌑', desc:'300% de dano num inimigo.'},
+  folego:    {nome:'Segundo Fôlego',      custo:1, rar:'raro',     tipo:'suporte', alvo:'aliado',  exilio:'unico', icone:'💨', desc:'Cura 60% de um aliado e tira os efeitos ruins.'},
+  banquete:  {nome:'Banquete',            custo:0, rar:'raro',     tipo:'suporte', alvo:'nenhum',  exilio:'unico', icone:'🍗', desc:'+3 ⚡ e compra 2 cartas.'},
+  bencao:    {nome:'Bênção da Lua Cheia', custo:2, rar:'lendario', tipo:'suporte', alvo:'nenhum',  exilio:'permanente', icone:'🌕', desc:'Cura todo o time, tira os efeitos ruins e dá escudo de 20%.'},
+  noveVidas: {nome:'Fúria das Nove Vidas',custo:3, rar:'lendario', tipo:'ataque',  alvo:'nenhum',  exilio:'permanente', icone:'☄️', desc:'12 de dano direto em cada inimigo e atordoa todos.'},
 };
+const ehExilada=id=>!!(CARTAS[id]&&CARTAS[id].exilio);
+const EXILADAS_MAX=5;
+const PRECO_PERMANENTE=45;
 const PRECO_CARTA={ comum:4, raro:9, epico:18, lendario:35 };
 const BARALHO_INICIAL=['racao','racao','arranhao','arranhao','arranhao','lambida','lambida','caixa','caixa','capacete','coleira','coleira','sininho','bote','bote'];
 /* baralhos do adversário por dificuldade (campo `ia` da fase) */
@@ -55,7 +68,7 @@ const BARALHO_IA=[
 ];
 function cartasIniciais(){ const o={}; BARALHO_INICIAL.forEach(id=>o[id]=(o[id]||0)+1); return o; }
 function cartaAleatoria(){ // pesos por raridade (baú das missões)
-  const peso={comum:55,raro:30,epico:12,lendario:3}, ids=Object.keys(CARTAS);
+  const peso={comum:55,raro:30,epico:12,lendario:3}, ids=Object.keys(CARTAS).filter(id=>CARTAS[id].exilio!=='permanente');
   let t=Math.random()*ids.reduce((a,id)=>a+peso[CARTAS[id].rar],0);
   for(const id of ids){ t-=peso[CARTAS[id].rar]; if(t<=0) return id; }
   return ids[0];
@@ -101,7 +114,7 @@ const Motor=(()=>{
     const mk=(t,l,f)=>t.map(g=>unidade(g.cat,g.nivel,l,f));
     const tj=mk(timeJ,'j',1), ti=mk(timeI,'i',forcaI);
     const B={ campo:{j:tj.slice(0,3), i:ti.slice(0,3)}, reserva:{j:tj.slice(3), i:ti.slice(3)}, todos:{j:tj, i:ti},
-      pilha:{j:embaralhar([...baralhoJ]), i:embaralhar([...baralhoI])}, mao:{j:[],i:[]}, desc:{j:[],i:[]}, mesa:{j:[],i:[]},
+      pilha:{j:embaralhar([...baralhoJ]), i:embaralhar([...baralhoI])}, mao:{j:[],i:[]}, desc:{j:[],i:[]}, mesa:{j:[],i:[]}, exilio:{j:[],i:[]}, queimadas:{j:[],i:[]},
       energia:{j:0,i:0}, energiaTurno:{j:ENERGIA_TURNO,i:energiaI}, lado:'j', rodada:1, ev:[], fim:null, ultimaAtiva:null };
     log(B,'A batalha começou!',{tipo:'inicio'});
     for(const l of ['j','i']) for(const u of B.campo[l]){
@@ -122,7 +135,7 @@ const Motor=(()=>{
       st:[u.atordoado&&'💫',u.hipnose&&'🌀',u.distraido&&'🧶',u.ef.veneno&&'🤢',u.ef.furia&&'🔥',u.ef.fraco&&'🥀',(u.ef.medo||u.ef.pena||u.ef.charme)&&'😨',u.ef.lento&&'🐌',u.garras&&'🔪'].filter(Boolean)}:null;
     return {j:B.campo.j.map(f), i:B.campo.i.map(f), rj:B.reserva.j.filter(vivo).length, ri:B.reserva.i.filter(vivo).length,
       en:{...B.energia}, mao:B.mao.j.length, pilha:B.pilha.j.length,
-      cartas:{j:{pilha:B.pilha.j.length,desc:B.desc.j.length,mao:B.mao.j.length}, i:{pilha:B.pilha.i.length,desc:B.desc.i.length,mao:B.mao.i.length}}};
+      cartas:{j:{pilha:B.pilha.j.length,desc:B.desc.j.length,mao:B.mao.j.length,exilio:B.exilio.j.length}, i:{pilha:B.pilha.i.length,desc:B.desc.i.length,mao:B.mao.i.length}}};
   }
   function log(B,txt,extra={}){ B.ev.push({txt,...extra,est:foto(B)}); }
 
@@ -329,7 +342,9 @@ const Motor=(()=>{
     if(id==='sache' && !alvo.agiu) return 'Esse gato ainda pode agir.';
     if(c.tipo==='equip' && alvo.eq[id]) return 'Ele já está usando isso.';
     B.energia[l]-=c.custo; B.mao[l].splice(iMao,1);
-    if(c.tipo==='equip') B.mesa[l].push(id); else B.desc[l].push(id); // equipamento fica na mesa, fora do ciclo
+    if(c.tipo==='equip') B.mesa[l].push(id);        // equipamento fica na mesa, fora do ciclo
+    else if(c.exilio){ B.exilio[l].push(id); if(c.exilio==='permanente') B.queimadas[l].push(id); } // exilada: sai da luta
+    else B.desc[l].push(id);
     if(c.ator) at.agiu=true;
     const quem=c.ator?nome(at):(l==='j'?'Você':'O adversário');
     log(B,`🃏 ${quem} usa <b>${c.nome}</b>${c.alvo!=='nenhum'&&!c.ator?' em '+nome(alvo):''}.`,{tipo:'carta',carta:id,lado:l,ator:c.ator?ref(B,at):null});
@@ -349,6 +364,12 @@ const Motor=(()=>{
       case 'novelo': alvo.distraido=true; log(B,`${nome(alvo)} fica de olho no novelo…`,{alvo:ref(B,alvo),tipo:'efeito'}); break;
       case 'pena': alvo.ef.pena={v:3,r:2}; log(B,`${nome(alvo)} se distrai com a pena (-3 defesa).`,{alvo:ref(B,alvo),tipo:'efeito'}); break;
       case 'erva': for(const a of vivos(B,l)) a.ef.furia={v:3,r:2}; log(B,'O time cheira a erva-de-gato: <b>+3 ataque</b>!',{tipo:'efeito'}); break;
+      case 'tempestade': for(const t of vivos(B,outro(l))) golpe(B,at,t,{mult:c.mult,segundo:true}); break;
+      case 'emboscada': golpe(B,at,alvo,{mult:c.mult}); break;
+      case 'folego': curar(B,null,alvo,Math.max(1,Math.round(alvo.max*.6)),true); break;
+      case 'banquete': B.energia[l]+=3; comprar(B,l,2); break;
+      case 'bencao': for(const a of vivos(B,l)){ curar(B,null,a,a.max,true); a.escudo+=Math.round(a.max*.2); } log(B,'🌕 A lua cheia protege o time: <b>escudo</b> em todos!',{tipo:'efeito'}); break;
+      case 'noveVidas': for(const t of vivos(B,outro(l))){ const d=ferir(B,t,12); log(B,`☄️ ${nome(t)} leva <b>-${d}</b>${t.hp<=0?' — nocaute!':''}`,{alvo:ref(B,t),tipo:'golpe',valor:d}); renascer(B,t); atordoar(B,null,t); } break;
       case 'garras': alvo.garras=true; log(B,`${nome(alvo)} afia as garras.`,{alvo:ref(B,alvo),tipo:'efeito'}); break;
     }
     arrumar(B); return null;
