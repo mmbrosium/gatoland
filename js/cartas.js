@@ -136,6 +136,7 @@ const POCOES={
   energia:{nome:'Poção de Energia', icone:'⚡', preco:6, alvo:'nenhum', desc:'+2 de recurso neste turno.'},
   pedra:  {nome:'Poção de Pedra',   icone:'🪨', preco:7, alvo:'aliado', desc:'Escudo de 35% da vida num gato seu.'},
 };
+Object.keys(POCOES).forEach(id=>{ POCOES[id].arte=`img/cartas/pocao_${id}.png`; });
 
 const ehExilada=id=>!!(CARTAS[id]&&CARTAS[id].exilio);
 const EXILADAS_MAX=5;
@@ -158,7 +159,9 @@ function cartaAleatoria(){ // pesos por raridade (baú das missões)
 
 /* ícone provisório em pixel: o emoji desenhado em 16x16 e ampliado sem suavizar */
 const _artes={};
-const ARTE_PRONTA=['racao','arranhao','lambida','caixa','capacete','coleira','sininho','bote','miado','novelo','peitoral','guia','sache','pena','bola','duplo','erva','garras','ronrom','rugido'];
+const ARTE_PRONTA=['racao','arranhao','lambida','caixa','capacete','coleira','sininho','bote','miado','novelo','peitoral','guia','sache','pena','bola','duplo','erva','garras','ronrom','rugido',
+  'investida','erguido','sangue','berserk','grito','vampira','faisca','maldicao','gelo','arcana','estrelas','cristal','flecha','mira','leve','saraivada','tripla','aljava',
+  'tempestade','emboscada','folego','banquete','bencao','noveVidas'];
 ARTE_PRONTA.forEach(id=>{ if(CARTAS[id]) CARTAS[id].arte=`img/cartas/${id}.png`; });
 /* ícones de interface em pixel; o texto do lado continua igual */
 const ICO=n=>`<img class="ico" src="img/cartas/${n}.png" alt="" />`;

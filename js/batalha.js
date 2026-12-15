@@ -328,7 +328,7 @@ const Batalha = (()=>{
     box.innerHTML=`<div class="bloco">
         <div class="bloco-cab"><h3>⚗️ Boticário</h3><span class="saldo">🍖 ${state.racao}</span></div>
         <p class="dica">Poções vão com você pra luta (botão 🧪). Uma por turno; usou, acabou.</p>
-        <div class="pocoes">${Object.entries(POCOES).map(([id,p])=>`<div class="pocao"><span class="pocao-ico">${p.icone}</span><div><b>${p.nome}</b><small>${p.desc}</small><small class="pocao-tem">Você tem: ${state.pocoes[id]||0}</small></div>
+        <div class="pocoes">${Object.entries(POCOES).map(([id,p])=>`<div class="pocao"><span class="pocao-ico"><img src="${p.arte}" alt="${p.icone}" /></span><div><b>${p.nome}</b><small>${p.desc}</small><small class="pocao-tem">Você tem: ${state.pocoes[id]||0}</small></div>
           <button class="btn-mini btn-comprar" data-pocao="${id}" ${state.racao<p.preco?'disabled':''}>${p.preco} 🍖</button></div>`).join('')}</div>
       </div>`;
     box.querySelectorAll('[data-pocao]').forEach(b=>b.addEventListener('click',()=>{ const id=b.dataset.pocao, p=POCOES[id]; if(state.racao<p.preco) return;
@@ -614,7 +614,7 @@ const Batalha = (()=>{
     const tem=Object.entries(POCOES).filter(([id])=>state.pocoes[id]>0);
     const pode=B.lado==='j'&&!travado&&!B.pocaoUsada;
     abrirFolha('🧪 Poções', tem.length ? `${pode?'':`<p class="dica">${B.pocaoUsada?'Você já usou uma poção neste turno.':'Espere a sua vez.'}</p>`}
-      <div class="pocoes">${tem.map(([id,p])=>`<div class="pocao"><span class="pocao-ico">${p.icone}</span><div><b>${p.nome} ×${state.pocoes[id]}</b><small>${p.desc}</small></div>
+      <div class="pocoes">${tem.map(([id,p])=>`<div class="pocao"><span class="pocao-ico"><img src="${p.arte}" alt="${p.icone}" /></span><div><b>${p.nome} ×${state.pocoes[id]}</b><small>${p.desc}</small></div>
         <button class="btn-mini btn-lutar" data-usar="${id}" ${pode?'':'disabled'}>Usar</button></div>`).join('')}</div>
       <div class="pocao-alvos"></div>` : '<p class="vazio">Sem poções. Compre no ⚗️ Boticário das cidades do mapa.</p>');
     const f=$b('.cb-folha');

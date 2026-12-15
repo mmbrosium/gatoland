@@ -799,6 +799,7 @@ html.sem-anim .nuvem{animation:none}
 .pocoes{display:flex;flex-direction:column;gap:8px}
 .pocao{display:grid;grid-template-columns:40px 1fr auto;gap:10px;align-items:center;background:rgba(0,0,0,.25);border-radius:12px;padding:8px 10px}
 .pocao-ico{font-size:1.8rem;text-align:center}
+.pocao-ico img{width:42px;height:42px;image-rendering:pixelated;display:block;margin:auto}
 .pocao b{display:block;font-size:.92rem}
 .pocao small{display:block;font-size:.78rem;opacity:.85}
 .pocao-tem{color:var(--ouro);margin-top:2px}
