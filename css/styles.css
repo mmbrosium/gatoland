@@ -643,3 +643,72 @@ body.modo-dev .conteudo{padding-bottom:40px}
 @keyframes tutBrilho{50%{outline-color:rgba(255,216,74,.25)}}
 @media (prefers-reduced-motion:reduce){.tut-foco,.cb-tutor{animation:none}}
 .cb-dev{font:800 .65rem "Nunito",sans-serif;color:#7fdc8f;letter-spacing:.5px;vertical-align:middle}
+
+/* ============================ CONFIGURAÇÕES EM CATEGORIAS (acordeão) ============================ */
+.cfg-cat{margin-top:10px;border:1px solid rgba(232,200,132,.25);border-radius:12px;background:rgba(0,0,0,.18);overflow:hidden}
+.cfg-cat>summary{list-style:none;cursor:pointer;padding:12px 14px;font-family:'Cinzel',serif;font-weight:700;font-size:1.02rem;color:var(--ouro);display:flex;align-items:center;justify-content:space-between}
+.cfg-cat>summary::-webkit-details-marker{display:none}
+.cfg-cat>summary::after{content:'›';font-size:1.3rem;line-height:1;transition:transform .2s;color:var(--ouro-esc)}
+.cfg-cat[open]>summary::after{transform:rotate(90deg)}
+.cfg-cat[open]>summary{background:rgba(232,200,132,.1);border-bottom:1px solid rgba(232,200,132,.18)}
+.cfg-corpo{padding:2px 12px 12px}
+.cfg-corpo .cfg-grupo:first-child{margin-top:10px}
+.cfg-acao.larga{width:100%;margin-top:10px;padding:12px;font-size:.95rem}
+.cfg-nota.esq{text-align:left;margin-top:6px}
+.cfg-segmento{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:8px;background:rgba(0,0,0,.3);border-radius:10px;padding:3px}
+.cfg-segmento button{border:0;border-radius:8px;padding:8px 4px;background:transparent;color:var(--txt-fraco);font:700 .88rem 'Nunito',sans-serif;cursor:pointer}
+.cfg-segmento button.ativo{background:linear-gradient(180deg,#d8b46a,#a8823a);color:#1a1206}
+.config-painel{max-height:calc(100dvh - 32px);overflow-y:auto}
+/* menu rápido dentro da luta: só som, gráfico e batalha */
+#config.cfg-luta [data-cat=aprender],#config.cfg-luta [data-cat=idioma],#config.cfg-luta [data-cat=outros]{display:none}
+
+/* ============================ AJUSTES VISUAIS (lote 1) ============================ */
+/* fundo da página inteira escuro: some a faixa branca ao rolar até o fim / quando a barra do navegador some */
+html{background:#0c1c2b}
+/* topo sólido: o conteúdo não aparece por trás ao rolar */
+.topo{background:linear-gradient(180deg,#03060a 0%,#06101b 70%,#0a1826 100%)}
+/* números grandes de ração não empurram o botão pra fora do card */
+.recurso-valor{flex-wrap:wrap;row-gap:4px;min-width:0}
+.recurso-valor strong{font-size:clamp(1.15rem,5.2vw,1.5rem);min-width:0;overflow-wrap:anywhere}
+.selo-dev{width:34px;height:34px;padding:0;font-size:1rem;display:flex;align-items:center;justify-content:center}
+/* tamanho da interface */
+/* (zoom só no conteúdo: o cenário e as partículas de fundo continuam cobrindo a tela toda) */
+html.tam-pequeno{--zoom:.85}
+html.tam-padrao{--zoom:.92}
+html.tam-grande{--zoom:1.06}
+.topo,.conteudo,.rodape,.gaveta-painel,#arena-corpo,.selo-dev{zoom:var(--zoom,1)}
+/* sem animações de cenário */
+html.sem-anim .nuvem{animation:none}
+
+/* ---- luta: botões do topo, contador de cartas, ⓘ, folha (histórico/ficha) ---- */
+.cb-botoes-topo{display:flex;gap:6px;flex:0 0 auto}
+.cb-cartas-i{position:absolute;right:8px;bottom:0;display:flex;align-items:center;gap:4px;font-weight:900;font-size:.78rem;color:#e8d6ac;text-shadow:0 1px 3px #000}
+.cb-verso.mini{width:16px;height:auto;border-radius:2px}
+.cb-cem{font-size:.72rem;opacity:.85;font-weight:800;margin-left:3px}
+.cb-log{cursor:pointer}
+.cb-log::after{content:'📜 histórico';font-size:.6rem;opacity:.45;letter-spacing:.5px}
+.cb-info{position:absolute;top:2px;right:2px;z-index:3;width:20px;height:20px;border-radius:50%;border:1px solid rgba(232,200,132,.6);background:rgba(10,20,32,.85);color:var(--ouro);font:italic 800 .72rem Georgia,serif;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
+.cb-folha{position:absolute;inset:0;z-index:36;background:rgba(3,7,12,.72);display:flex;align-items:flex-end;justify-content:center;padding:10px}
+.cb-folha.oculto{display:none}
+.cb-folha-painel{width:min(100%,480px);max-height:82%;display:flex;flex-direction:column;background:linear-gradient(180deg,var(--painel2),var(--painel));border:2px solid var(--ouro-esc);border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.6);animation:surge .2s ease}
+.cb-folha-cab{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-bottom:1px solid rgba(232,200,132,.2)}
+.cb-folha-cab h3{font-family:'Cinzel',serif;color:var(--ouro);font-size:1.1rem}
+.cb-folha-x{width:32px;height:32px;border-radius:8px;border:1px solid rgba(232,200,132,.3);background:var(--painel);color:var(--txt);cursor:pointer}
+.cb-folha-corpo{overflow-y:auto;padding:10px 12px 14px}
+.cb-historico{list-style:none;display:flex;flex-direction:column;gap:4px;font-size:.86rem}
+.cb-historico li{padding:4px 8px;border-radius:6px;background:rgba(0,0,0,.18)}
+.cb-historico .h-turno{background:none;text-align:center;font-family:'Cinzel',serif;color:var(--ouro);font-size:.8rem;margin-top:6px}
+.ficha-cab{display:flex;gap:12px;align-items:center}
+.ficha-cab .moldura{flex:0 0 76px;width:76px}
+.ficha-cab>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.ficha-nome{font-family:'Cinzel',serif;color:var(--ouro);font-size:1.15rem}
+.ficha-attrs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:12px 0 4px;font-size:.86rem}
+.ficha-attrs span{background:rgba(0,0,0,.22);border-radius:8px;padding:6px 8px}
+.ficha-attrs .sobe{color:#7fdc8f}.ficha-attrs .desce{color:#ff9a9a}
+.ficha-sec{margin-top:10px}
+.ficha-sec h4{font-family:'Cinzel',serif;color:var(--ouro);font-size:.85rem;margin-bottom:4px}
+.ficha-sec p,.ficha-sec li{font-size:.86rem;line-height:1.3}
+.ficha-eq,.ficha-ef{list-style:none;display:flex;flex-direction:column;gap:4px}
+.ficha-eq .ico{width:22px;height:22px;vertical-align:middle;image-rendering:auto}
+.ficha-eq small{display:block;opacity:.75;margin-left:26px}
+.vazio-p{opacity:.6}

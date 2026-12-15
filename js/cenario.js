@@ -374,7 +374,7 @@
 
   let ultimo=0, inicio=performance.now();
   function loop(ts){
-    if(!document.hidden && ts-ultimo>=83){ ultimo=ts; quadro(Math.max(0,ts-inicio)/1000); }
+    if(!document.hidden && ts-ultimo>=83 && !document.documentElement.classList.contains('sem-anim')){ ultimo=ts; quadro(Math.max(0,ts-inicio)/1000); }
     requestAnimationFrame(loop);
   }
   gerar(); quadro(0);

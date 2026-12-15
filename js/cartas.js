@@ -101,7 +101,7 @@ const Motor=(()=>{
     const mk=(t,l,f)=>t.map(g=>unidade(g.cat,g.nivel,l,f));
     const tj=mk(timeJ,'j',1), ti=mk(timeI,'i',forcaI);
     const B={ campo:{j:tj.slice(0,3), i:ti.slice(0,3)}, reserva:{j:tj.slice(3), i:ti.slice(3)}, todos:{j:tj, i:ti},
-      pilha:{j:embaralhar([...baralhoJ]), i:embaralhar([...baralhoI])}, mao:{j:[],i:[]}, desc:{j:[],i:[]},
+      pilha:{j:embaralhar([...baralhoJ]), i:embaralhar([...baralhoI])}, mao:{j:[],i:[]}, desc:{j:[],i:[]}, mesa:{j:[],i:[]},
       energia:{j:0,i:0}, energiaTurno:{j:ENERGIA_TURNO,i:energiaI}, lado:'j', rodada:1, ev:[], fim:null, ultimaAtiva:null };
     log(B,'A batalha começou!',{tipo:'inicio'});
     for(const l of ['j','i']) for(const u of B.campo[l]){
@@ -121,7 +121,8 @@ const Motor=(()=>{
     const f=u=>u?{id:u.cat.id,hp:u.hp,max:u.max,escudo:u.escudo,agiu:u.agiu,eq:Object.keys(u.eq),
       st:[u.atordoado&&'💫',u.hipnose&&'🌀',u.distraido&&'🧶',u.ef.veneno&&'🤢',u.ef.furia&&'🔥',u.ef.fraco&&'🥀',(u.ef.medo||u.ef.pena||u.ef.charme)&&'😨',u.ef.lento&&'🐌',u.garras&&'🔪'].filter(Boolean)}:null;
     return {j:B.campo.j.map(f), i:B.campo.i.map(f), rj:B.reserva.j.filter(vivo).length, ri:B.reserva.i.filter(vivo).length,
-      en:{...B.energia}, mao:B.mao.j.length, pilha:B.pilha.j.length};
+      en:{...B.energia}, mao:B.mao.j.length, pilha:B.pilha.j.length,
+      cartas:{j:{pilha:B.pilha.j.length,desc:B.desc.j.length,mao:B.mao.j.length}, i:{pilha:B.pilha.i.length,desc:B.desc.i.length,mao:B.mao.i.length}}};
   }
   function log(B,txt,extra={}){ B.ev.push({txt,...extra,est:foto(B)}); }
 
@@ -212,12 +213,15 @@ const Motor=(()=>{
   }
 
   /* ---- turnos ---- */
+  /* compra n cartas. Regra do baralho: o cemitério só volta (embaralhado) quando o monte chega a ZERO.
+     Sobrou menos que n no monte? Vem só o que sobrou — é aí que mora o perigo. */
   function comprar(B,l,n){
-    let c=0;
-    for(let k=0;k<n && B.mao[l].length<MAO_MAX;k++){
-      if(!B.pilha[l].length){ if(!B.desc[l].length) break; B.pilha[l]=embaralhar(B.desc[l]); B.desc[l]=[]; }
-      B.mao[l].push(B.pilha[l].pop()); c++;
+    if(!B.pilha[l].length && B.desc[l].length){
+      B.pilha[l]=embaralhar(B.desc[l]); B.desc[l]=[];
+      log(B,l==='j'?'🔄 Seu monte acabou: o cemitério foi embaralhado de volta.':'🔄 O monte do adversário foi reembaralhado.',{tipo:'efeito',lado:l});
     }
+    let c=0;
+    for(let k=0;k<n && B.mao[l].length<MAO_MAX && B.pilha[l].length;k++){ B.mao[l].push(B.pilha[l].pop()); c++; }
     return c;
   }
   function iniciarTurno(B,l){
@@ -324,7 +328,8 @@ const Motor=(()=>{
     if(c.alvo==='aliado' && (!vivo(alvo)||alvo.lado!==l)) return 'Escolha um gato do seu time.';
     if(id==='sache' && !alvo.agiu) return 'Esse gato ainda pode agir.';
     if(c.tipo==='equip' && alvo.eq[id]) return 'Ele já está usando isso.';
-    B.energia[l]-=c.custo; B.mao[l].splice(iMao,1); B.desc[l].push(id);
+    B.energia[l]-=c.custo; B.mao[l].splice(iMao,1);
+    if(c.tipo==='equip') B.mesa[l].push(id); else B.desc[l].push(id); // equipamento fica na mesa, fora do ciclo
     if(c.ator) at.agiu=true;
     const quem=c.ator?nome(at):(l==='j'?'Você':'O adversário');
     log(B,`🃏 ${quem} usa <b>${c.nome}</b>${c.alvo!=='nenhum'&&!c.ator?' em '+nome(alvo):''}.`,{tipo:'carta',carta:id,lado:l,ator:c.ator?ref(B,at):null});

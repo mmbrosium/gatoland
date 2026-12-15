@@ -29,7 +29,7 @@ function estadoNovo(){
     baralho:[...BARALHO_INICIAL],                 // 15 ids (até 3 de cada)
     campanha:{ fase:0 },                          // fases vencidas (a próxima é a de índice `fase`)
     tutorialFeito:false,                          // prêmio da batalha tutorial só na primeira vez
-    opcoes:{ som:true, volSom:.8, musica:true, volMusica:.5, vibrar:true, idioma:'pt' },
+    opcoes:{ som:true, volSom:.8, musica:true, volMusica:.5, vibrar:true, idioma:'pt', tamanho:'padrao', animacoes:true, velocidade:'normal', confirmarFim:true },
   };
 }
 

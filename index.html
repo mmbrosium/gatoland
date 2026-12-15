@@ -18,7 +18,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
   <!-- ?v= tem que acompanhar APP_VERSION: impede misturar HTML novo com CSS/JS velhos do cache -->
-  <link rel="stylesheet" href="css/styles.css?v=0.5.5" />
+  <link rel="stylesheet" href="css/styles.css?v=0.5.6" />
 </head>
 <body>
   <!-- cenário procedural (gerado pelo cenario.js, muda a cada abertura) -->
@@ -159,7 +159,9 @@
       <div class="instru-item">
         <span class="instru-ic">⚔️</span>
         <div><b>Batalha de cartas</b><p>Monte um time de 5 gatos (3 em campo + 2 reservas) e um baralho de 15 cartas. No seu turno você tem 3 ⚡ e 5 cartas na mão; cada gato age uma vez.</p>
-          <p>Toque num gato seu e depois num inimigo pra dar uma 🐾 <b>Patinha</b> (1 ⚡). Cartas de ataque gastam a vez do gato; ração, cura, caixa e acessórios (coleira, peitoral, capacetinho, guia) não. Quem é mais rápido às vezes desvia. Derrube todos os gatos do outro lado!</p></div>
+          <p>Toque num gato seu e depois num inimigo pra dar uma 🐾 <b>Patinha</b> (1 ⚡). Cartas de ataque gastam a vez do gato; ração, cura, caixa e acessórios (coleira, peitoral, capacetinho, guia) não. Quem é mais rápido às vezes desvia. Derrube todos os gatos do outro lado!</p>
+          <p>📚 <b>Baralho:</b> todo turno você compra 5 do monte e, no fim do turno, a mão inteira vai pro 🪦 cemitério. O cemitério só volta embaralhado quando o monte <b>zera</b>; se sobrarem só 2 no monte, sua mão vem com 2. Equipamentos ficam no gato até o fim da luta e não voltam pro monte.</p>
+          <p>ⓘ em cada gato mostra a ficha dele (atributos, equipamentos, efeitos). Toque na narração pra ver o histórico da luta e no ⚙️ pra mudar a velocidade.</p></div>
       </div>
       <div class="instru-item">
         <span class="instru-ic">🎁</span>
@@ -178,52 +180,110 @@
       <button class="gaveta-x" data-fechar-modal aria-label="Fechar">✕</button>
       <h3 class="instru-titulo" id="config-tit">Configurações</h3>
 
-      <button id="cfg-comojogar" class="cfg-linha cfg-botao" data-foco><span>📜 Como jogar</span><span aria-hidden="true">›</span></button>
-
-      <div class="cfg-grupo">
-        <div class="cfg-linha">
-          <label for="cfg-musica-vol">🎵 Música</label>
-          <button id="cfg-musica" class="cfg-chave" role="switch" aria-checked="true" aria-label="Música ligada"><span></span></button>
+      <!-- categorias em acordeão: toca e abre embaixo, as outras continuam à vista -->
+      <details class="cfg-cat" data-cat="aprender">
+        <summary>📘 Aprender</summary>
+        <div class="cfg-corpo">
+          <button id="cfg-comojogar" class="cfg-acao larga">📜 Como jogar</button>
+          <button id="cfg-tutorial" class="cfg-acao larga">⚔️ Batalha tutorial</button>
         </div>
-        <input id="cfg-musica-vol" class="cfg-vol" type="range" min="0" max="100" step="1" aria-label="Volume da música" />
-      </div>
+      </details>
 
-      <div class="cfg-grupo">
-        <div class="cfg-linha">
-          <label for="cfg-som-vol">🔔 Efeitos sonoros</label>
-          <button id="cfg-som" class="cfg-chave" role="switch" aria-checked="true" aria-label="Efeitos sonoros ligados"><span></span></button>
+      <details class="cfg-cat" data-cat="som">
+        <summary>🔊 Som</summary>
+        <div class="cfg-corpo">
+          <div class="cfg-grupo">
+            <div class="cfg-linha">
+              <label for="cfg-musica-vol">🎵 Música</label>
+              <button id="cfg-musica" class="cfg-chave" role="switch" aria-checked="true" aria-label="Música ligada"><span></span></button>
+            </div>
+            <input id="cfg-musica-vol" class="cfg-vol" type="range" min="0" max="100" step="1" aria-label="Volume da música" />
+          </div>
+          <div class="cfg-grupo">
+            <div class="cfg-linha">
+              <label for="cfg-som-vol">🔔 Efeitos sonoros</label>
+              <button id="cfg-som" class="cfg-chave" role="switch" aria-checked="true" aria-label="Efeitos sonoros ligados"><span></span></button>
+            </div>
+            <input id="cfg-som-vol" class="cfg-vol" type="range" min="0" max="100" step="1" aria-label="Volume dos efeitos" />
+          </div>
+          <div class="cfg-grupo">
+            <div class="cfg-linha">
+              <span>📳 Vibração</span>
+              <button id="cfg-vibrar" class="cfg-chave" role="switch" aria-checked="true" aria-label="Vibração ligada"><span></span></button>
+            </div>
+          </div>
         </div>
-        <input id="cfg-som-vol" class="cfg-vol" type="range" min="0" max="100" step="1" aria-label="Volume dos efeitos" />
-      </div>
+      </details>
 
-      <div class="cfg-grupo">
-        <div class="cfg-linha">
-          <span>📳 Vibração</span>
-          <button id="cfg-vibrar" class="cfg-chave" role="switch" aria-checked="true" aria-label="Vibração ligada"><span></span></button>
+      <details class="cfg-cat" data-cat="grafico">
+        <summary>🖥️ Gráfico</summary>
+        <div class="cfg-corpo">
+          <div class="cfg-grupo">
+            <div class="cfg-linha"><span>🔎 Tamanho</span></div>
+            <div class="cfg-segmento" id="cfg-tamanho" role="radiogroup" aria-label="Tamanho da interface">
+              <button data-v="pequeno" role="radio">Pequeno</button><button data-v="padrao" role="radio">Padrão</button><button data-v="grande" role="radio">Grande</button>
+            </div>
+          </div>
+          <div class="cfg-grupo">
+            <div class="cfg-linha">
+              <span>✨ Animações do cenário</span>
+              <button id="cfg-anim" class="cfg-chave" role="switch" aria-checked="true" aria-label="Animações ligadas"><span></span></button>
+            </div>
+            <p class="cfg-nota esq">Desligue se o celular esquentar ou travar.</p>
+          </div>
         </div>
-      </div>
+      </details>
 
-      <div class="cfg-grupo">
-        <div class="cfg-linha">
-          <label for="cfg-idioma">🌐 Idioma</label>
-          <select id="cfg-idioma" class="cfg-select"></select>
+      <details class="cfg-cat" data-cat="batalha">
+        <summary>⚔️ Batalha</summary>
+        <div class="cfg-corpo">
+          <div class="cfg-grupo">
+            <div class="cfg-linha"><span>⏩ Velocidade da luta</span></div>
+            <div class="cfg-segmento" id="cfg-velocidade" role="radiogroup" aria-label="Velocidade da luta">
+              <button data-v="normal" role="radio">Normal</button><button data-v="rapida" role="radio">Rápida</button><button data-v="turbo" role="radio">Turbo</button>
+            </div>
+            <p class="cfg-nota esq">Deixa as ações e a narração da luta mais rápidas.</p>
+          </div>
+          <div class="cfg-grupo">
+            <div class="cfg-linha">
+              <span>❓ Confirmar ao encerrar o turno</span>
+              <button id="cfg-confirmar" class="cfg-chave" role="switch" aria-checked="true" aria-label="Confirmação ligada"><span></span></button>
+            </div>
+            <p class="cfg-nota esq">Pergunta antes de passar a vez se ainda dá pra agir.</p>
+          </div>
         </div>
-      </div>
+      </details>
 
-      <h4 class="instru-sub">Progresso</h4>
-      <div class="cfg-progresso">
-        <button id="btn-exportar" class="cfg-acao" title="Copia um código com todo o seu progresso">💾 Exportar</button>
-        <button id="btn-importar" class="cfg-acao" title="Restaura o progresso a partir de um código">📥 Importar</button>
-        <button id="btn-reset" class="cfg-acao perigo" title="Apaga seu progresso neste navegador">🗑️ Apagar</button>
-      </div>
-      <p class="cfg-nota">O progresso fica salvo neste aparelho. Exporte um código pra levar pra outro lugar.</p>
+      <details class="cfg-cat" data-cat="idioma">
+        <summary>🌐 Idioma</summary>
+        <div class="cfg-corpo">
+          <div class="cfg-grupo">
+            <div class="cfg-linha">
+              <label for="cfg-idioma">Idioma do jogo</label>
+              <select id="cfg-idioma" class="cfg-select"></select>
+            </div>
+          </div>
+        </div>
+      </details>
 
-      <h4 class="instru-sub">🧪 Dev Test</h4>
-      <div class="cfg-progresso">
-        <button id="btn-dev" class="cfg-acao" title="Abre um jogo separado com tudo liberado"></button>
-        <button id="btn-dev-reset" class="cfg-acao" hidden title="Volta o Dev Test pro começo, com tudo liberado de novo">♻️ Recomeçar</button>
-      </div>
-      <p class="cfg-nota" id="dev-nota">Um jogo separado, com todos os gatos, cartas e fases liberados, pra testar. Seu progresso de verdade fica guardado e intocado.</p>
+      <details class="cfg-cat" data-cat="outros">
+        <summary>🧰 Outros</summary>
+        <div class="cfg-corpo">
+          <h4 class="instru-sub">Progresso</h4>
+          <div class="cfg-progresso">
+            <button id="btn-exportar" class="cfg-acao" title="Copia um código com todo o seu progresso">💾 Exportar</button>
+            <button id="btn-importar" class="cfg-acao" title="Restaura o progresso a partir de um código">📥 Importar</button>
+            <button id="btn-reset" class="cfg-acao perigo" title="Apaga seu progresso neste navegador">🗑️ Apagar</button>
+          </div>
+          <p class="cfg-nota">O progresso fica salvo neste aparelho. Exporte um código pra levar pra outro lugar.</p>
+          <h4 class="instru-sub">🧪 Dev Test</h4>
+          <div class="cfg-progresso">
+            <button id="btn-dev" class="cfg-acao" title="Abre um jogo separado com tudo liberado"></button>
+            <button id="btn-dev-reset" class="cfg-acao" hidden title="Volta o Dev Test pro começo, com tudo liberado de novo">♻️ Recomeçar</button>
+          </div>
+          <p class="cfg-nota" id="dev-nota">Um jogo separado, com todos os gatos, cartas e fases liberados, pra testar. Seu progresso de verdade fica guardado e intocado.</p>
+        </div>
+      </details>
     </div>
   </div>
 
@@ -263,19 +323,19 @@
   </div>
 
   <!-- arena da batalha -->
-  <button id="selo-dev" class="selo-dev" hidden aria-label="Dev Test ligado. Abrir configurações">🧪 DEV TEST</button>
+  <button id="selo-dev" class="selo-dev" hidden aria-label="Dev Test ligado. Abrir configurações" title="Dev Test ligado">🧪</button>
 
   <!-- tela própria da batalha: ocupa a tela toda e esconde o resto do app -->
   <section id="arena" class="tela-luta oculto" aria-hidden="true" aria-label="Batalha">
     <div id="arena-corpo"></div>
   </section>
 
-  <script src="js/cenario.js?v=0.5.5"></script>
-  <script src="js/dados.js?v=0.5.5"></script>
-  <script src="js/cartas.js?v=0.5.5"></script>
-  <script src="js/estado.js?v=0.5.5"></script>
-  <script src="js/efeitos.js?v=0.5.5"></script>
-  <script src="js/game.js?v=0.5.5"></script>
-  <script src="js/batalha.js?v=0.5.5"></script>
+  <script src="js/cenario.js?v=0.5.6"></script>
+  <script src="js/dados.js?v=0.5.6"></script>
+  <script src="js/cartas.js?v=0.5.6"></script>
+  <script src="js/estado.js?v=0.5.6"></script>
+  <script src="js/efeitos.js?v=0.5.6"></script>
+  <script src="js/game.js?v=0.5.6"></script>
+  <script src="js/batalha.js?v=0.5.6"></script>
 </body>
 </html>

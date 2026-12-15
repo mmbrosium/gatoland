@@ -545,11 +545,38 @@ function renderConfig(){
   chave('#cfg-musica',o.musica,'Música'); chave('#cfg-som',o.som,'Efeitos sonoros'); chave('#cfg-vibrar',o.vibrar,'Vibração');
   $('#cfg-musica-vol').value=Math.round(o.volMusica*100); $('#cfg-musica-vol').disabled=!o.musica;
   $('#cfg-som-vol').value=Math.round(o.volSom*100);       $('#cfg-som-vol').disabled=!o.som;
+  chave('#cfg-anim',o.animacoes,'Animações'); chave('#cfg-confirmar',o.confirmarFim,'Confirmação');
+  const seg=(id,v)=>document.querySelectorAll(`${id} [data-v]`).forEach(b=>{ const on=b.dataset.v===v; b.classList.toggle('ativo',on); b.setAttribute('aria-checked',on); });
+  seg('#cfg-tamanho',o.tamanho); seg('#cfg-velocidade',o.velocidade);
   $('#cfg-idioma').innerHTML=IDIOMAS.map(i=>`<option value="${i.id}"${i.breve?' disabled':''}${i.id===o.idioma?' selected':''}>${i.nome}${i.breve?' (em breve)':''}</option>`).join('');
 }
-function mudouOpcao(){ salvar(); renderConfig(); Audio.aplicarVolumes(); }
-$('#btn-config').addEventListener('click',()=>{ Som.clique(); renderConfig(); abrirModal($('#config')); });
+function mudouOpcao(){ salvar(); renderConfig(); Audio.aplicarVolumes(); aplicarVisual(); }
+/* tamanho da interface e animações valem pro app inteiro (classes no <html>) */
+function aplicarVisual(){
+  const o=state.opcoes, h=document.documentElement;
+  ['pequeno','padrao','grande'].forEach(t=>h.classList.toggle('tam-'+t,o.tamanho===t));
+  const antes=h.classList.contains('sem-anim');
+  h.classList.toggle('sem-anim',!o.animacoes);
+  if(antes!==!o.animacoes) dispatchEvent(new Event('clima-mudou'));
+  dispatchEvent(new Event('resize'));
+}
+/* abre as configurações; dentro da luta é o "menu rápido": só som, gráfico e batalha */
+function abrirConfig(emLuta){
+  Som.clique(); renderConfig();
+  const cfg=$('#config'); cfg.classList.toggle('cfg-luta',!!emLuta);
+  if(emLuta){ const d=cfg.querySelector('[data-cat=batalha]'); if(d) d.open=true; }
+  abrirModal(cfg);
+}
+$('#btn-config').addEventListener('click',()=>abrirConfig(false));
+// acordeão: abrir uma categoria fecha as outras
+const CATS_CFG=[...document.querySelectorAll('.cfg-cat')];
+CATS_CFG.forEach(d=>d.addEventListener('toggle',()=>{ if(d.open){ Som.clique(); CATS_CFG.forEach(o=>{ if(o!==d) o.open=false; }); } }));
 $('#cfg-comojogar').addEventListener('click',()=>{ renderInstru(); abrirModal($('#instru')); });
+$('#cfg-tutorial').addEventListener('click',()=>{ fecharModal($('#config')); Batalha.tutorial(); });
+$('#cfg-anim').addEventListener('click',()=>{ state.opcoes.animacoes=!state.opcoes.animacoes; mudouOpcao(); });
+$('#cfg-confirmar').addEventListener('click',()=>{ state.opcoes.confirmarFim=!state.opcoes.confirmarFim; mudouOpcao(); });
+document.querySelectorAll('#cfg-tamanho [data-v]').forEach(b=>b.addEventListener('click',()=>{ state.opcoes.tamanho=b.dataset.v; Som.clique(); mudouOpcao(); }));
+document.querySelectorAll('#cfg-velocidade [data-v]').forEach(b=>b.addEventListener('click',()=>{ state.opcoes.velocidade=b.dataset.v; Som.clique(); mudouOpcao(); }));
 $('#cfg-musica').addEventListener('click',()=>{
   state.opcoes.musica=!state.opcoes.musica; mudouOpcao();
   if(state.opcoes.musica) Musica.talvezTocar(); else Musica.parar();
@@ -589,7 +616,7 @@ $('#btn-dev').addEventListener('click',()=>{ salvar(); trocarModoDev(!MODO_DEV);
 $('#btn-dev-reset').addEventListener('click',()=>{ if(!confirm('Recomeçar o Dev Test com tudo liberado de novo?')) return; try{ localStorage.removeItem('gatoland:dev'); }catch(e){} location.reload(); });
 if(MODO_DEV){
   const selo=$('#selo-dev'); selo.hidden=false; document.body.classList.add('modo-dev');
-  selo.addEventListener('click',()=>{ renderConfig(); abrirModal($('#config')); });
+  selo.addEventListener('click',()=>abrirConfig(false));
   setInterval(()=>{ if(state.energia<CONFIG.energiaMax) state.energia=CONFIG.energiaMax; if(state.racao<9999) state.racao=99999; },1000);
 }
 
@@ -600,7 +627,7 @@ if(MODO_DEV){
   const CORES_FOLHA=['#c47a3a','#b85c2a','#8a9a3a','#c99a2e'];
   const CORES_PETALA=['#e9bcd8','#d7a0c8','#f0cfe4'];
   const parado=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  function clima(){ return parado ? 'nenhum' : (window.__clima || 'neve'); }
+  function clima(){ return (parado||document.documentElement.classList.contains('sem-anim')) ? 'nenhum' : (window.__clima || 'neve'); }
   function dim(){ W=cv.width=innerWidth; H=cv.height=innerHeight; criar(); }
   function criar(){
     const c=clima();
@@ -638,6 +665,7 @@ if(MODO_DEV){
 })();
 
 /* =========================================================== boot */
+aplicarVisual();
 montarEsteira(gatoVisual());
 garantirMissoesDoDia();
 render(); renderBotaoDiario(); checarConquistas();
