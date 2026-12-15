@@ -55,6 +55,51 @@ const CARTAS={
   bencao:    {nome:'Bênção da Lua Cheia', custo:2, rar:'lendario', tipo:'suporte', alvo:'nenhum',  exilio:'permanente', icone:'🌕', desc:'Cura todo o time, tira os efeitos ruins e dá escudo de 20%.'},
   noveVidas: {nome:'Fúria das Nove Vidas',custo:3, rar:'lendario', tipo:'ataque',  alvo:'nenhum',  exilio:'permanente', icone:'☄️', desc:'12 de dano direto em cada inimigo e atordoa todos.'},
 };
+/* ---------------------------------------------------------------- CLASSES do avatar (o dono que joga as cartas)
+   Cada classe tem cartas próprias (campo `classe`) e um recurso com jeito próprio. Cartas sem classe = neutras (100% pra todos).
+   Eficácia fora da classe: arqueiro é o meio-termo (50%), guerreiro x mago são opostos (25%). */
+const CLASSES={
+  guerreiro:{nome:'Guerreiro', icone:'⚔️', recurso:'Energia', rIco:'⚡', cor:'#e0703a',
+    desc:'Bate forte e aguenta muito. 3 de energia por turno, e a Patinha dos seus gatos dá +20% de dano.'},
+  mago:     {nome:'Mago',      icone:'🔮', recurso:'Mana',    rIco:'🔮', cor:'#8a6cff',
+    desc:'Cartas caras e poderosas. A mana começa em 2 e cresce 1 por rodada, até 6.'},
+  arqueiro: {nome:'Arqueiro',  icone:'🏹', recurso:'Foco',    rIco:'🎯', cor:'#4fbf6a',
+    desc:'Muitas ações rápidas. 3 de foco por turno, e o que sobrar (até 2) passa pro próximo turno.'},
+};
+function eficacia(classeJogador,id){
+  const c=CARTAS[id]; if(!c||!c.classe) return 1;
+  if(!classeJogador) return .5;
+  if(c.classe===classeJogador) return 1;
+  if(c.classe==='arqueiro'||classeJogador==='arqueiro') return .5;
+  return .25;
+}
+/* cartas de classe: o efeito vem de `fx` (resolvido de forma genérica, já com a eficácia) */
+Object.assign(CARTAS,{
+  // ⚔️ Guerreiro
+  investida:{nome:'Investida',        classe:'guerreiro', custo:1, rar:'comum',    tipo:'ataque',  alvo:'inimigo', ator:true, icone:'🐗', desc:'Ataque com 180% de dano.', fx:{dano:1.8}},
+  erguido:  {nome:'Escudo Erguido',   classe:'guerreiro', custo:1, rar:'comum',    tipo:'suporte', alvo:'aliado',  icone:'🛡️', desc:'Aliado ganha escudo de 40% da vida máxima.', fx:{escudo:.4}},
+  sangue:   {nome:'Golpe Sangrento',  classe:'guerreiro', custo:1, rar:'raro',     tipo:'ataque',  alvo:'inimigo', ator:true, icone:'🩸', desc:'250% de dano, mas o gato perde 15% da própria vida.', fx:{dano:2.5, autoDano:.15}},
+  berserk:  {nome:'Fúria Berserker',  classe:'guerreiro', custo:2, rar:'raro',     tipo:'ataque',  alvo:'inimigo', ator:true, icone:'😾', desc:'Quanto menos vida o gato tem, mais forte: de 100% até 300%.', fx:{berserk:true}},
+  grito:    {nome:'Grito de Guerra',  classe:'guerreiro', custo:2, rar:'epico',    tipo:'suporte', alvo:'nenhum',  icone:'📯', desc:'Todo o time: +4 ataque por 2 rodadas.', fx:{buffTime:{furia:4,r:2}}},
+  vampira:  {nome:'Garra Vampira',    classe:'guerreiro', custo:2, rar:'epico',    tipo:'equip',   alvo:'aliado',  icone:'🧛', desc:'Equipa: cura 30% do dano que o gato causa.'},
+  // 🔮 Mago
+  faisca:   {nome:'Faísca Arcana',    classe:'mago', custo:1, rar:'comum',    tipo:'suporte', alvo:'inimigo', icone:'✨', desc:'6 de dano direto (ignora defesa). Não gasta a vez de ninguém.', fx:{fixo:6}},
+  maldicao: {nome:'Maldição',         classe:'mago', custo:1, rar:'comum',    tipo:'suporte', alvo:'inimigo', icone:'🕯️', desc:'Inimigo: -3 ataque e -3 defesa por 2 rodadas.', fx:{debuff:{fraco:3,medo:3,r:2}}},
+  gelo:     {nome:'Raio Congelante',  classe:'mago', custo:2, rar:'raro',     tipo:'suporte', alvo:'inimigo', icone:'❄️', desc:'5 de dano direto, deixa lento e atordoa.', fx:{fixo:5, lento:3, atordoa:true}},
+  arcana:   {nome:'Bênção Arcana',    classe:'mago', custo:2, rar:'raro',     tipo:'suporte', alvo:'aliado',  icone:'💫', desc:'Cura 40% e dá escudo de 15% num aliado.', fx:{cura:.4, escudo:.15}},
+  estrelas: {nome:'Chuva de Estrelas',classe:'mago', custo:3, rar:'epico',    tipo:'suporte', alvo:'nenhum',  icone:'🌠', desc:'6 de dano direto em todos os inimigos.', fx:{fixoTodos:6}},
+  cristal:  {nome:'Cristal de Mana',  classe:'mago', custo:2, rar:'epico',    tipo:'equip',   alvo:'aliado',  icone:'🔷', desc:'Equipa: +1 de recurso por turno enquanto esse gato estiver em campo.'},
+  // 🏹 Arqueiro
+  flecha:   {nome:'Flecha Rápida',    classe:'arqueiro', custo:0, rar:'comum', tipo:'ataque',  alvo:'inimigo', ator:true, naoGasta:true, icone:'➶', desc:'60% de dano. O gato ainda pode agir depois.', fx:{dano:.6}},
+  mira:     {nome:'Mira Certeira',    classe:'arqueiro', custo:1, rar:'comum', tipo:'suporte', alvo:'aliado',  icone:'🎯', desc:'O próximo ataque desse gato é crítico (x2).', fx:{garras:true}},
+  leve:     {nome:'Passo Leve',       classe:'arqueiro', custo:1, rar:'raro',  tipo:'suporte', alvo:'aliado',  icone:'🍃', desc:'Aliado: 50% de chance de esquivar do próximo golpe (2 rodadas).', fx:{esquiva:50}},
+  saraivada:{nome:'Chuva de Flechas', classe:'arqueiro', custo:2, rar:'raro',  tipo:'ataque',  alvo:'nenhum',  ator:true, naoGasta:true, icone:'🏹', desc:'50% de dano em todos os inimigos. O gato ainda pode agir.', fx:{todos:.5}},
+  tripla:   {nome:'Flecha Tripla',    classe:'arqueiro', custo:2, rar:'epico', tipo:'ataque',  alvo:'nenhum',  ator:true, icone:'🔱', desc:'Três golpes de 70% em inimigos ao acaso.', fx:{multi:{n:3,mult:.7}}},
+  aljava:   {nome:'Aljava',           classe:'arqueiro', custo:1, rar:'raro',  tipo:'equip',   alvo:'aliado',  icone:'🎒', desc:'Equipa: +2 ataque e +2 velocidade.'},
+});
+/* cartas que cada classe ganha ao ser escolhida */
+const KIT_CLASSE={ guerreiro:['investida','investida','erguido','sangue'], mago:['faisca','faisca','maldicao','arcana'], arqueiro:['flecha','flecha','mira','leve'] };
+
 const ehExilada=id=>!!(CARTAS[id]&&CARTAS[id].exilio);
 const EXILADAS_MAX=5;
 const PRECO_PERMANENTE=45;
@@ -110,12 +155,12 @@ const Motor=(()=>{
   const vivo=u=>u&&u.hp>0;
 
   /* cria a luta. timeX = [{cat,nivel}] (3 em campo + reservas), baralhoX = ids de cartas */
-  function criar({timeJ, timeI, baralhoJ, baralhoI, forcaI=1, energiaI=ENERGIA_TURNO}){
+  function criar({timeJ, timeI, baralhoJ, baralhoI, forcaI=1, energiaI=ENERGIA_TURNO, classeJ=null}){
     const mk=(t,l,f)=>t.map(g=>unidade(g.cat,g.nivel,l,f));
     const tj=mk(timeJ,'j',1), ti=mk(timeI,'i',forcaI);
     const B={ campo:{j:tj.slice(0,3), i:ti.slice(0,3)}, reserva:{j:tj.slice(3), i:ti.slice(3)}, todos:{j:tj, i:ti},
       pilha:{j:embaralhar([...baralhoJ]), i:embaralhar([...baralhoI])}, mao:{j:[],i:[]}, desc:{j:[],i:[]}, mesa:{j:[],i:[]}, exilio:{j:[],i:[]}, queimadas:{j:[],i:[]},
-      energia:{j:0,i:0}, energiaTurno:{j:ENERGIA_TURNO,i:energiaI}, lado:'j', rodada:1, ev:[], fim:null, ultimaAtiva:null };
+      energia:{j:0,i:0}, energiaTurno:{j:ENERGIA_TURNO,i:energiaI}, lado:'j', rodada:1, ev:[], fim:null, ultimaAtiva:null, classe:{j:classeJ,i:null} };
     log(B,'A batalha começou!',{tipo:'inicio'});
     for(const l of ['j','i']) for(const u of B.campo[l]){
       if(u.e.medo){ for(const x of vivos(B,outro(l))) x.ef.medo={...u.e.medo}; log(B,`${nome(u)} assusta o time adversário (-${u.e.medo.v} de defesa)!`,{ator:ref(B,u),tipo:'efeito'}); }
@@ -139,10 +184,10 @@ const Motor=(()=>{
   }
   function log(B,txt,extra={}){ B.ev.push({txt,...extra,est:foto(B)}); }
 
-  const atkDe=u=>u.atk+(u.eq.coleira?2:0)+(u.eq.peitoral?3:0)+(u.eq.guia?1:0)+(u.ef.furia?u.ef.furia.v:0)-(u.ef.fraco?u.ef.fraco.v:0)+(u.cat.id==='bolado'&&u.hp<u.max/2?3:0);
+  const atkDe=u=>u.atk+(u.eq.aljava?Math.round(2*u.eq.aljava):0)+(u.eq.coleira?2:0)+(u.eq.peitoral?3:0)+(u.eq.guia?1:0)+(u.ef.furia?u.ef.furia.v:0)-(u.ef.fraco?u.ef.fraco.v:0)+(u.cat.id==='bolado'&&u.hp<u.max/2?3:0);
   const defDe=(B,u)=>u.def+(u.eq.capacete?3:0)+(u.eq.peitoral?2:0)+(u.cat.id==='serio'&&B.rodada<=2?4:0)
                     -(u.ef.charme?u.ef.charme.v:0)-(u.ef.medo?u.ef.medo.v:0)-(u.ef.pena?u.ef.pena.v:0);
-  const velDe=u=>u.vel+(u.eq.guia?3:0)-(u.ef.lento?u.ef.lento.v:0);
+  const velDe=u=>u.vel+(u.eq.aljava?Math.round(2*u.eq.aljava):0)+(u.eq.guia?3:0)-(u.ef.lento?u.ef.lento.v:0);
   const imune=u=>!!u.e.imune||!!u.eq.capacete;
 
   /* alvos válidos: quem tem "provoca" atrai os ataques de um alvo só */
@@ -172,6 +217,7 @@ const Motor=(()=>{
     if(at.cat.id!=='zoio'){
       if(alvo.cat.id==='timido' && Math.random()<.30){ log(B,`${nome(alvo)} se esconde e esquiva!`,{ator:ref(B,at),alvo:ref(B,alvo),tipo:'erro'}); return; }
       if(alvo.cat.id==='ble' && Math.random()<.20){ log(B,`Blé! ${nome(at)} erra o ataque.`,{ator:ref(B,at),alvo:ref(B,alvo),tipo:'erro'}); return; }
+      if(alvo.ef.esquiva && Math.random()*100<alvo.ef.esquiva.v){ delete alvo.ef.esquiva; log(B,`${nome(alvo)} dá um passo leve e esquiva!`,{ator:ref(B,at),alvo:ref(B,alvo),tipo:'erro'}); return; }
       if(alvo.e.esquiva && Math.random()<alvo.e.esquiva){ log(B,`${nome(alvo)} esquiva!`,{ator:ref(B,at),alvo:ref(B,alvo),tipo:'erro'}); return; }
       const dv=velDe(alvo)-velDe(at);
       if(dv>0 && Math.random()<Math.min(.25,dv*.03)){ log(B,`${nome(alvo)} é mais rápido e desvia!`,{ator:ref(B,at),alvo:ref(B,alvo),tipo:'erro'}); return; }
@@ -195,7 +241,8 @@ const Motor=(()=>{
     if(at.e.enfraquece && vivo(alvo)) alvo.ef.fraco={...at.e.enfraquece};
     log(B,`${rotulo}${nome(at)} ataca ${nome(alvo)}: <b>-${entrou}</b>${extra}${alvo.hp<=0?' — nocaute!':''}`,{ator:ref(B,at),alvo:ref(B,alvo),tipo:'golpe',valor:entrou});
     renascer(B,alvo);
-    if(at.e.roubo && entrou>0 && vivo(at)){ const a=at.hp; at.hp=Math.min(at.max,at.hp+Math.max(1,Math.round(entrou*at.e.roubo)));
+    const roubo=(at.e.roubo||0)+(at.eq.vampira?.3*at.eq.vampira:0);
+    if(roubo && entrou>0 && vivo(at)){ const a=at.hp; at.hp=Math.min(at.max,at.hp+Math.max(1,Math.round(entrou*roubo)));
       if(at.hp>a) log(B,`${nome(at)} recupera <b>+${at.hp-a}</b>`,{alvo:ref(B,at),tipo:'cura',valor:at.hp-a}); }
     if(alvo.e.espinhos && entrou>0 && vivo(at) && vivo(alvo)){ const d=ferir(B,at,Math.max(1,Math.round(entrou*alvo.e.espinhos)));
       log(B,`${nome(alvo)} devolve <b>-${d}</b> em ${nome(at)}`,{ator:ref(B,alvo),alvo:ref(B,at),tipo:'golpe',valor:d}); renascer(B,at); }
@@ -239,7 +286,13 @@ const Motor=(()=>{
   }
   function iniciarTurno(B,l){
     if(B.fim) return;
-    B.lado=l; B.energia[l]=B.energiaTurno[l];
+    const sobra=B.energia[l];
+    B.lado=l;
+    const cl=B.classe&&B.classe[l];
+    if(cl==='mago') B.energiaTurno[l]=Math.min(6,1+B.rodada);
+    else if(cl==='arqueiro') B.energiaTurno[l]=ENERGIA_TURNO+Math.min(2,Math.max(0,sobra));
+    const cristais=vivos(B,l).reduce((a,u)=>a+(u.eq.cristal&&u.eq.cristal>=.5?1:0),0);
+    B.energia[l]=B.energiaTurno[l]+cristais;
     comprar(B,l,MAO_MAX);
     log(B,l==='j'?`— Seu turno (rodada ${B.rodada}) —`:'— Turno do adversário —',{tipo:'turno',lado:l});
     for(const u of vivos(B,l)){
@@ -295,7 +348,7 @@ const Motor=(()=>{
     if(B.energia[at.lado]<1) return 'Sem energia.';
     if(!alvosValidos(B,at.lado).includes(alvo)) return 'Tem um gato provocando: ataque ele!';
     B.energia[at.lado]-=1; at.agiu=true;
-    golpe(B,at,alvo,{rotulo:'🐾 '}); arrumar(B); return null;
+    golpe(B,at,alvo,{rotulo:'🐾 ', mult:B.classe&&B.classe[at.lado]==='guerreiro'?1.2:1}); arrumar(B); return null;
   }
   function ativaDe(B,u){ const a=ATIVAS[u.cat.id]; if(!a) return null; return a==='tatica' ? (B.ultimaAtiva&&B.ultimaAtiva!=='tatica'?B.ultimaAtiva:null) : a; }
   function habilidade(B,at,alvo){
@@ -335,7 +388,8 @@ const Motor=(()=>{
     if(B.fim) return 'A luta acabou.';
     const l=B.lado, id=B.mao[l][iMao], c=CARTAS[id]; if(!c) return 'Carta inválida.';
     if(B.energia[l]<c.custo) return 'Energia insuficiente.';
-    if(c.ator && !podeAgir(B,at)) return 'Escolha um gato que ainda não agiu.';
+    if(c.ator && !c.naoGasta && !podeAgir(B,at)) return 'Escolha um gato que ainda não agiu.';
+    if(c.ator && c.naoGasta && !(vivo(at)&&at.lado===l)) return 'Escolha um gato seu.';
     if(c.alvo==='inimigo' && (!vivo(alvo)||alvo.lado===l)) return 'Escolha um inimigo.';
     if(c.alvo==='inimigo' && c.tipo==='ataque' && !alvosValidos(B,l).includes(alvo)) return 'Tem um gato provocando: ataque ele!';
     if(c.alvo==='aliado' && (!vivo(alvo)||alvo.lado!==l)) return 'Escolha um gato do seu time.';
@@ -345,9 +399,12 @@ const Motor=(()=>{
     if(c.tipo==='equip') B.mesa[l].push(id);        // equipamento fica na mesa, fora do ciclo
     else if(c.exilio){ B.exilio[l].push(id); if(c.exilio==='permanente') B.queimadas[l].push(id); } // exilada: sai da luta
     else B.desc[l].push(id);
-    if(c.ator) at.agiu=true;
+    if(c.ator && !c.naoGasta) at.agiu=true;
+    const k=eficacia(B.classe&&B.classe[l],id);
     const quem=c.ator?nome(at):(l==='j'?'Você':'O adversário');
-    log(B,`🃏 ${quem} usa <b>${c.nome}</b>${c.alvo!=='nenhum'&&!c.ator?' em '+nome(alvo):''}.`,{tipo:'carta',carta:id,lado:l,ator:c.ator?ref(B,at):null});
+    log(B,`🃏 ${quem} usa <b>${c.nome}</b>${c.alvo!=='nenhum'&&!c.ator?' em '+nome(alvo):''}${k<1?` <small>(${Math.round(k*100)}%: fora da classe)</small>`:''}.`,{tipo:'carta',carta:id,lado:l,ator:c.ator?ref(B,at):null});
+    if(c.fx){ efeitoFx(B,c,at,alvo,k); arrumar(B); return null; }
+    if(c.classe && c.tipo==='equip'){ alvo.eq[id]=k; log(B,`${nome(alvo)} equipa ${c.icone} ${c.nome}${k<1?` (${Math.round(k*100)}%)`:''}.`,{alvo:ref(B,alvo),tipo:'efeito'}); arrumar(B); return null; }
     switch(id){
       case 'racao': B.energia[l]+=2; break;
       case 'sininho': comprar(B,l,2); break;
@@ -373,6 +430,28 @@ const Motor=(()=>{
       case 'garras': alvo.garras=true; log(B,`${nome(alvo)} afia as garras.`,{alvo:ref(B,alvo),tipo:'efeito'}); break;
     }
     arrumar(B); return null;
+  }
+
+  /* efeito genérico das cartas de classe; k = eficácia (1, .5 ou .25) */
+  function efeitoFx(B,c,at,alvo,k){
+    const fx=c.fx, l=B.lado, n=v=>Math.max(1,Math.round(v*k));
+    if(fx.dano) golpe(B,at,alvo,{mult:fx.dano*k});
+    if(fx.berserk) golpe(B,at,alvo,{mult:(1+2*(1-Math.max(0,at.hp)/at.max))*k, rotulo:'😾 '});
+    if(fx.autoDano && vivo(at)){ const d=ferir(B,at,Math.max(1,Math.round(at.max*fx.autoDano))); log(B,`${nome(at)} se machuca no golpe: <b>-${d}</b>`,{alvo:ref(B,at),tipo:'golpe',valor:d}); renascer(B,at); }
+    if(fx.todos) for(const t of vivos(B,outro(l))) golpe(B,at,t,{mult:fx.todos*k,segundo:true});
+    if(fx.multi) for(let i=0;i<fx.multi.n;i++){ const vs=alvosValidos(B,l); if(!vs.length||!vivo(at)) break; golpe(B,at,vs[Math.floor(Math.random()*vs.length)],{mult:fx.multi.mult*k,segundo:true}); }
+    const direto=(t,v)=>{ const d=ferir(B,t,n(v)); log(B,`${c.icone} ${nome(t)} leva <b>-${d}</b>${t.hp<=0?' — nocaute!':''}`,{alvo:ref(B,t),tipo:'golpe',valor:d}); renascer(B,t); };
+    if(fx.fixo && vivo(alvo)) direto(alvo,fx.fixo);
+    if(fx.fixoTodos) for(const t of vivos(B,outro(l))) direto(t,fx.fixoTodos);
+    if(fx.lento && vivo(alvo)) alvo.ef.lento={v:n(fx.lento),r:2};
+    if(fx.atordoa && k>=.5 && vivo(alvo)) atordoar(B,null,alvo);
+    if(fx.debuff && vivo(alvo)){ const d=fx.debuff; if(d.fraco) alvo.ef.fraco={v:n(d.fraco),r:d.r}; if(d.medo) alvo.ef.medo={v:n(d.medo),r:d.r};
+      log(B,`${nome(alvo)} fica amaldiçoado (-${n(d.fraco)} ataque, -${n(d.medo)} defesa).`,{alvo:ref(B,alvo),tipo:'efeito'}); }
+    if(fx.cura && vivo(alvo)) curar(B,null,alvo,n(alvo.max*fx.cura));
+    if(fx.escudo && vivo(alvo)){ alvo.escudo+=n(alvo.max*fx.escudo); log(B,`${nome(alvo)} ganha escudo: <b>${alvo.escudo}</b>.`,{alvo:ref(B,alvo),tipo:'efeito'}); }
+    if(fx.buffTime){ for(const a of vivos(B,l)) a.ef.furia={v:n(fx.buffTime.furia),r:fx.buffTime.r}; log(B,`O time se inflama: <b>+${n(fx.buffTime.furia)} ataque</b>!`,{tipo:'efeito'}); }
+    if(fx.garras && vivo(alvo)){ if(k>=.5){ alvo.garras=true; log(B,`${nome(alvo)} mira com cuidado.`,{alvo:ref(B,alvo),tipo:'efeito'}); } else log(B,'A mira falhou (fora da classe).',{tipo:'erro'}); }
+    if(fx.esquiva && vivo(alvo)){ alvo.ef.esquiva={v:n(fx.esquiva),r:2}; log(B,`${nome(alvo)} fica leve: <b>${n(fx.esquiva)}%</b> de esquiva.`,{alvo:ref(B,alvo),tipo:'efeito'}); }
   }
 
   /* ---------------------------------------------------------------- IA
@@ -443,6 +522,6 @@ const Motor=(()=>{
     return B;
   }
 
-  return { criar, patinha, habilidade, trocar, jogarCarta, encerrarTurno, jogarIA, simular,
+  return { criar, eficacia, patinha, habilidade, trocar, jogarCarta, encerrarTurno, jogarIA, simular,
     alvosValidos, ativaDe, podeAgir, vivo, atkDe, defDe, velDe, foto };
 })();

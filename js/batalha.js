@@ -25,6 +25,7 @@ const Batalha = (()=>{
   const naBaralho=id=>state.baralho.filter(x=>x===id).length;
   const naExilio=id=>state.exiladas.filter(x=>x===id).length;
   const maxExil=id=>Math.min(CARTAS[id].exilio==='permanente'?EXILADAS_MAX:COPIAS_MAX, state.cartas[id]||0);
+  const usa=(c,u)=>c&&c.naoGasta ? Motor.vivo(u) : Motor.podeAgir(B,u);
   /* carta nova: entra sozinha onde couber (baralho se faltar carta; exiladas se tiver vaga) */
   function encaixar(id){
     if(ehExilada(id)){ if(state.exiladas.length<EXILADAS_MAX && naExilio(id)<maxExil(id)) state.exiladas.push(id); }
@@ -38,21 +39,24 @@ const Batalha = (()=>{
   }
   function autoBaralho(){
     // as melhores cartas que você tem (até 3 de cada), com pelo menos uma ração e uma cura
-    const ordem=Object.keys(CARTAS).filter(id=>state.cartas[id]&&!ehExilada(id)).sort((a,b)=>
-      ORDEM_RARIDADE.indexOf(CARTAS[b].rar)-ORDEM_RARIDADE.indexOf(CARTAS[a].rar));
+    const cl=state.avatar.classe, val=id=>eficacia(cl,id)*(1+ORDEM_RARIDADE.indexOf(CARTAS[id].rar));
+    const ordem=Object.keys(CARTAS).filter(id=>state.cartas[id]&&!ehExilada(id)&&eficacia(cl,id)>=.5).sort((a,b)=>val(b)-val(a));
     const b=[];
     ['racao','lambida'].forEach(id=>{ if(state.cartas[id]) b.push(id); });
     for(const id of ordem) while(b.length<BARALHO_TAM && b.filter(x=>x===id).length<Math.min(COPIAS_MAX,state.cartas[id]||0)) b.push(id);
     state.baralho=b.slice(0,BARALHO_TAM); salvar();
   }
-  function cartaHTML(id,{qtd,custoOk=true,attrs=''}={}){
+  function cartaHTML(id,{qtd,custoOk=true,attrs='',efic}={}){
     const c=CARTAS[id];
+    if(efic==null) efic=c.classe&&state.avatar.classe ? eficacia(state.avatar.classe,id) : 1;
     return `<div ${attrs} class="carta-jogo c-${c.rar} t-${c.tipo} ${custoOk?'':'cara'}" data-carta="${id}" aria-label="${c.nome}, custa ${c.custo}">
       <span class="cj-custo">${c.custo}</span>
       <span class="cj-janela">${c.arte?`<img class="cj-arte" src="${c.arte}" alt="" loading="lazy" />`:`<span class="cj-emoji">${c.icone}</span>`}${c.tipo==='equip'?'<span class="cj-tipo">equip.</span>':''}</span>
       <b class="cj-nome${c.nome.length>13?' longo':''}">${c.nome}</b>
       <small class="cj-desc">${c.desc}</small>
       ${qtd!=null?`<span class="cj-qtd">x${qtd}</span>`:''}
+      ${c.classe?`<span class="cj-classe" style="--cc:${CLASSES[c.classe].cor}" title="Carta de ${CLASSES[c.classe].nome}">${CLASSES[c.classe].icone}</span>`:''}
+      ${efic<1?`<span class="cj-efic" title="Fora da sua classe: funciona com ${Math.round(efic*100)}%">${Math.round(efic*100)}%</span>`:''}
       ${c.exilio?`<span class="cj-exilio ${c.exilio}">${c.exilio==='permanente'?'🔥 queima':'🌀 exilada'}</span>`:''}
     </div>`;
   }
@@ -67,11 +71,11 @@ const Batalha = (()=>{
     }
     deckValido(); arrumarBaralhos();
     const nB=state.baralho.length;
-    const abas=[['campanha','🗺️ Fases'],['time','🐱 Time'],['cartas',`🃏 Cartas${nB!==BARALHO_TAM?' ⚠️':''}`],['loja','🛒 Loja']];
+    const abas=[['campanha','🗺️ Fases'],['voce',`${state.avatar.rosto||'👤'} Você${state.avatar.classe?'':' ⚠️'}`],['time','🐱 Time'],['cartas',`🃏 Cartas${nB!==BARALHO_TAM?' ⚠️':''}`],['loja','🛒 Loja']];
     el.innerHTML=`<nav class="sub-abas" role="tablist">${abas.map(([id,t])=>`<button class="sub-aba ${subAba===id?'ativa':''}" data-sub="${id}" role="tab" aria-selected="${subAba===id}">${t}</button>`).join('')}</nav>
       <div id="sub-conteudo"></div>`;
     el.querySelectorAll('[data-sub]').forEach(b=>b.addEventListener('click',()=>{ subAba=b.dataset.sub; Som.clique(); render(); }));
-    ({campanha:renderCampanha, time:renderTime, cartas:renderCartas, loja:renderLoja})[subAba]($b('#sub-conteudo'));
+    ({campanha:renderCampanha, voce:renderVoce, time:renderTime, cartas:renderCartas, loja:renderLoja})[subAba]($b('#sub-conteudo'));
   }
 
   function renderTime(box){
@@ -102,7 +106,7 @@ const Batalha = (()=>{
     const ids=Object.keys(CARTAS).filter(id=>state.cartas[id]&&!ehExilada(id));
     const exs=Object.keys(CARTAS).filter(id=>state.cartas[id]&&ehExilada(id));
     const n=state.baralho.length, ne=state.exiladas.length;
-    box.innerHTML=`<div class="bloco">
+    box.innerHTML=`${slotsHTML()}<div class="bloco">
         <div class="bloco-cab"><h3>Baralho <span class="${n===BARALHO_TAM?'ok':'falta'}">${n}/${BARALHO_TAM}</span></h3><button class="btn-mini" id="btn-auto-b">Auto</button></div>
         <p class="dica">${n===BARALHO_TAM?'Pronto pra lutar! Use − e + pra trocar cartas (até 3 iguais).':n<BARALHO_TAM?`Faltam ${BARALHO_TAM-n} cartas pra completar.`:`Tire ${n-BARALHO_TAM} cartas.`}</p>
         <div class="lista-cartas">${ids.map(id=>{ const q=naBaralho(id), max=Math.min(COPIAS_MAX,state.cartas[id]);
@@ -123,6 +127,7 @@ const Batalha = (()=>{
       </div>`;
     box.querySelectorAll('[data-emenos]').forEach(b=>b.addEventListener('click',()=>{ const i=state.exiladas.lastIndexOf(b.dataset.emenos); if(i>=0) state.exiladas.splice(i,1); salvar(); Som.clique(); render(); }));
     box.querySelectorAll('[data-emais]').forEach(b=>b.addEventListener('click',()=>{ state.exiladas.push(b.dataset.emais); salvar(); Som.carta(); render(); }));
+    ligarSlots(box);
     box.querySelector('#btn-auto-b').addEventListener('click',()=>{ autoBaralho(); Som.clique(); render(); });
     box.querySelectorAll('[data-menos]').forEach(b=>b.addEventListener('click',()=>{ const i=state.baralho.lastIndexOf(b.dataset.menos); if(i>=0) state.baralho.splice(i,1); salvar(); Som.clique(); render(); }));
     box.querySelectorAll('[data-mais]').forEach(b=>b.addEventListener('click',()=>{ state.baralho.push(b.dataset.mais); salvar(); Som.carta(); render(); }));
@@ -132,6 +137,57 @@ const Batalha = (()=>{
   function itemLoja(id){ const pr=precoDe(id);
     return `<div class="linha-carta">${cartaHTML(id,{qtd:state.cartas[id]||0})}
       <button class="btn-mini btn-comprar" data-comprar="${id}" ${state.racao<pr?'disabled':''}>${pr} 🍖</button></div>`; }
+  /* ------------------------------------------------------------ avatar (você, o dono dos gatos) */
+  const ROSTOS=['🧑','👩','👨','🧒','👧','🧔','👵','🧙','🥷','🧝','🧛','🤠'];
+  function renderVoce(box){
+    const a=state.avatar, cl=a.classe&&CLASSES[a.classe];
+    box.innerHTML=`<div class="bloco">
+        <div class="bloco-cab"><h3>Você</h3><small>o dono dos gatos</small></div>
+        <div class="av-topo"><div class="av-rosto" style="--cc:${cl?cl.cor:'#777'}">${a.rosto}<span>${cl?cl.icone:'?'}</span></div>
+          <div class="av-info"><input id="av-nome" class="av-nome" maxlength="16" placeholder="Seu nome" value="${(a.nome||'').replace(/"/g,'&quot;')}" aria-label="Seu nome" />
+          <small>${cl?`${cl.nome} · recurso: ${cl.rIco} ${cl.recurso}`:'Escolha uma classe abaixo'}</small></div></div>
+        <p class="dica">Rosto (provisório, a arte de verdade vem depois):</p>
+        <div class="av-rostos">${ROSTOS.map(r=>`<button class="av-r ${r===a.rosto?'ativo':''}" data-rosto="${r}">${r}</button>`).join('')}</div>
+      </div>
+      <div class="bloco">
+        <div class="bloco-cab"><h3>Classe</h3></div>
+        <p class="dica">Você joga as cartas; os gatos lutam. Cartas da sua classe valem 100%. Fora dela: o Arqueiro fica no meio (50%) e Guerreiro e Mago são opostos (25%). Cartas sem classe valem 100% pra todos. Dá pra trocar quando quiser.</p>
+        <div class="av-classes">${Object.entries(CLASSES).map(([id,c])=>`<button class="av-classe ${a.classe===id?'ativa':''}" data-classe="${id}" style="--cc:${c.cor}">
+          <span class="av-c-ico">${c.icone}</span><b>${c.nome}</b><small>${c.desc}</small>
+          <span class="av-c-tab">${Object.keys(CLASSES).map(o=>`${CLASSES[o].icone} ${Math.round(eficacia(id,KIT_CLASSE[o][0])*100)}%`).join(' · ')}</span>
+          ${a.kits&&a.kits[id]?'':`<span class="av-c-kit">🎁 ganha ${KIT_CLASSE[id].length} cartas</span>`}</button>`).join('')}</div>
+      </div>`;
+    box.querySelector('#av-nome').addEventListener('change',e=>{ a.nome=e.target.value.trim().slice(0,16); salvar(); });
+    box.querySelectorAll('[data-rosto]').forEach(b=>b.addEventListener('click',()=>{ a.rosto=b.dataset.rosto; salvar(); Som.clique(); render(); }));
+    box.querySelectorAll('[data-classe]').forEach(b=>b.addEventListener('click',()=>{
+      const id=b.dataset.classe; if(a.classe===id) return;
+      a.classe=id; a.kits=a.kits||{};
+      if(!a.kits[id]){ a.kits[id]=true; KIT_CLASSE[id].forEach(k=>{ state.cartas[k]=(state.cartas[k]||0)+1; });
+        toast(`${CLASSES[id].icone} Você virou <b>${CLASSES[id].nome}</b>! Ganhou ${KIT_CLASSE[id].length} cartas da classe (estão na aba Cartas).`,'conquista'); Som.ganho('epico'); }
+      else toast(`${CLASSES[id].icone} Agora você é <b>${CLASSES[id].nome}</b>.`);
+      salvar(); render(); }));
+  }
+
+  /* ------------------------------------------------------------ baralhos salvos (3 espaços) */
+  function slotsHTML(){
+    const sl=state.slots;
+    return `<div class="slots-b" role="tablist" aria-label="Baralhos salvos">${sl.lista.map((x,i)=>`<button class="slot-b ${i===sl.ativo?'ativo':''}" data-slot="${i}" role="tab" aria-selected="${i===sl.ativo}">${x&&x.nome||'Baralho '+(i+1)}</button>`).join('')}
+      <button class="btn-mini" id="slot-nome" title="Renomear este baralho" aria-label="Renomear baralho">✏️</button></div>`;
+  }
+  function trocarSlot(i){
+    const sl=state.slots, atual=sl.lista[sl.ativo]||{nome:'Baralho '+(sl.ativo+1)};
+    atual.baralho=[...state.baralho]; atual.exiladas=[...state.exiladas]; sl.lista[sl.ativo]=atual;
+    sl.ativo=i; const novo=sl.lista[i];
+    state.baralho=novo&&novo.baralho?[...novo.baralho]:[]; state.exiladas=novo&&novo.exiladas?[...novo.exiladas]:[];
+    if(!novo) sl.lista[i]={nome:'Baralho '+(i+1),baralho:[],exiladas:[]};
+    arrumarBaralhos(); salvar(); Som.carta(); render();
+  }
+  function ligarSlots(box){
+    box.querySelectorAll('[data-slot]').forEach(b=>b.addEventListener('click',()=>{ const i=+b.dataset.slot; if(i!==state.slots.ativo) trocarSlot(i); }));
+    box.querySelector('#slot-nome').addEventListener('click',()=>{ const sl=state.slots, x=sl.lista[sl.ativo]||(sl.lista[sl.ativo]={baralho:[],exiladas:[]});
+      const n=prompt('Nome deste baralho:',x.nome||''); if(n&&n.trim()){ x.nome=n.trim().slice(0,14); salvar(); render(); } });
+  }
+
   function renderLoja(box){
     box.innerHTML=`<div class="bloco">
         <div class="bloco-cab"><h3>Lojinha</h3><span class="saldo">🍖 ${state.racao}</span></div>
@@ -176,6 +232,7 @@ const Batalha = (()=>{
     ligarTutorial(box);
     const ir=box.querySelector('#ir-cartas'); if(ir) ir.addEventListener('click',()=>{ subAba='cartas'; render(); });
     box.querySelectorAll('[data-fase]').forEach(b=>b.addEventListener('click',()=>{
+      if(!state.avatar.classe){ toast('Escolha sua classe antes de lutar.','erro'); subAba='voce'; render(); return; }
       if(state.baralho.length!==BARALHO_TAM){ toast(`Monte um baralho de ${BARALHO_TAM} cartas primeiro.`,'erro'); subAba='cartas'; render(); return; }
       lutar(+b.dataset.fase,+b.dataset.nv); }));
   }
@@ -199,7 +256,7 @@ const Batalha = (()=>{
     const timeJ=deck.map(id=>({cat:gatoPorId(id), nivel:nivelDoGato(id)}));
     const timeI=[...f.inimigos,...(f.reservas||[])].map(id=>({cat:gatoPorId(id), nivel}));
     arrumarBaralhos();
-    B=Motor.criar({timeJ, timeI, baralhoJ:[...state.baralho,...state.exiladas], baralhoI:BARALHO_IA[f.ia||0], forcaI:f.forca||1, energiaI:f.energia||ENERGIA_TURNO});
+    B=Motor.criar({timeJ, timeI, baralhoJ:[...state.baralho,...state.exiladas], baralhoI:BARALHO_IA[f.ia||0], forcaI:f.forca||1, energiaI:f.energia||ENERGIA_TURNO, classeJ:state.avatar.classe});
     ctxLuta={iFase,nivel,f}; sel={}; visto=0; travado=false;
     montarArena();
     abrirTela();
@@ -281,6 +338,7 @@ const Batalha = (()=>{
       <div class="cb-acoes"></div>
       <div class="cb-mao"></div>
       <div class="cb-painel">
+        <button class="cb-avatar" id="cb-avatar" aria-label="Você" title="Você"></button>
         <div class="cb-energia" aria-label="Energia"><span class="cb-en-ico"></span><div class="cb-en-barra"><div class="cb-en-preench"></div><b class="cb-en-num"></b></div></div>
         <span class="cb-pilha" title="Cartas no monte"></span>
         <button class="cb-fim-turno" id="cb-fim-turno">Encerrar<br>turno</button>
@@ -296,6 +354,8 @@ const Batalha = (()=>{
     $b('#cb-fim-turno').addEventListener('click',encerrar);
     $b('#cb-desistir').addEventListener('click',desistir);
     $b('#cb-cfg').addEventListener('click',()=>abrirConfig(true));
+    $b('#cb-avatar').addEventListener('click',()=>{ const cl=B.classe.j&&CLASSES[B.classe.j];
+      abrirFolha(`${state.avatar.rosto} ${state.avatar.nome||'Você'}`, cl?`<p><b>${cl.icone} ${cl.nome}</b></p><p>${cl.desc}</p><p class="dica">Cartas fora da sua classe mostram a % com que funcionam.</p>`:'<p>Luta do tutorial: sem classe.</p>'); });
     const lg=$b('.cb-log'); lg.addEventListener('click',abrirHistorico);
     lg.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); abrirHistorico(); } });
   }
@@ -324,7 +384,12 @@ const Batalha = (()=>{
     $b('#cb-res-j').textContent=est.rj?`🐱 reserva ×${est.rj}`:'';
     $b('#cb-res-i').textContent=est.ri?`🐱 reserva ×${est.ri}`:'';
     const enMax=Math.max(B.energiaTurno.j, est.en.j);
-    if(!$b('.cb-en-ico').innerHTML) $b('.cb-en-ico').innerHTML=ICO('energia');
+    if(!$b('.cb-en-ico').innerHTML){
+      const cl=B.classe.j&&CLASSES[B.classe.j];
+      $b('.cb-en-ico').innerHTML=!cl||B.classe.j==='guerreiro'?ICO('energia'):`<span class="cb-en-emo">${cl.rIco}</span>`;
+      const av=$b('#cb-avatar'); av.style.setProperty('--cc',cl?cl.cor:'#777');
+      av.innerHTML=`${ctxLuta.tutorial?'🧑':state.avatar.rosto}<span>${cl?cl.icone:'📘'}</span>`;
+    }
     $b('.cb-en-preench').style.width=(est.en.j/enMax*100)+'%';
     $b('.cb-en-num').textContent=`${est.en.j}/${enMax}`;
     $b('.cb-pilha').innerHTML=`<img class="cb-verso" src="img/cartas/verso.jpg" alt="" /><b>${B.pilha.j.length}</b><span class="cb-cem" title="Cemitério: volta embaralhado quando o monte zerar">🪦${B.desc.j.length}</span>${B.exilio.j.length?`<span class="cb-cem" title="Exiladas usadas nesta luta">🌀${B.exilio.j.length}</span>`:''}`;
@@ -423,7 +488,7 @@ const Batalha = (()=>{
     if(minhaVez){
       const validos=[];
       const c=sel.carta!=null?CARTAS[B.mao.j[sel.carta]]:null;
-      if(c && c.ator && !sel.ator) B.campo.j.forEach((u,i)=>{ if(Motor.podeAgir(B,u)) validos.push('j'+i); });
+      if(c && c.ator && !sel.ator) B.campo.j.forEach((u,i)=>{ if(usa(c,u)) validos.push('j'+i); });
       else if(c && c.alvo==='aliado') B.campo.j.forEach((u,i)=>{ if(Motor.vivo(u)) validos.push('j'+i); });
       else if((c && c.alvo==='inimigo') || (sel.ator && !c && !sel.trocar)){
         const vs=(c&&c.tipo!=='ataque') ? B.campo.i.filter(Motor.vivo) : Motor.alvosValidos(B,'j');
@@ -448,7 +513,7 @@ const Batalha = (()=>{
     } else acoes.innerHTML='';
     // mão
     const mao=$b('.cb-mao');
-    mao.innerHTML=B.mao.j.map((id,i)=>cartaHTML(id,{custoOk:CARTAS[id].custo<=B.energia.j,attrs:`data-i="${i}" tabindex="0" role="button"`}).replace('class="carta-jogo ',`class="carta-jogo ${sel.carta===i?'escolhida ':''}`)).join('')
+    mao.innerHTML=B.mao.j.map((id,i)=>cartaHTML(id,{efic:Motor.eficacia(B.classe.j,id),custoOk:CARTAS[id].custo<=B.energia.j,attrs:`data-i="${i}" tabindex="0" role="button"`}).replace('class="carta-jogo ',`class="carta-jogo ${sel.carta===i?'escolhida ':''}`)).join('')
       || `<p class="cb-mao-vazia">${B.lado==='j'&&!B.fim?'Sem cartas na mão.':''}</p>`;
     mao.classList.toggle('travada',!minhaVez);
     leque(mao);
@@ -490,10 +555,10 @@ const Batalha = (()=>{
     const c=CARTAS[B.mao.j[i]];
     if(c.custo>B.energia.j){ toast(`Precisa de ${c.custo} ⚡.`,'erro'); return; }
     Som.clique();
-    const ator=sel.ator && Motor.podeAgir(B,sel.ator) ? sel.ator : null;
+    const ator=sel.ator && usa(c,sel.ator) ? sel.ator : null;
     sel={carta:i, ator:c.ator?ator:null};
     if(c.ator && !sel.ator){ // um gato só pode agir? ele faz
-      const p=B.campo.j.filter(u=>Motor.podeAgir(B,u));
+      const p=B.campo.j.filter(u=>usa(c,u));
       if(!p.length){ sel={}; toast('Todos os seus gatos já agiram.','erro'); atualizarControles(); return; }
       if(p.length===1) sel.ator=p[0];
     }
@@ -505,7 +570,7 @@ const Batalha = (()=>{
     const u=B.campo[lado][i]; if(!Motor.vivo(u)) return;
     const c=sel.carta!=null?CARTAS[B.mao.j[sel.carta]]:null;
     if(lado==='j'){
-      if(c && c.ator && !sel.ator){ if(!Motor.podeAgir(B,u)) return toast('Esse gato já agiu.','erro');
+      if(c && c.ator && !sel.ator){ if(!usa(c,u)) return toast('Esse gato já agiu.','erro');
         sel.ator=u; if(c.alvo==='nenhum') executar(()=>Motor.jogarCarta(B,sel.carta,u,null)); else { Som.clique(); atualizarControles(); } return; }
       if(c && c.alvo==='aliado'){ executar(()=>Motor.jogarCarta(B,sel.carta,null,u)); return; }
       if(c) sel={};
