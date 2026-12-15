@@ -193,6 +193,32 @@ Plano: (1) Motor com os 3 custos + rota nos gatos + pool de cartas por rota (~10
 (2) montagem de baralho filtrada pelas rotas do time; (3) rebalancear com IA x IA; (4) modo roguelike;
 (5) atualizar ARTE_PIXEL.md com os prompts das cartas novas.
 
+## Mecânica de baralho explicada pelo jogador (15/12), base no Night of the Full Moon (só a mecânica)
+
+**Zonas da luta:** Monte (compra) · Mão · Cemitério (descarte) · Exílio · Mesa (equipamentos).
+- **Compra:** todo turno compra 5 (padrão; efeitos raros mudam isso). O monte é embaralhado no início de cada luta.
+- **Fim do turno:** a mão inteira vai pro cemitério, usada ou não (o motor já faz isso).
+- **Monte acabando:** se sobrarem menos de 5 no monte, a mão vem só com o que sobrou (é "aí que mora o perigo").
+  O cemitério só volta embaralhado quando o monte chega a **0**. **DIFERENTE do motor atual**: hoje `comprar()`
+  reembaralha o cemitério no meio da compra pra completar 5. Mudar.
+- **Equipamento:** ao equipar, a carta fica na **mesa** (no gato) e sai do ciclo: não vai pro cemitério nem volta
+  pro monte. **DIFERENTE do motor atual**: hoje `jogarCarta()` manda tudo pro cemitério e dá pra comprar o mesmo
+  equipamento de novo. Inimigos podem ter cartas que quebram equipamento (sai da luta).
+- **Exiladas** (embaralham no monte como qualquer carta; não usada no turno = cemitério normal):
+  - **Uso único:** usou, vai pro exílio até o fim **desta luta**; na próxima luta está no baralho de novo.
+  - **Permanente:** bem apelona; usou, **some da coleção** (queima). Vem **só da loja** (consumível).
+  - Limite: baralho de 15 + até **5 exiladas** = 20.
+  - Não precisa de "duas mãos": é uma mão só; exílio é só mais uma zona.
+- **Fichas (cópias temporárias):** efeito tipo "atacou com ataque básico, ganha uma cópia dele" — a cópia não
+  vai pro cemitério nem pro monte, some depois de usada, e cópia não gera cópia.
+- **Roubo de vida:** cura uma parte do dano causado.
+- **Ferreiro:** melhora carta em 3 níveis (ex.: 5 em si/10 no inimigo → 10/20 → 15/25-30). Entra nas cidades do mapa.
+- No jogo de referência o ataque básico é carta de custo 0; aqui o ataque básico é a Patinha de cada gato (decidir se continua custando 1 ⚡).
+
+**CONFLITO A DECIDIR:** em 12/12 ficou "cada gato tem rota (guerreiro/arqueiro/mago)"; em 13/12 ele propôs
+**classe no avatar (dono)**, com eficácia reduzida fora da classe (proposta: 100/50/25%). Perguntar qual vale
+(sugestão: classe no avatar define as cartas; gatos continuam com atributos/habilidades próprias).
+
 ## Pedidos do jogador em 11/12 (noite)
 
 **Status (v0.5.0):** itens 1 a 6 FEITOS. Falta: arte das cartas (ele gera com os prompts do ARTE_PIXEL.md),
