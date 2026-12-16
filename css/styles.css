@@ -682,8 +682,20 @@ html.sem-anim .nuvem{animation:none}
 
 /* ---- luta: botões do topo, contador de cartas, ⓘ, folha (histórico/ficha) ---- */
 .cb-botoes-topo{display:flex;gap:6px;flex:0 0 auto}
-.cb-cartas-i{position:absolute;right:8px;bottom:0;display:flex;align-items:center;gap:4px;font-weight:900;font-size:.78rem;color:#e8d6ac;text-shadow:0 1px 3px #000}
+.cb-cartas-i{position:absolute;right:8px;bottom:0;background:none;border:0;padding:2px 4px;cursor:pointer;font-family:inherit;display:flex;align-items:center;gap:4px;font-weight:900;font-size:.78rem;color:#e8d6ac;text-shadow:0 1px 3px #000}
 .cb-verso.mini{width:16px;height:auto;border-radius:2px}
+.cb-cl-i{font-size:.9rem}
+/* mão do adversário: cartas viradas em leque no alto da placa dele */
+.cb-mao-i{position:absolute;left:50%;top:-8px;transform:translateX(-50%);height:28px;width:140px;pointer-events:none;z-index:1}
+.cb-verso-i{position:absolute;left:50%;top:0;width:19px;border-radius:2px;box-shadow:0 1px 3px rgba(0,0,0,.6);
+  transform:translateX(calc(-50% + var(--k)*13px)) rotate(calc(var(--k)*8deg));transform-origin:50% 140%;transition:transform .25s}
+/* carta jogada pelo adversário aparecendo no meio do campo */
+.cb-revela{position:absolute;left:50%;top:30%;z-index:30;pointer-events:none;transform:translate(-50%,-50%);perspective:600px}
+.cb-revela-in{width:108px;animation:revela var(--dur,1100ms) ease both}
+.cb-revela-in .carta-jogo,.cb-revela-in>*{width:100%}
+@keyframes revela{0%{transform:translateY(-90px) scale(.3) rotateY(180deg);opacity:0}25%{transform:translateY(0) scale(1) rotateY(0);opacity:1}80%{transform:scale(1);opacity:1}100%{transform:scale(.85) translateY(10px);opacity:0}}
+html.sem-anim .cb-revela-in{animation:none;opacity:1}
+.fase-bar{display:block;margin-top:2px}
 .cb-cem{font-size:.72rem;opacity:.85;font-weight:800;margin-left:3px}
 .cb-log{cursor:pointer}
 .cb-log::after{content:'📜 histórico';font-size:.6rem;opacity:.45;letter-spacing:.5px}

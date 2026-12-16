@@ -3,7 +3,7 @@
    Adicionar gato novo = 1 entrada em CATS + a imagem em img/ (ver GATOLAND_NOTES.md).
    ========================================================================= */
 
-const APP_VERSION = '0.6.1';
+const APP_VERSION = '0.6.2';
 
 const CONFIG = {
   energiaMax: 10, energiaInicial: 10, custoGiro: 1,
@@ -295,11 +295,11 @@ const CAMPANHA = [
   { nome:'Planície Gelada', inimigos:['soneca','timido','serio'],          nivel:1, forca:0.8,  ia:0, premio:{racao:3, energia:2, carta:'miado'} },
   { nome:'Praia Nevada',    inimigos:['banho','bagre','bolado'],           nivel:1, forca:1,    ia:0, premio:{racao:3, energia:2, carta:'novelo'} },
   { nome:'Cerejal',         inimigos:['sorriso','timido','banho'],         nivel:1, forca:1.05, ia:1, premio:{racao:4, energia:3, carta:'peitoral'} },
-  { nome:'Floresta Densa',  inimigos:['lele','bagre','bolado'],            nivel:1, forca:1.1,  ia:1, premio:{racao:4, energia:3, carta:'guia'} },
-  { nome:'Savana',          inimigos:['doido','ble','serio'],              nivel:2, forca:0.85, ia:1, premio:{racao:5, energia:3, carta:'bola'}, chefe:true, reservas:['bolado'] },
+  { nome:'Floresta Densa',  inimigos:['lele','bagre','bolado'],            nivel:1, forca:1.02, ia:1, premio:{racao:4, energia:3, carta:'guia'} },
+  { nome:'Savana',          inimigos:['doido','ble','serio'],              nivel:2, forca:0.8,  ia:1, premio:{racao:5, energia:3, carta:'bola'}, chefe:true, reservas:['bolado'] },
   { nome:'Vale',            inimigos:['zoio','sorriso','soneca'],          nivel:2, forca:1,    ia:1, premio:{racao:5, energia:4, carta:'sache'}, reservas:['timido'] },
-  { nome:'Taiga Nevada',    inimigos:['romantico','doido','ble'],          nivel:2, forca:1,    ia:2, premio:{racao:6, energia:4, carta:'pena'}, reservas:['serio'] },
-  { nome:'Montanhas',       inimigos:['gritante','zoio','lele'],           nivel:3, forca:0.95, ia:2, premio:{racao:6, energia:5, carta:'duplo'}, reservas:['bagre','banho'] },
+  { nome:'Taiga Nevada',    inimigos:['romantico','doido','ble'],          nivel:2, forca:0.88,   ia:2, premio:{racao:6, energia:4, carta:'pena'}, reservas:['serio'] },
+  { nome:'Montanhas',       inimigos:['gritante','zoio','lele'],           nivel:3, forca:0.86, ia:2, premio:{racao:6, energia:5, carta:'duplo'}, reservas:['bagre','banho'] },
   { nome:'Picos Gelados',   inimigos:['inteligente','romantico','gritante'],nivel:3, forca:0.95, ia:2, premio:{racao:8, energia:6, carta:'erva'}, reservas:['sorriso','doido'] },
   { nome:'Castelo da Lua',  inimigos:['ibuprofeno','olhudo','inteligente'],nivel:3, forca:0.9,  ia:2, premio:{racao:12,energia:10,carta:'rugido'}, chefe:true, reservas:['gritante','romantico'], energia:4 },
 ];

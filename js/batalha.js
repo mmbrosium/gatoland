@@ -284,7 +284,9 @@ const Batalha = (()=>{
     const venc=i<state.campanha.fase, nm=nivelMedio();
     const premio = venc ? premioTexto(PREMIO_REPETIR) : premioTexto(f.premio);
     const inim=[...f.inimigos,...(f.reservas||[])];
+    const bi=baralhoDaFase(i), cl=bi.classe&&CLASSES[bi.classe];
     return `<small>${f.reservas?`+${f.reservas.length} reserva${f.reservas.length>1?'s':''} · `:''}prêmio: ${premio}</small>
+      <small class="fase-bar">🃏 Baralho de ${bi.cartas.length} cartas · ${cl?`${cl.icone} ${cl.nome}`:'sem classe'}</small>
       <div class="fase-inim">${inim.map(id=>molduraHTML(gatoPorId(id),false)).join('')}</div>
       ${venc ? `<div class="fase-nivel"><button class="btn-mini" data-fase="${i}" data-nv="${f.nivel}">Nv ${f.nivel} <small>original</small></button><button class="btn-mini" data-fase="${i}" data-nv="${nm}">Nv ${nm} <small>seu time</small></button></div>`
              : `<button class="btn-mini btn-lutar" data-fase="${i}" data-nv="${f.nivel}">Lutar!</button>`}`;
@@ -354,7 +356,8 @@ const Batalha = (()=>{
     const timeJ=deck.map(id=>({cat:gatoPorId(id), nivel:nivelDoGato(id)}));
     const timeI=[...f.inimigos,...(f.reservas||[])].map(id=>({cat:gatoPorId(id), nivel}));
     arrumarBaralhos();
-    B=Motor.criar({timeJ, timeI, baralhoJ:[...state.baralho,...state.exiladas], baralhoI:BARALHO_IA[f.ia||0], forcaI:f.forca||1, energiaI:f.energia||ENERGIA_TURNO, classeJ:state.avatar.classe, melhoriasJ:{...state.melhorias}});
+    const bi=baralhoDaFase(iFase);
+    B=Motor.criar({timeJ, timeI, baralhoJ:[...state.baralho,...state.exiladas], baralhoI:bi.cartas, classeI:bi.classe, forcaI:f.forca||1, energiaI:f.energia||ENERGIA_TURNO, classeJ:state.avatar.classe, melhoriasJ:{...state.melhorias}});
     ctxLuta={iFase,nivel,f}; sel={}; visto=0; travado=false;
     montarArena();
     abrirTela();
@@ -424,9 +427,10 @@ const Batalha = (()=>{
       </div>
       <div class="cb-campo">
         <div class="cb-placa cb-placa-i">
+          <div class="cb-mao-i" aria-hidden="true"></div>
           <div class="cb-lado cb-i">${[0,1,2].map(i=>slotHTML('i',i)).join('')}</div>
           <div class="cb-res" id="cb-res-i"></div>
-          <div class="cb-cartas-i" id="cb-cartas-i" title="Cartas do adversário: monte e cemitério"></div>
+          <button class="cb-cartas-i" id="cb-cartas-i" aria-label="Cartas do adversário" title="Cartas do adversário"></button>
         </div>
         <div class="cb-log" aria-live="polite" role="button" tabindex="0" title="Toque pra ver tudo o que aconteceu"></div>
         <div class="cb-placa cb-placa-j">
@@ -458,6 +462,7 @@ const Batalha = (()=>{
     $b('#cb-dica').addEventListener('click',darDica);
     $b('#cb-pocao').hidden = !!ctxLuta.tutorial;
     $b('#cb-pocao').addEventListener('click',abrirPocoes);
+    $b('#cb-cartas-i').addEventListener('click',abrirCartasInimigo);
     $b('#cb-avatar').addEventListener('click',()=>{ const cl=B.classe.j&&CLASSES[B.classe.j];
       abrirFolha(`${state.avatar.rosto} ${state.avatar.nome||'Você'}`, cl?`<p><b>${cl.icone} ${cl.nome}</b></p><p>${cl.desc}</p><p class="dica">Cartas fora da sua classe mostram a % com que funcionam.</p>`:'<p>Luta do tutorial: sem classe.</p>'); });
     const lg=$b('.cb-log'); lg.addEventListener('click',abrirHistorico);
@@ -484,7 +489,10 @@ const Batalha = (()=>{
       el.classList.toggle('agiu',lado==='j' && u.agiu && u.hp>0);
     });
     if(est.cartas){ const ci=est.cartas.i;
-      $b('#cb-cartas-i').innerHTML=`<img class="cb-verso mini" src="img/cartas/verso.jpg" alt="" /><b>${ci.pilha}</b><span class="cb-cem" title="Cemitério">🪦 ${ci.desc}</span>`; }
+      const cl=B.classe.i&&CLASSES[B.classe.i];
+      $b('#cb-cartas-i').innerHTML=`${cl?`<span class="cb-cl-i" title="${cl.nome}">${cl.icone}</span>`:''}<img class="cb-verso mini" src="img/cartas/verso.jpg" alt="" /><b>${ci.pilha}</b><span class="cb-cem">🪦${ci.desc}</span>${ci.exilio?`<span class="cb-cem">🌀${ci.exilio}</span>`:''}`;
+      const mi=$b('.cb-mao-i');
+      if(mi.children.length!==ci.mao){ mi.innerHTML=Array.from({length:ci.mao},(_,k)=>`<img class="cb-verso-i" style="--k:${k-(ci.mao-1)/2}" src="img/cartas/verso.jpg" alt="" />`).join(''); } }
     $b('#cb-res-j').textContent=est.rj?`🐱 reserva ×${est.rj}`:'';
     $b('#cb-res-i').textContent=est.ri?`🐱 reserva ×${est.ri}`:'';
     const enMax=Math.max(B.energiaTurno.j, est.en.j);
@@ -518,13 +526,36 @@ const Batalha = (()=>{
       if(p.tipo==='golpe'&&elT){ elT.classList.remove('leva'); void elT.offsetWidth; elT.classList.add('leva'); flutuar(elT,'-'+p.valor,'dano'); Som.golpe(); vibrar(12); }
       if(p.tipo==='cura'&&elT){ flutuar(elT,'+'+p.valor,'cura'); Som.cura(); }
       if(p.tipo==='erro'&&elT) flutuar(elT,'errou!','erro');
-      if(p.tipo==='carta') Som.carta();
+      if(p.tipo==='carta'){ Som.carta(); if(p.lado==='i'&&p.carta) revelar(p.carta); }
       if(p.tipo==='entra'&&elT){ elT.classList.remove('entra'); void elT.offsetWidth; elT.classList.add('entra'); }
       const doAdversario = p.lado==='i' || (p.ator&&p.ator.lado==='i') || (!rapido && p.tipo!=='turno');
       const ms = p.tipo==='turno' ? 700 : p.tipo==='inicio' ? 250 : doAdversario ? 700 : 320;
       setTimeout(passo, ms*fatorVel());
     };
     passo();
+  }
+
+  /* carta do adversário: sai da mão dele virada e aparece por um instante */
+  function revelar(id){
+    const cb=corpo().querySelector('.cb'); if(!cb) return;
+    cb.querySelectorAll('.cb-revela').forEach(e=>e.remove());
+    const r=document.createElement('div'); r.className='cb-revela';
+    r.style.setProperty('--dur',Math.round(1100*fatorVel())+'ms');
+    r.innerHTML=`<div class="cb-revela-in">${cartaHTML(id,{efic:eficacia(B.classe.i,id)})}</div>`;
+    cb.appendChild(r); setTimeout(()=>r.remove(),1200*fatorVel()+100);
+  }
+  function abrirCartasInimigo(){
+    if(!B) return;
+    const cl=B.classe.i&&CLASSES[B.classe.i];
+    const usadas=[...B.desc.i,...B.mesa.i,...B.exilio.i], cont={};
+    usadas.forEach(id=>cont[id]=(cont[id]||0)+1);
+    const total=B.pilha.i.length+B.mao.i.length+usadas.length;
+    abrirFolha('🃏 Cartas do adversário',`
+      <p>${cl?`Classe: <b>${cl.icone} ${cl.nome}</b>. ${cl.desc}`:'Esse adversário não tem classe: cartas de classe funcionam pela metade pra ele.'}</p>
+      <p>Baralho de <b>${total}</b> cartas: ✋ ${B.mao.i.length} na mão · 📚 ${B.pilha.i.length} no monte · 🪦 ${B.desc.i.length} no cemitério${B.mesa.i.length?` · ${B.mesa.i.length} equipada${B.mesa.i.length>1?'s':''}`:''}${B.exilio.i.length?` · 🌀 ${B.exilio.i.length} exilada${B.exilio.i.length>1?'s':''}`:''}.</p>
+      <h4>Já jogou nesta luta</h4>
+      ${usadas.length?`<div class="estelar-lista">${Object.entries(cont).map(([id,q])=>`<span class="estelar-chip">${CARTAS[id].icone} ${CARTAS[id].nome} ×${q}</span>`).join('')}</div>`:'<p class="vazio">Nada ainda.</p>'}
+      <p class="dica">A mão dele fica virada pra baixo, como a sua fica pra ele. Quando ele joga uma carta, ela aparece por um instante.</p>`);
   }
 
   const fatorVel=()=>({rapida:.5, turbo:.22}[state.opcoes.velocidade]||1);

@@ -149,6 +149,24 @@ const BARALHO_IA=[
   ['arranhao','arranhao','arranhao','lambida','lambida','caixa','coleira','peitoral','racao','racao','bote','bote','miado','novelo','capacete'],
   ['arranhao','arranhao','lambida','caixa','peitoral','coleira','racao','racao','bote','bote','miado','bola','duplo','erva','garras'],
 ];
+/* baralho de cada fase da campanha: classe do adversário + cartas (id:qtd). Cresce de 12 a 20 cartas. */
+const BARALHO_FASE=[
+  {classe:null,        cartas:{arranhao:4,lambida:2,caixa:2,racao:2,bote:2}},
+  {classe:null,        cartas:{arranhao:4,lambida:2,caixa:2,racao:2,bote:2,coleira:1}},
+  {classe:'guerreiro', cartas:{arranhao:3,investida:2,erguido:1,lambida:2,caixa:1,racao:2,bote:2,coleira:1}},
+  {classe:'arqueiro',  cartas:{arranhao:3,flecha:2,mira:1,leve:1,lambida:2,caixa:1,racao:2,bote:2,guia:1}},
+  {classe:'guerreiro', cartas:{arranhao:4,investida:2,erguido:1,grito:1,lambida:2,racao:2,bote:2,peitoral:1,tempestade:1}},
+  {classe:'mago',      cartas:{arranhao:3,faisca:2,maldicao:2,arcana:1,lambida:1,caixa:1,racao:2,bote:2,miado:1,novelo:1}},
+  {classe:'arqueiro',  cartas:{arranhao:3,flecha:2,saraivada:1,mira:1,leve:1,lambida:2,caixa:1,racao:2,bote:2,duplo:1,novelo:1}},
+  {classe:'guerreiro', cartas:{arranhao:3,investida:1,sangue:1,berserk:1,erguido:1,grito:1,lambida:2,caixa:1,racao:2,bote:2,duplo:1,bola:1,emboscada:1}},
+  {classe:'mago',      cartas:{arranhao:2,faisca:2,maldicao:1,gelo:1,arcana:1,estrelas:1,cristal:1,lambida:2,racao:2,bote:2,duplo:1,erva:1,folego:1}},
+  {classe:'mago',      cartas:{arranhao:2,faisca:2,gelo:2,maldicao:1,arcana:1,estrelas:1,cristal:1,lambida:2,racao:2,bote:2,duplo:1,garras:1,rugido:1,miado:1,bencao:1}},
+];
+function baralhoDaFase(i){
+  const d=BARALHO_FASE[i]; if(!d) return {classe:null, cartas:[...BARALHO_IA[(CAMPANHA[i]||{}).ia||0]]};
+  const a=[]; for(const [id,q] of Object.entries(d.cartas)) for(let k=0;k<q;k++) a.push(id);
+  return {classe:d.classe, cartas:a};
+}
 function cartasIniciais(){ const o={}; BARALHO_INICIAL.forEach(id=>o[id]=(o[id]||0)+1); return o; }
 function cartaAleatoria(){ // pesos por raridade (baú das missões)
   const peso={comum:55,raro:30,epico:12,lendario:3}, ids=Object.keys(CARTAS).filter(id=>CARTAS[id].exilio!=='permanente');
@@ -195,17 +213,18 @@ const Motor=(()=>{
   const vivo=u=>u&&u.hp>0;
 
   /* cria a luta. timeX = [{cat,nivel}] (3 em campo + reservas), baralhoX = ids de cartas */
-  function criar({timeJ, timeI, baralhoJ, baralhoI, forcaI=1, energiaI=ENERGIA_TURNO, classeJ=null, melhoriasJ=null}){
+  function criar({timeJ, timeI, baralhoJ, baralhoI, forcaI=1, energiaI=ENERGIA_TURNO, classeJ=null, melhoriasJ=null, classeI=null}){
     const mk=(t,l,f)=>t.map(g=>unidade(g.cat,g.nivel,l,f));
     const tj=mk(timeJ,'j',1), ti=mk(timeI,'i',forcaI);
     const B={ campo:{j:tj.slice(0,3), i:ti.slice(0,3)}, reserva:{j:tj.slice(3), i:ti.slice(3)}, todos:{j:tj, i:ti},
       pilha:{j:embaralhar([...baralhoJ]), i:embaralhar([...baralhoI])}, mao:{j:[],i:[]}, desc:{j:[],i:[]}, mesa:{j:[],i:[]}, exilio:{j:[],i:[]}, queimadas:{j:[],i:[]},
-      energia:{j:0,i:0}, energiaTurno:{j:ENERGIA_TURNO,i:energiaI}, lado:'j', rodada:1, ev:[], fim:null, ultimaAtiva:null, classe:{j:classeJ,i:null}, melhor:{j:melhoriasJ||{},i:{}}, pocaoUsada:false };
+      energia:{j:0,i:0}, energiaTurno:{j:ENERGIA_TURNO,i:energiaI}, lado:'j', rodada:1, ev:[], fim:null, ultimaAtiva:null, classe:{j:classeJ,i:classeI}, melhor:{j:melhoriasJ||{},i:{}}, pocaoUsada:false };
     log(B,'A batalha começou!',{tipo:'inicio'});
     for(const l of ['j','i']) for(const u of B.campo[l]){
       if(u.e.medo){ for(const x of vivos(B,outro(l))) x.ef.medo={...u.e.medo}; log(B,`${nome(u)} assusta o time adversário (-${u.e.medo.v} de defesa)!`,{ator:ref(B,u),tipo:'efeito'}); }
       if(u.e.furia){ for(const x of vivos(B,l)) x.ef.furia={...u.e.furia}; log(B,`${nome(u)} anima o time (+${u.e.furia.v} de ataque)!`,{ator:ref(B,u),tipo:'efeito'}); }
     }
+    comprar(B,'i',MAO_MAX); // a mão do adversário fica virada na mesa durante o seu turno
     iniciarTurno(B,'j');
     return B;
   }
@@ -220,7 +239,7 @@ const Motor=(()=>{
       st:[u.atordoado&&'💫',u.hipnose&&'🌀',u.distraido&&'🧶',u.ef.veneno&&'🤢',u.ef.furia&&'🔥',u.ef.fraco&&'🥀',(u.ef.medo||u.ef.pena||u.ef.charme)&&'😨',u.ef.lento&&'🐌',u.garras&&'🔪'].filter(Boolean)}:null;
     return {j:B.campo.j.map(f), i:B.campo.i.map(f), rj:B.reserva.j.filter(vivo).length, ri:B.reserva.i.filter(vivo).length,
       en:{...B.energia}, mao:B.mao.j.length, pilha:B.pilha.j.length,
-      cartas:{j:{pilha:B.pilha.j.length,desc:B.desc.j.length,mao:B.mao.j.length,exilio:B.exilio.j.length}, i:{pilha:B.pilha.i.length,desc:B.desc.i.length,mao:B.mao.i.length}}};
+      cartas:{j:{pilha:B.pilha.j.length,desc:B.desc.j.length,mao:B.mao.j.length,exilio:B.exilio.j.length}, i:{pilha:B.pilha.i.length,desc:B.desc.i.length,mao:B.mao.i.length,exilio:B.exilio.i.length}}};
   }
   function log(B,txt,extra={}){ B.ev.push({txt,...extra,est:foto(B)}); }
 
@@ -377,7 +396,7 @@ const Motor=(()=>{
     if(B.fim) return;
     const l=B.lado;
     B.desc[l].push(...B.mao[l]); B.mao[l]=[];
-    if(l==='j'){ iniciarTurno(B,'i'); jogarIA(B,'i'); if(!B.fim){ B.desc.i.push(...B.mao.i); B.mao.i=[]; fimDeRodada(B); iniciarTurno(B,'j'); } }
+    if(l==='j'){ iniciarTurno(B,'i'); jogarIA(B,'i'); if(!B.fim){ B.desc.i.push(...B.mao.i); B.mao.i=[]; comprar(B,'i',MAO_MAX); fimDeRodada(B); iniciarTurno(B,'j'); } }
   }
 
   /* ---- ações (retornam string de erro ou null) ---- */
@@ -524,6 +543,43 @@ const Motor=(()=>{
       if(mata.length) return mata[0];
       return Math.random()<.7 ? ts.slice().sort((a,b)=>(a.hp+a.escudo)-(b.hp+b.escudo))[0] : ts[Math.floor(Math.random()*ts.length)]; };
     const temCarta=id=>B.mao[l].indexOf(id);
+    /* cartas de classe e exiladas: decide pelo efeito (fx) em vez do nome */
+    const especial=()=>{
+      const prt=prontos(), cl=B.classe&&B.classe[l];
+      const forteAt=()=>vivos(B,l).slice().sort((x,y)=>atkDe(y)-atkDe(x))[0];
+      const ids=[...new Set(B.mao[l])].filter(id=>{ const c=CARTAS[id]; return (c.fx||c.exilio||(c.classe&&c.tipo==='equip')) && c.custo<=B.energia[l] && eficacia(cl,id)>=.5; })
+        .sort((a,b)=>CARTAS[b].custo-CARTAS[a].custo);
+      for(const id of ids){
+        const c=CARTAS[id], fx=c.fx||{}; let at=null, alvo=null;
+        if(c.ator){ at=c.naoGasta?(prt[0]||forteAt()):prt[0]; if(!at) continue;
+          if(fx.berserk && at.hp/at.max>.6) continue;
+          if(fx.autoDano && at.hp/at.max<.35) continue; }
+        if(c.tipo==='equip'){
+          if(B.energia[l]-c.custo<Math.min(1,prt.length)) continue;
+          alvo=vivos(B,l).filter(x=>!x.eq[id]).sort((x,y)=>atkDe(y)-atkDe(x))[0];
+        } else if(c.alvo==='aliado'){
+          if(fx.cura||id==='folego') alvo=ferido(id==='folego'?.4:.5);
+          else if(fx.escudo){ const f=ferido(.65); alvo=f&&!f.escudo?f:null; }
+          else if(fx.garras){ if(B.energia[l]-c.custo<1) continue; alvo=prt.find(u=>!u.garras)||null; }
+          else if(fx.esquiva){ const f=ferido(.7); alvo=f&&!f.ef.esquiva?f:null; }
+        } else if(c.alvo==='inimigo'){
+          const ts=inim(); if(!ts.length) continue;
+          if(fx.debuff) alvo=ts.filter(t=>!t.ef.fraco).sort((a,b)=>atkDe(b)-atkDe(a))[0];
+          else if(fx.atordoa) alvo=ts.filter(t=>!t.atordoado&&!imune(t)).sort((a,b)=>atkDe(b)-atkDe(a))[0];
+          else if(fx.fixo) alvo=ts.slice().sort((a,b)=>(a.hp+a.escudo)-(b.hp+b.escudo))[0];
+          else alvo=escolherAlvo(at||prt[0]||forteAt(), fx.dano||c.mult||1);
+        } else { // sem alvo
+          const n=inim().length;
+          if(fx.buffTime && prt.length<2) continue;
+          if((fx.todos||fx.fixoTodos||id==='tempestade') && n<2) continue;
+          if(id==='bencao' && vivos(B,l).filter(a=>a.hp/a.max<.6).length<2) continue;
+          if(!n && id!=='banquete' && id!=='bencao') continue;
+        }
+        if(c.alvo!=='nenhum' && !alvo) continue;
+        if(jogarCarta(B,B.mao[l].indexOf(id),at,alvo)===null) return true;
+      }
+      return false;
+    };
     let guarda=40;
     while(!B.fim && guarda--){
       const en=B.energia[l], mao=B.mao[l], prt=prontos();
@@ -542,6 +598,7 @@ const Motor=(()=>{
         if(a && jogarCarta(B,i,null,a)===null){ equipou=true; break; }
       }
       if(equipou) continue;
+      if(especial()) continue;
       if(prt.length>=2 && en>=3 && tenta('erva')) continue;
       const jaAgiu=vivos(B,l).find(u=>u.agiu&&!u.atordoado);
       if(jaAgiu && prt.length===0 && en>=2 && tenta('sache',null,jaAgiu)) continue;
