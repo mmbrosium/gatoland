@@ -129,3 +129,26 @@ pocao_forca - um frasco de vidro com líquido laranja e um bracinho musculoso de
 pocao_energia - um frasco fino com líquido amarelo elétrico e um raio dentro
 pocao_pedra - um frasco quadrado com líquido cinza e pedrinhas flutuando
 ```
+
+## Retratos do avatar (v0.6.3, hoje com emoji)
+
+8 retratos de busto pro "Você" (aparecem na aba Você e no canto da luta, dentro de um círculo). Arquivo: `img/avatar/<id>.png`. Pra ligar: pôr o id em `RETRATOS_PRONTOS` no `js/batalha.js`. Fundo cinza liso serve (o script recorta). Rosto bem centralizado, olhando pra frente, ombros cortados embaixo: o círculo corta os cantos.
+
+**Prompt inicial:**
+```
+Pixel art 48x48 de retrato de busto de personagem de RPG medieval fofo, olhando pra frente, rosto centralizado, ombros cortados embaixo, fundo cinza liso, contorno escuro de 1 pixel, no máximo 16 cores, luz vindo de cima à esquerda, sem texto, pixels nítidos. Gere um retrato separado para cada linha abaixo (nome - descrição):
+```
+**Bloco 1/2**
+```
+cavaleira - jovem de cabelo ruivo curto, armadura de placas com detalhe dourado, um band-aid no nariz, sorriso confiante
+barbudo - guerreiro grandão de barba castanha trançada, elmo com chifrinhos, cicatriz na bochecha, pelo de gato grudado na roupa
+maga - moça de cabelo roxo comprido, chapéu pontudo azul-noite com estrelinhas, um brinco de lua
+sabio - mago velhinho de barba branca enorme, óculos redondos, capuz roxo, um gatinho espiando do ombro
+arqueira - garota de trança loira, capuz verde de caçadora, uma pena atrás da orelha, sardas
+```
+**Bloco 2/2**
+```
+ranger - elfo de cabelo prateado, orelhas pontudas, capa verde-musgo, olhar sério, arco no ombro
+menino - garotinho de cabelo bagunçado, cachecol vermelho, bochechas rosadas, segurando um peixe
+vovo - vovó de coque branco, xale de crochê lilás, óculos na ponta do nariz, sorriso gentil
+```

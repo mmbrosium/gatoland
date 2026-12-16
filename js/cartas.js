@@ -161,7 +161,23 @@ const BARALHO_FASE=[
   {classe:'guerreiro', cartas:{arranhao:3,investida:1,sangue:1,berserk:1,erguido:1,grito:1,lambida:2,caixa:1,racao:2,bote:2,duplo:1,bola:1,emboscada:1}},
   {classe:'mago',      cartas:{arranhao:2,faisca:2,maldicao:1,gelo:1,arcana:1,estrelas:1,cristal:1,lambida:2,racao:2,bote:2,duplo:1,erva:1,folego:1}},
   {classe:'mago',      cartas:{arranhao:2,faisca:2,gelo:2,maldicao:1,arcana:1,estrelas:1,cristal:1,lambida:2,racao:2,bote:2,duplo:1,garras:1,rugido:1,miado:1,bencao:1}},
+  /* Ato II: 20 cartas */
+  {classe:'arqueiro',  cartas:{arranhao:2,flecha:3,saraivada:1,tripla:1,mira:1,leve:1,aljava:1,lambida:2,caixa:1,racao:2,bote:2,duplo:1,novelo:1,guia:1}},
+  {classe:'mago',      cartas:{arranhao:2,faisca:2,maldicao:2,gelo:1,arcana:1,estrelas:1,cristal:1,lambida:2,racao:2,bote:2,duplo:1,pena:1,miado:1,folego:1}},
+  {classe:'guerreiro', cartas:{arranhao:2,investida:2,sangue:1,berserk:1,erguido:1,grito:1,vampira:1,lambida:2,caixa:1,racao:2,bote:2,duplo:1,rugido:1,emboscada:1,tempestade:1}},
+  {classe:'arqueiro',  cartas:{arranhao:2,flecha:3,saraivada:1,tripla:1,mira:1,leve:1,aljava:1,lambida:2,caixa:1,racao:2,bote:2,duplo:1,sache:1,erva:1}},
+  {classe:'guerreiro', cartas:{arranhao:2,investida:2,sangue:1,berserk:1,erguido:1,grito:1,vampira:1,lambida:2,caixa:1,racao:2,bote:2,duplo:1,rugido:1,bola:1,bencao:1}},
 ];
+/* regras especiais de chefes (e de alguns adversários): mudam a luta inteira */
+const REGRAS={
+  pelagem:{nome:'Pelagem de inverno', icone:'🧥', desc:'Todo o time dele começa com escudo de 20% da vida.'},
+  bando:  {nome:'Bando unido',        icone:'🐾', desc:'Gato dele que entra da reserva vem com +3 de ataque.'},
+  furia:  {nome:'Fúria de chefe',     icone:'💢', desc:'Quando um gato dele cai abaixo da metade da vida, ganha +4 de ataque por 3 rodadas.'},
+  lua:    {nome:'Lua cheia',          icone:'🌕', desc:'Ele segura 6 cartas na mão em vez de 5.'},
+  ronrom: {nome:'Ronrom eterno',      icone:'💤', desc:'No fim de cada rodada, os gatos dele curam 6% da vida.'},
+  espinhos:{nome:'Pelos de espinho',  icone:'🌵', desc:'Quem bate nos gatos dele leva de volta 20% do dano.'},
+  veloz:  {nome:'Patas ligeiras',     icone:'💨', desc:'Os gatos dele têm +3 de velocidade.'},
+};
 function baralhoDaFase(i){
   const d=BARALHO_FASE[i]; if(!d) return {classe:null, cartas:[...BARALHO_IA[(CAMPANHA[i]||{}).ia||0]]};
   const a=[]; for(const [id,q] of Object.entries(d.cartas)) for(let k=0;k<q;k++) a.push(id);
@@ -213,18 +229,24 @@ const Motor=(()=>{
   const vivo=u=>u&&u.hp>0;
 
   /* cria a luta. timeX = [{cat,nivel}] (3 em campo + reservas), baralhoX = ids de cartas */
-  function criar({timeJ, timeI, baralhoJ, baralhoI, forcaI=1, energiaI=ENERGIA_TURNO, classeJ=null, melhoriasJ=null, classeI=null}){
-    const mk=(t,l,f)=>t.map(g=>unidade(g.cat,g.nivel,l,f));
+  function criar({timeJ, timeI, baralhoJ, baralhoI, forcaI=1, energiaI=ENERGIA_TURNO, classeJ=null, melhoriasJ=null, classeI=null, regraI=null}){
+    const mk=(t,l,f)=>t.map(g=>{ const u=unidade(g.cat,g.nivel,l,f); if(g.hp!=null) u.hp=Math.max(1,Math.round(u.max*g.hp)); return u; });
     const tj=mk(timeJ,'j',1), ti=mk(timeI,'i',forcaI);
+    for(const u of ti){
+      if(regraI==='pelagem') u.escudo+=Math.round(u.max*.2);
+      if(regraI==='espinhos') u.e={...u.e, espinhos:Math.max(u.e.espinhos||0,.2)};
+      if(regraI==='veloz') u.vel+=3;
+    }
     const B={ campo:{j:tj.slice(0,3), i:ti.slice(0,3)}, reserva:{j:tj.slice(3), i:ti.slice(3)}, todos:{j:tj, i:ti},
       pilha:{j:embaralhar([...baralhoJ]), i:embaralhar([...baralhoI])}, mao:{j:[],i:[]}, desc:{j:[],i:[]}, mesa:{j:[],i:[]}, exilio:{j:[],i:[]}, queimadas:{j:[],i:[]},
-      energia:{j:0,i:0}, energiaTurno:{j:ENERGIA_TURNO,i:energiaI}, lado:'j', rodada:1, ev:[], fim:null, ultimaAtiva:null, classe:{j:classeJ,i:classeI}, melhor:{j:melhoriasJ||{},i:{}}, pocaoUsada:false };
+      energia:{j:0,i:0}, energiaTurno:{j:ENERGIA_TURNO,i:energiaI}, lado:'j', rodada:1, ev:[], fim:null, ultimaAtiva:null, classe:{j:classeJ,i:classeI}, melhor:{j:melhoriasJ||{},i:{}}, pocaoUsada:false,
+      regra:{j:null,i:regraI}, maoMax:{j:MAO_MAX,i:regraI==='lua'?MAO_MAX+1:MAO_MAX} };
     log(B,'A batalha começou!',{tipo:'inicio'});
     for(const l of ['j','i']) for(const u of B.campo[l]){
       if(u.e.medo){ for(const x of vivos(B,outro(l))) x.ef.medo={...u.e.medo}; log(B,`${nome(u)} assusta o time adversário (-${u.e.medo.v} de defesa)!`,{ator:ref(B,u),tipo:'efeito'}); }
       if(u.e.furia){ for(const x of vivos(B,l)) x.ef.furia={...u.e.furia}; log(B,`${nome(u)} anima o time (+${u.e.furia.v} de ataque)!`,{ator:ref(B,u),tipo:'efeito'}); }
     }
-    comprar(B,'i',MAO_MAX); // a mão do adversário fica virada na mesa durante o seu turno
+    comprar(B,'i',B.maoMax.i); // a mão do adversário fica virada na mesa durante o seu turno
     iniciarTurno(B,'j');
     return B;
   }
@@ -321,10 +343,13 @@ const Motor=(()=>{
           u.saiu=true;
           const k=B.reserva[l].findIndex(vivo);
           if(k>=0){ const r=B.reserva[l].splice(k,1)[0]; B.campo[l][i]=r; r.agiu=l===B.lado; // quem entra no meio do turno só age no próximo
-            log(B,`${nome(r)} entra na luta no lugar de ${nome(u)}!`,{alvo:{lado:l,idx:i},tipo:'entra'}); }
+            log(B,`${nome(r)} entra na luta no lugar de ${nome(u)}!`,{alvo:{lado:l,idx:i},tipo:'entra'});
+            if(B.regra&&B.regra[l]==='bando'){ r.ef.furia={v:3,r:99}; log(B,`🐾 O bando anima ${nome(r)}: <b>+3 ataque</b>!`,{alvo:{lado:l,idx:i},tipo:'efeito'}); } }
         }
       });
     }
+    for(const l of ['j','i']) if(B.regra&&B.regra[l]==='furia') for(const u of vivos(B,l)) if(!u.enfureceu && u.hp/u.max<.5){
+      u.enfureceu=true; u.ef.furia={v:4,r:3}; log(B,`💢 ${nome(u)} se enfurece: <b>+4 ataque</b>!`,{alvo:ref(B,u),tipo:'efeito'}); }
     if(!B.fim){
       const semJ=!vivos(B,'j').length, semI=!vivos(B,'i').length;
       if(semI||semJ){ B.fim={venceu:semI&&!semJ}; log(B,B.fim.venceu?'🏆 Vitória!':'💀 Derrota…',{tipo:'fim'}); }
@@ -337,10 +362,11 @@ const Motor=(()=>{
   function comprar(B,l,n){
     if(!B.pilha[l].length && B.desc[l].length){
       B.pilha[l]=embaralhar(B.desc[l]); B.desc[l]=[];
-      log(B,l==='j'?'🔄 Seu monte acabou: o cemitério foi embaralhado de volta.':'🔄 O monte do adversário foi reembaralhado.',{tipo:'efeito',lado:l});
+      if(l==='j') log(B,'🔄 Seu monte acabou: o cemitério foi embaralhado de volta.',{tipo:'efeito',lado:l});
     }
     let c=0;
-    for(let k=0;k<n && B.mao[l].length<MAO_MAX && B.pilha[l].length;k++){ B.mao[l].push(B.pilha[l].pop()); c++; }
+    const cap=(B.maoMax&&B.maoMax[l])||MAO_MAX;
+    for(let k=0;k<n && B.mao[l].length<cap && B.pilha[l].length;k++){ B.mao[l].push(B.pilha[l].pop()); c++; }
     return c;
   }
   function iniciarTurno(B,l){
@@ -352,7 +378,7 @@ const Motor=(()=>{
     else if(cl==='arqueiro') B.energiaTurno[l]=ENERGIA_TURNO+Math.min(2,Math.max(0,sobra));
     const cristais=vivos(B,l).reduce((a,u)=>a+(u.eq.cristal&&u.eq.cristal>=.5?1:0),0);
     B.energia[l]=B.energiaTurno[l]+cristais;
-    comprar(B,l,MAO_MAX);
+    comprar(B,l,(B.maoMax&&B.maoMax[l])||MAO_MAX);
     log(B,l==='j'?`— Seu turno (rodada ${B.rodada}) —`:'— Turno do adversário —',{tipo:'turno',lado:l});
     for(const u of vivos(B,l)){
       u.agiu=false;
@@ -380,6 +406,7 @@ const Motor=(()=>{
   function fimDeRodada(B){
     for(const l of ['j','i']) for(const u of vivos(B,l)){
       if(u.ef.veneno){ const d=ferir(B,u,u.ef.veneno.v); log(B,`${nome(u)} sente o veneno: <b>-${d}</b>${u.hp<=0?' — nocaute!':''}`,{alvo:ref(B,u),tipo:'golpe',valor:d}); renascer(B,u); }
+      if(vivo(u) && B.regra&&B.regra[l]==='ronrom' && u.hp<u.max){ const a=u.hp; u.hp=Math.min(u.max,u.hp+Math.max(1,Math.round(u.max*.06))); log(B,`💤 ${nome(u)} ronrona: <b>+${u.hp-a}</b>`,{alvo:ref(B,u),tipo:'cura',valor:u.hp-a}); }
       if(vivo(u) && u.e.regen && u.hp<u.max){ const a=u.hp; u.hp=Math.min(u.max,u.hp+u.e.regen); log(B,`${nome(u)} ronrona: <b>+${u.hp-a}</b>`,{alvo:ref(B,u),tipo:'cura',valor:u.hp-a}); }
     }
     for(const l of ['j','i']) for(const u of B.todos[l]) for(const k of Object.keys(u.ef)) if(--u.ef[k].r<=0) delete u.ef[k];
@@ -396,7 +423,7 @@ const Motor=(()=>{
     if(B.fim) return;
     const l=B.lado;
     B.desc[l].push(...B.mao[l]); B.mao[l]=[];
-    if(l==='j'){ iniciarTurno(B,'i'); jogarIA(B,'i'); if(!B.fim){ B.desc.i.push(...B.mao.i); B.mao.i=[]; comprar(B,'i',MAO_MAX); fimDeRodada(B); iniciarTurno(B,'j'); } }
+    if(l==='j'){ iniciarTurno(B,'i'); jogarIA(B,'i'); if(!B.fim){ B.desc.i.push(...B.mao.i); B.mao.i=[]; comprar(B,'i',B.maoMax.i); fimDeRodada(B); iniciarTurno(B,'j'); } }
   }
 
   /* ---- ações (retornam string de erro ou null) ---- */

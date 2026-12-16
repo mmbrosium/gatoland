@@ -3,7 +3,7 @@
    Adicionar gato novo = 1 entrada em CATS + a imagem em img/ (ver GATOLAND_NOTES.md).
    ========================================================================= */
 
-const APP_VERSION = '0.6.2';
+const APP_VERSION = '0.6.3';
 
 const CONFIG = {
   energiaMax: 10, energiaInicial: 10, custoGiro: 1,
@@ -283,6 +283,20 @@ const CONQUISTAS = [
     ok:s=>s.stats.vitorias>=1 },
   { id:'campanha',  nome:'Rei da GatoLand',      desc:'Vença a última fase da campanha.',   premio:{energia:15}, titulo:'Rei da GatoLand',
     ok:s=>s.campanha.fase>=CAMPANHA.length },
+  { id:'ato1',      nome:'Fim do Ato I',         desc:'Vença o Castelo da Lua (fase 10).',  premio:{racao:10},
+    ok:s=>s.campanha.fase>=10 },
+  { id:'chefe1',    nome:'Caçador de chefes',    desc:'Vença uma luta contra um chefe 👑.', premio:{racao:5},
+    ok:s=>!!(s.stats.feitos&&s.stats.feitos.chefe) },
+  { id:'semPerdas', nome:'Ninguém fica pra trás',desc:'Vença uma luta sem nenhum gato seu cair.', premio:{racao:5},
+    ok:s=>!!(s.stats.feitos&&s.stats.feitos.semPerdas) },
+  { id:'relampago', nome:'Relâmpago',            desc:'Vença uma luta em até 3 rodadas.',   premio:{energia:3},
+    ok:s=>!!(s.stats.feitos&&s.stats.feitos.relampago) },
+  { id:'mestreClasse',nome:'Mestre da classe',   desc:'Jogue 5 cartas da sua classe numa luta e vença.', premio:{energia:3},
+    ok:s=>!!(s.stats.feitos&&s.stats.feitos.classe5) },
+  { id:'tresClasses',nome:'Faz de tudo',         desc:'Vença lutas como Guerreiro, Mago e Arqueiro.', premio:{energia:6}, titulo:'Faz de Tudo',
+    ok:s=>!!(s.stats.classesVenc&&['guerreiro','mago','arqueiro'].every(c=>s.stats.classesVenc[c])) },
+  { id:'torre',     nome:'Topo da Torre',        desc:'Chegue ao topo da Torre da Lua.',    premio:{energia:8}, titulo:'Senhor da Torre',
+    ok:s=>!!(s.torre&&s.torre.vitorias>=1) },
   { id:'sequencia7',nome:'Freguês fiel',         desc:'Entre 7 dias seguidos.',             premio:{racao:8}, titulo:'Freguês Fiel',
     ok:s=>s.diario.maiorSequencia>=7 },
 ];
@@ -292,15 +306,21 @@ function tierCompleto(s,rar){ return CATS.filter(c=>c.raridade===rar&&!c.evento)
    forca = multiplicador fino dos atributos do inimigo (1 = normal). Curva testada com
    milhares de lutas simuladas (ver GATOLAND_NOTES.md > Equilíbrio). */
 const CAMPANHA = [
-  { nome:'Planície Gelada', inimigos:['soneca','timido','serio'],          nivel:1, forca:0.8,  ia:0, premio:{racao:3, energia:2, carta:'miado'} },
-  { nome:'Praia Nevada',    inimigos:['banho','bagre','bolado'],           nivel:1, forca:1,    ia:0, premio:{racao:3, energia:2, carta:'novelo'} },
-  { nome:'Cerejal',         inimigos:['sorriso','timido','banho'],         nivel:1, forca:1.05, ia:1, premio:{racao:4, energia:3, carta:'peitoral'} },
-  { nome:'Floresta Densa',  inimigos:['lele','bagre','bolado'],            nivel:1, forca:1.02, ia:1, premio:{racao:4, energia:3, carta:'guia'} },
-  { nome:'Savana',          inimigos:['doido','ble','serio'],              nivel:2, forca:0.8,  ia:1, premio:{racao:5, energia:3, carta:'bola'}, chefe:true, reservas:['bolado'] },
-  { nome:'Vale',            inimigos:['zoio','sorriso','soneca'],          nivel:2, forca:1,    ia:1, premio:{racao:5, energia:4, carta:'sache'}, reservas:['timido'] },
-  { nome:'Taiga Nevada',    inimigos:['romantico','doido','ble'],          nivel:2, forca:0.88,   ia:2, premio:{racao:6, energia:4, carta:'pena'}, reservas:['serio'] },
-  { nome:'Montanhas',       inimigos:['gritante','zoio','lele'],           nivel:3, forca:0.86, ia:2, premio:{racao:6, energia:5, carta:'duplo'}, reservas:['bagre','banho'] },
-  { nome:'Picos Gelados',   inimigos:['inteligente','romantico','gritante'],nivel:3, forca:0.95, ia:2, premio:{racao:8, energia:6, carta:'erva'}, reservas:['sorriso','doido'] },
-  { nome:'Castelo da Lua',  inimigos:['ibuprofeno','olhudo','inteligente'],nivel:3, forca:0.9,  ia:2, premio:{racao:12,energia:10,carta:'rugido'}, chefe:true, reservas:['gritante','romantico'], energia:4 },
+  { nome:'Planície Gelada', inimigos:['soneca','timido','serio'],          nivel:1, forca:0.8,  ia:0, premio:{racao:3, energia:2, carta:'miado'}, lider:'Gato Soneca', fala:'Hmm? Briga? Tá bom, mas rapidinho que eu tô com sono.' },
+  { nome:'Praia Nevada',    inimigos:['banho','bagre','bolado'],           nivel:1, forca:1,    ia:0, premio:{racao:3, energia:2, carta:'novelo'}, lider:'Gato Banho', fala:'Ninguém me dá banho e ninguém passa por essa praia!' },
+  { nome:'Cerejal',         inimigos:['sorriso','timido','banho'],         nivel:1, forca:1.05, ia:1, premio:{racao:4, energia:3, carta:'peitoral'}, lider:'Gato Sorriso', fala:'Que flores lindas… vão ficar mais lindas com você caído nelas.' },
+  { nome:'Floresta Densa',  inimigos:['lele','bagre','bolado'],            nivel:1, forca:1.02, ia:1, premio:{racao:4, energia:3, carta:'guia'}, lider:'Gato Lelê', fala:'Aqui na floresta a flecha chega antes do miado.' },
+  { nome:'Savana',          inimigos:['doido','ble','serio'],              nivel:2, forca:0.8,  ia:1, premio:{racao:5, energia:3, carta:'bola'}, chefe:true, reservas:['bolado'], lider:'Gato Doido', fala:'O BANDO! O BANDO TODO! Ninguém fica pra trás!', regra:'bando' },
+  { nome:'Vale',            inimigos:['zoio','sorriso','soneca'],          nivel:2, forca:1,    ia:1, premio:{racao:5, energia:4, carta:'sache'}, reservas:['timido'], lider:'Gato Zóio', fala:'Eu vi você chegando lá do alto. Vi tudo.' },
+  { nome:'Taiga Nevada',    inimigos:['romantico','doido','ble'],          nivel:2, forca:0.88,   ia:2, premio:{racao:6, energia:4, carta:'pena'}, reservas:['serio'], lider:'Gato Romântico', fala:'Uma luta na neve… quase um encontro.' },
+  { nome:'Montanhas',       inimigos:['gritante','zoio','lele'],           nivel:3, forca:0.86, ia:2, premio:{racao:6, energia:5, carta:'duplo'}, reservas:['bagre','banho'], lider:'Gato Gritante', fala:'AAAAAAH! Era um grito de guerra. Ou de susto. Tanto faz.' },
+  { nome:'Picos Gelados',   inimigos:['inteligente','romantico','gritante'],nivel:3, forca:0.95, ia:2, premio:{racao:8, energia:6, carta:'erva'}, reservas:['sorriso','doido'], lider:'Gato Inteligente', fala:'Calculei 14 jeitos de vencer. Você tem 1.' },
+  { nome:'Castelo da Lua',  inimigos:['ibuprofeno','olhudo','inteligente'],nivel:3, forca:0.84, ia:2, premio:{racao:12,energia:10,carta:'rugido'}, chefe:true, reservas:['gritante','romantico'], energia:4, lider:'Gato Ibuprofeno', fala:'Sob a lua cheia, eu nunca fico sem cartas.', regra:'lua' },
+  /* Ato II */
+  { nome:'Ilha das Sardinhas', inimigos:['siames','elegante','fofoqueiro'], nivel:3, forca:1,    ia:2, premio:{racao:10,energia:6, carta:'gelo'},      reservas:['espiao','metido'], lider:'Gato Fofoqueiro', fala:'Já contei pra ilha toda que você vai perder.', regra:'pelagem' },
+  { nome:'Pântano Sombrio',    inimigos:['fantasma','chorao','suspeito'],   nivel:4, forca:.9,   ia:2, premio:{racao:12,energia:7, carta:'emboscada'}, reservas:['pidao','surpresa'], lider:'Gato Fantasma', fala:'Buuu… quem encosta em mim sai espetado.', regra:'espinhos' },
+  { nome:'Vulcão Ronronante',  inimigos:['soldado','filosofo','vampiro'],   nivel:4, forca:.85,  ia:2, premio:{racao:15,energia:10,carta:'tempestade'},chefe:true, reservas:['dancarino','joia'], lider:'Gato Vampiro', fala:'O calor do vulcão me cura. E você, cura o quê?', regra:'ronrom' },
+  { nome:'Ruínas Estelares',   inimigos:['pop','panico','executivo'],       nivel:5, forca:.9,   ia:2, premio:{racao:15,energia:10,carta:'folego'},    reservas:['amassado','falante'], lider:'Gato Executivo', fala:'Reunião rápida: eu ataco primeiro, você perde depois.', regra:'veloz' },
+  { nome:'Trono das Nove Vidas',inimigos:['patrao','banana','executivo'],   nivel:5, forca:.85,  ia:2, premio:{racao:25,energia:20,carta:'noveVidas'}, chefe:true, reservas:['olhudo','ibuprofeno'], lider:'Gato Patrão', fala:'Nove vidas. Todas minhas. Ajoelha.', regra:'furia' },
 ];
 const PREMIO_REPETIR = { racao:1 };   // vencer uma fase já vencida
