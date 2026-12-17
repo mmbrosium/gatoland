@@ -57,26 +57,45 @@ const Som = (()=>{
   };
 })();
 
-/* ---- Música de fundo: trilha medieval gerada na hora ----
-   Ré dórico, ~76 bpm. Bordão (ré + lá), alaúde dedilhando os acordes, flauta com frases que
-   se repetem (A A B A) e um tamborzinho. Agendamento com folga (lookahead) pra não engasgar. */
+/* ---- Música de fundo: 10 faixas medievais geradas na hora (sem arquivos) ----
+   Cada faixa tem tom, modo, andamento, compasso (8 = 4/4, 6 = 6/8 ou valsa), progressão, timbres e
+   um roteiro de frases (A A B A...). A melodia sai de um sorteio com semente fixa: a mesma faixa
+   toca sempre igual. Quando uma faixa acaba, entra outra (ordem embaralhada, sem repetir a última).
+   Sair da janela PAUSA e voltar CONTINUA de onde parou (no PC); no celular, voltar troca de faixa. */
 const Musica = (()=>{
-  const BPM=76, TEMPO=60/BPM/2;                 // colcheia
-  const D=146.83;                               // ré3
-  const ESCALA=[0,2,3,5,7,9,10,12,14,15,17,19]; // ré dórico em semitons
-  const hz=s=>D*Math.pow(2,s/12);
-  // progressão (graus da escala como acorde de 3 notas), 1 acorde por compasso de 8 colcheias
-  const PROG=[[0,7,12],[-2,5,10],[0,7,12],[7,12,19], [0,7,12],[3,10,15],[-2,5,10],[0,7,12]];
-  let tocando=false, prox=0, passo=0, timer=null, frases=null;
-  function gerarFrase(){ // 16 colcheias de melodia (null = pausa)
-    const f=[]; let g=4+Math.floor(Math.random()*3);
-    for(let i=0;i<16;i++){
-      if(Math.random()<.28 && i%4!==0){ f.push(null); continue; }
-      g=Math.max(2,Math.min(11,g+[-2,-1,-1,0,1,1,2][Math.floor(Math.random()*7)]));
-      f.push(g);
-    }
-    f[15]=null; f[14]=f[14]??4; return f;
-  }
+  const MODOS={dorico:[0,2,3,5,7,9,10],jonico:[0,2,4,5,7,9,11],eolio:[0,2,3,5,7,8,10],mixo:[0,2,4,5,7,9,10],frigio:[0,1,3,5,7,8,10]};
+  // prog: graus do modo (0 = tônica, negativos descem); aberto = acorde de quinta (som de bordão medieval)
+  // bat: tambor por colcheia (2 forte, 1 fraco, 0 nada); arp: nota do acorde por colcheia (3 = oitava, null = pausa)
+  const FAIXAS=[
+    {nome:'Taverna da Lua',      raiz:146.83,modo:'dorico',bpm:76, L:8,prog:[0,-1,0,4,0,2,-1,0],aberto:true, base:'alaude', mel:'flauta', bat:'20001010',bordao:true, plano:'--aaba--bbca'},
+    {nome:'Feira da Vila',       raiz:196.00,modo:'jonico',bpm:108,L:6,prog:[0,3,4,0,5,3,4,0],              base:'alaude', mel:'flauta', bat:'201201',            plano:'--aabaccba'},
+    {nome:'Noite na Floresta',   raiz:110.00,modo:'eolio', bpm:62, L:8,prog:[0,5,2,6,0,3,4,0],              base:'harpa',  mel:'sino',   bat:'',       bordao:true, plano:'--a-ab-b-a--'},
+    {nome:'Marcha do Castelo',   raiz:130.81,modo:'mixo',  bpm:96, L:8,prog:[0,-1,3,0,0,-1,4,0],aberto:true, base:'alaude', mel:'gaita',  bat:'20102012',bordao:true, plano:'--aabaccab'},
+    {nome:'Valsa dos Bigodes',   raiz:174.61,modo:'jonico',bpm:84, L:6,prog:[0,4,0,3,0,4,4,0],              base:'harpa',  mel:'violino',bat:'200100',arp:[0,null,1,null,2,null], plano:'--aabbaa'},
+    {nome:'Porto das Sardinhas', raiz:164.81,modo:'dorico',bpm:100,L:6,prog:[0,-1,0,4,0,2,-1,0],aberto:true, base:'alaude', mel:'gaita',  bat:'201101',bordao:true,  plano:'--aaba--ccba'},
+    {nome:'Neve Silenciosa',     raiz:123.47,modo:'eolio', bpm:56, L:8,prog:[0,5,3,4],                      base:'caixinha',mel:'sino',  bat:'',       bordao:true, plano:'--a-b-a-'},
+    {nome:'Ruínas Estelares',    raiz:146.83,modo:'frigio',bpm:68, L:8,prog:[0,1,0,-1,0,1,-2,0],            base:'harpa',  mel:'violino',bat:'20000010',bordao:true, plano:'--a-ab--ba'},
+    {nome:'Dança do Novelo',     raiz:220.00,modo:'mixo',  bpm:120,L:6,prog:[0,0,-1,-1,0,0,3,4],            base:'alaude', mel:'flauta', bat:'201201',            plano:'--aabbaacc'},
+    {nome:'Canção de Ninar',     raiz:261.63,modo:'jonico',bpm:54, L:6,prog:[0,5,3,4,0,3,4,0],              base:'harpa',  mel:'caixinha',bat:'',arp:[0,2,3,2,1,2], plano:'--aab-a-'},
+  ];
+  const ARP={8:[0,1,2,1,0,1,2,1],6:[0,1,2,3,2,1]};
+  const semi=(modo,g)=>{ const m=MODOS[modo], k=((g%7)+7)%7; return m[k]+12*Math.floor(g/7); };
+  function rng(seed){ return ()=>{ seed|=0; seed=seed+0x6D2B79F5|0; let t=Math.imul(seed^seed>>>15,1|seed); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+
+  /* timbres */
+  const N=(f,d,op)=>tocarNota(Audio.mus,f,d,op);
+  const BASE={
+    alaude:(f,t)=>{ N(f,.55,{tipo:'triangle',vol:.10,t0:t,ataque:.004}); N(f*1.003,.4,{tipo:'sine',vol:.04,t0:t,ataque:.004}); },
+    harpa:(f,t)=>{ N(f,1.2,{tipo:'sine',vol:.11,t0:t,ataque:.003}); N(f*2,.5,{tipo:'triangle',vol:.02,t0:t,ataque:.003}); },
+    caixinha:(f,t)=>{ N(f*2,.7,{tipo:'triangle',vol:.06,t0:t,ataque:.002}); N(f*4,.3,{tipo:'sine',vol:.015,t0:t,ataque:.002}); },
+  };
+  const MEL={
+    flauta:(f,t,T)=>N(f,T*1.8,{tipo:'sine',vol:.07,t0:t,ataque:.06}),
+    gaita:(f,t,T)=>{ N(f,T*1.6,{tipo:'square',vol:.022,t0:t,ataque:.03}); N(f,T*1.6,{tipo:'sine',vol:.04,t0:t,ataque:.03}); },
+    sino:(f,t)=>{ N(f,1.4,{tipo:'sine',vol:.07,t0:t,ataque:.002}); N(f*2.76,.6,{tipo:'sine',vol:.012,t0:t,ataque:.002}); },
+    violino:(f,t,T)=>{ N(f,T*2,{tipo:'sawtooth',vol:.02,t0:t,ataque:.1}); N(f,T*2,{tipo:'sine',vol:.045,t0:t,ataque:.1}); },
+    caixinha:(f,t)=>{ N(f,.8,{tipo:'triangle',vol:.06,t0:t,ataque:.002}); N(f*2,.35,{tipo:'sine',vol:.015,t0:t,ataque:.002}); },
+  };
   function tambor(t,forte){
     const c=Audio.ctx; const len=.12, buf=c.createBuffer(1,c.sampleRate*len,c.sampleRate), d=buf.getChannelData(0);
     for(let i=0;i<d.length;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3);
@@ -85,41 +104,81 @@ const Musica = (()=>{
     src.connect(f).connect(g).connect(Audio.mus); src.start(t);
     tocarNota(Audio.mus, forte?82:110, .18, {tipo:'sine', vol:forte?.25:.08, t0:t, desliza:.6});
   }
+
+  /* uma faixa pronta pra tocar: frases sorteadas com semente fixa e duração de ~2 min */
+  function montar(i){
+    const F=FAIXAS[i], r=rng(i*7919+13), passoSeg=60/F.bpm/2, compSeg=passoSeg*F.L;
+    const frases={};
+    for(const ch of F.plano) if(ch!=='-' && !frases[ch]){
+      const f=[]; let g=4+Math.floor(r()*3);
+      for(let k=0;k<2*F.L;k++){
+        if(r()<.28 && k%(F.L/2)!==0){ f.push(null); continue; }
+        g=Math.max(2,Math.min(11,g+[-2,-1,-1,0,1,1,2][Math.floor(r()*7)])); f.push(g);
+      }
+      f[2*F.L-1]=null; frases[ch]=f;
+    }
+    const voltas=Math.max(1,Math.round(130/(F.plano.length*2*compSeg)));
+    return {i,F,T:passoSeg,frases,roteiro:F.plano.repeat(voltas),total:F.plano.length*2*F.L*voltas};
+  }
+
+  let tocando=false, prox=0, passo=0, timer=null, faixa=null, ultima=-1;
+  function sortear(){ let k; do k=Math.floor(Math.random()*FAIXAS.length); while(k===ultima && FAIXAS.length>1); return k; }
+  function comecar(i){ faixa=montar(i); ultima=i; passo=0; window.dispatchEvent(new Event('musica-faixa')); }
+
   function agendar(){
-    const c=Audio.ctx; if(!c) return;
-    while(prox < c.currentTime+.4){
-      const t=prox, compasso=Math.floor(passo/8)%PROG.length, i=passo%8, acorde=PROG[compasso];
-      if(passo%64===0){ const a=gerarFrase(), b=gerarFrase(); frases=[a,a,b,a]; }
-      // bordão a cada 2 compassos
-      if(passo%16===0){ tocarNota(Audio.mus,D/2,TEMPO*16,{tipo:'sine',vol:.09,t0:t,ataque:.6});
-                        tocarNota(Audio.mus,D/2*1.5,TEMPO*16,{tipo:'sine',vol:.05,t0:t,ataque:.8}); }
-      // alaúde: arpejo do acorde (pluck = triângulo + decaimento curto, levemente desafinado)
-      const nota=acorde[[0,1,2,1,0,1,2,1][i]];
-      tocarNota(Audio.mus,hz(nota),.55,{tipo:'triangle',vol:.10,t0:t,ataque:.004});
-      tocarNota(Audio.mus,hz(nota)*1.003,.4,{tipo:'sine',vol:.04,t0:t,ataque:.004});
-      // flauta (quadrado suave com ataque lento) só na 2ª metade do ciclo
-      const fr=frases && frases[Math.floor(passo/16)%4];
-      if(fr && Math.floor(passo/32)%2===1){ const g=fr[passo%16];
-        if(g!=null) tocarNota(Audio.mus,hz(ESCALA[g])*2,TEMPO*1.8,{tipo:'sine',vol:.07,t0:t,ataque:.06}); }
-      // tambor: forte no 1, fraco no 4 e 6
-      if(i===0) tambor(t,true); else if(i===4||i===6) tambor(t,false);
-      prox+=TEMPO; passo++;
+    const c=Audio.ctx; if(!c||!faixa) return;
+    while(prox < c.currentTime+.5){
+      const {F,T}=faixa, t=prox;
+      if(passo>=faixa.total){ // fim: acorde final segurado, respiro e a próxima faixa
+        const f0=F.raiz/2; N(f0,3,{tipo:'sine',vol:.09,t0:t,ataque:.3}); N(f0*1.5,3,{tipo:'sine',vol:.05,t0:t,ataque:.4});
+        BASE[F.base](F.raiz,t); BASE[F.base](F.raiz*Math.pow(2,semi(F.modo,4)/12),t+.08);
+        prox+=4.5; comecar(sortear()); continue;
+      }
+      const L=F.L, comp=Math.floor(passo/L), k=passo%L, grau=F.prog[comp%F.prog.length];
+      const acorde=F.aberto?[semi(F.modo,grau),semi(F.modo,grau+4),semi(F.modo,grau+7)]:[semi(F.modo,grau),semi(F.modo,grau+2),semi(F.modo,grau+4)];
+      const hz=s=>F.raiz*Math.pow(2,s/12);
+      if(F.bordao && passo%(2*L)===0){ N(F.raiz/2,T*2*L,{tipo:'sine',vol:.09,t0:t,ataque:.6}); N(F.raiz/2*1.5,T*2*L,{tipo:'sine',vol:.05,t0:t,ataque:.8}); }
+      const a=(F.arp||ARP[L])[k];
+      if(a!=null) BASE[F.base](hz(a===3?acorde[0]+12:acorde[a]),t);
+      const ch=faixa.roteiro[Math.floor(passo/(2*L))];
+      if(ch && ch!=='-'){ let g=faixa.frases[ch][passo%(2*L)];
+        if(g!=null){
+          let s=semi(F.modo,g);
+          if(k===0){ // tempo forte: puxa pra nota do acorde mais perto
+            let melhor=s, dist=99; for(const n of acorde) for(const o of [-12,0,12,24]){ const d=Math.abs(n+o-s); if(d<dist){ dist=d; melhor=n+o; } } s=melhor; }
+          MEL[F.mel](hz(s)*(F.raiz>200?1:2),t,T);
+        } }
+      const b=F.bat&&F.bat[k]; if(b==='2') tambor(t,true); else if(b==='1') tambor(t,false);
+      prox+=T; passo++;
     }
   }
+  function ligar(){
+    const c=Audio.iniciar(); if(!c) return;
+    tocando=true; prox=c.currentTime+.15;
+    // volta suave (sem estalo) de onde parou
+    Audio.mus.gain.cancelScheduledValues(c.currentTime); Audio.mus.gain.setValueAtTime(0,c.currentTime); Audio.aplicarVolumes();
+    timer=setInterval(agendar,100); agendar();
+  }
+  function talvezTocar(){
+    if(tocando || !state.opcoes.musica) return;
+    if(!faixa) comecar(sortear());
+    ligar();
+  }
+  function parar(){ tocando=false; clearInterval(timer); }   // pausa: guarda a faixa e o ponto
   return {
-    talvezTocar(){
-      if(tocando || !state.opcoes.musica) return;
-      const c=Audio.iniciar(); if(!c) return;
-      tocando=true; prox=c.currentTime+.1; passo=0;
-      timer=setInterval(agendar,100); agendar();
-    },
-    parar(){ tocando=false; clearInterval(timer); },
+    talvezTocar, parar,
+    proxima(){ parar(); comecar(sortear()); talvezTocar(); },
     get tocando(){ return tocando; },
+    get faixa(){ return faixa?faixa.F.nome:''; },
+    FAIXAS,
   };
 })();
-// pausa a música com o app em segundo plano
+// app em segundo plano: pausa. Ao voltar, o PC continua do mesmo ponto; o celular troca de faixa.
+const CELULAR=matchMedia('(pointer:coarse)').matches;
 document.addEventListener('visibilitychange',()=>{
-  if(document.hidden) Musica.parar(); else if(state.opcoes.musica && Audio.ctx) Musica.talvezTocar();
+  if(document.hidden){ Musica.parar(); return; }
+  if(!state.opcoes.musica || !Audio.ctx) return;
+  if(CELULAR) Musica.proxima(); else Musica.talvezTocar();
 });
 
 function vibrar(p){ if(state.opcoes.vibrar && navigator.vibrate) try{ navigator.vibrate(p); }catch(e){} }

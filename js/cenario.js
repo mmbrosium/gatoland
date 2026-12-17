@@ -312,6 +312,9 @@
       px(g2,x,y,rw,Math.max(1,rw>>2),B.neve?'rgba(223,234,247,.35)':CL[3]);
     }
     c.frente=frenteC; c.chaoY=chaoSolido;
+    // luz cuja fonte (janela, tocha) ficou atrás das árvores da frente não brilha: era o clarão "solto" no meio do nada
+    const tapa=(x,y)=>{ x=Math.round(x); y=Math.round(y); return x<0||y<0||x>=w||y>=h||g2.getImageData(x,y,1,1).data[3]>0; };
+    c.luzes=c.luzes.filter(l=>!tapa(l.x,l.y) && !tapa(l.x,l.y+(l.fogo?2*U:1)));
     // andarilhos (um gatinho às vezes!)
     if(chance(.6)){ const n=RI(1,2);
       for(let i=0;i<n;i++){ const tipo=pick(['gato','gato','gente','cavaleiro']); c.andarilhos.push({tipo,dir:chance(.5)?1:-1,vel:R(3,7)*U*(tipo==='cavaleiro'?1.8:1),off:R(0,w),y:chaoSolido-1,esc:Math.max(1,Math.round(U))}); } }
@@ -358,17 +361,17 @@
         disco(g,d.x,d.y,Math.max(1,d.u),d.cor);
       }
     }
+    if(c.quente){ // clarões em faixas, tremulando (antes da frente: as árvores de perto tapam)
+      for(const l of c.luzes){
+        const r=Math.max(3,l.r+Math.round(Math.sin(seg*(l.fogo?6:1.3)+l.x)*(l.fogo?1.5:1)));
+        [[1,.05],[.66,.06],[.36,.08]].forEach(([k,al])=>disco(g,l.x,l.y,Math.round(r*k),`rgba(255,${l.fogo?150:178},70,${al})`));
+      }
+    }
     g.drawImage(c.frente,0,0);
     for(const a of c.andarilhos){
       const spr=SPR[a.tipo], larg=spr[0][0].length*a.esc, alt=spr[0].length*a.esc, span=w+larg*2;
       const x=((a.off+seg*a.vel)%span+span)%span-larg, xx=a.dir>0?x:w-x;
       sprite(g,spr[Math.floor(seg*(a.tipo==='cavaleiro'?6:4))%2],xx,a.y-alt,a.esc,'#04080e',a.dir<0);
-    }
-    if(c.quente){ // clarões em faixas, tremulando
-      for(const l of c.luzes){
-        const r=Math.max(3,l.r+Math.round(Math.sin(seg*(l.fogo?6:1.3)+l.x)*(l.fogo?1.5:1)));
-        [[1,.05],[.66,.06],[.36,.08]].forEach(([k,al])=>disco(g,l.x,l.y,Math.round(r*k),`rgba(255,${l.fogo?150:178},70,${al})`));
-      }
     }
   }
 

@@ -588,6 +588,9 @@ $('#cfg-musica-vol').addEventListener('input',e=>{ state.opcoes.volMusica=e.targ
 $('#cfg-som-vol').addEventListener('input',e=>{ state.opcoes.volSom=e.target.value/100; Audio.aplicarVolumes(); });
 $('#cfg-som-vol').addEventListener('change',()=>{ salvar(); Som.clique(); });
 $('#cfg-musica-vol').addEventListener('change',()=>salvar());
+const mostrarFaixa=()=>{ $('#cfg-faixa').textContent=`♪ ${Musica.faixa||'—'}`; };
+addEventListener('musica-faixa',mostrarFaixa);
+$('#cfg-prox').addEventListener('click',()=>{ Som.destravar(); Musica.proxima(); mostrarFaixa(); });
 $('#cfg-idioma').addEventListener('change',e=>{ state.opcoes.idioma=e.target.value; mudouOpcao(); });
 // navegadores só liberam áudio depois de um toque: a música começa no primeiro
 document.addEventListener('pointerdown',()=>Som.destravar(),{once:true,capture:true});
