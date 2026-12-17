@@ -193,6 +193,37 @@ Plano: (1) Motor com os 3 custos + rota nos gatos + pool de cartas por rota (~10
 (2) montagem de baralho filtrada pelas rotas do time; (3) rebalancear com IA x IA; (4) modo roguelike;
 (5) atualizar ARTE_PIXEL.md com os prompts das cartas novas.
 
+## Mecânica de baralho explicada pelo jogador (15/12), base no Night of the Full Moon (só a mecânica)
+
+**Zonas da luta:** Monte (compra) · Mão · Cemitério (descarte) · Exílio · Mesa (equipamentos).
+- **Compra:** todo turno compra 5 (padrão; efeitos raros mudam isso). O monte é embaralhado no início de cada luta.
+- **Fim do turno:** a mão inteira vai pro cemitério, usada ou não (o motor já faz isso).
+- **Monte acabando:** se sobrarem menos de 5 no monte, a mão vem só com o que sobrou (é "aí que mora o perigo").
+  O cemitério só volta embaralhado quando o monte chega a **0**. **DIFERENTE do motor atual**: hoje `comprar()`
+  reembaralha o cemitério no meio da compra pra completar 5. Mudar.
+- **Equipamento:** ao equipar, a carta fica na **mesa** (no gato) e sai do ciclo: não vai pro cemitério nem volta
+  pro monte. **DIFERENTE do motor atual**: hoje `jogarCarta()` manda tudo pro cemitério e dá pra comprar o mesmo
+  equipamento de novo. Inimigos podem ter cartas que quebram equipamento (sai da luta).
+- **Exiladas** (embaralham no monte como qualquer carta; não usada no turno = cemitério normal):
+  - **Uso único:** usou, vai pro exílio até o fim **desta luta**; na próxima luta está no baralho de novo.
+  - **Permanente:** bem apelona; usou, **some da coleção** (queima). Vem **só da loja** (consumível).
+  - Limite: baralho de 15 + até **5 exiladas** = 20.
+  - Não precisa de "duas mãos": é uma mão só; exílio é só mais uma zona.
+- **Fichas (cópias temporárias):** efeito tipo "atacou com ataque básico, ganha uma cópia dele" — a cópia não
+  vai pro cemitério nem pro monte, some depois de usada, e cópia não gera cópia.
+- **Roubo de vida:** cura uma parte do dano causado.
+- **Ferreiro:** melhora carta em 3 níveis (ex.: 5 em si/10 no inimigo → 10/20 → 15/25-30). Entra nas cidades do mapa.
+- No jogo de referência o ataque básico é carta de custo 0; aqui o ataque básico é a Patinha de cada gato (decidir se continua custando 1 ⚡).
+
+**DECIDIDO (15/12):** a **classe fica no avatar** (dono), que é quem joga as cartas (eficácia fora da classe:
+proposta 100/50/25%). Os gatos continuam sendo os lutadores, com atributos e habilidades próprias. Pode mudar no futuro.
+
+**Ideia (15/12): assistente de baralho ("Gato Estelar", nome provisório).** Na montagem do baralho ele oferece
+baralhos prontos por estilo (Dano, Tanque, Esquiva, Cura/Suporte, Controle, Equipamentos), montados só com as cartas
+que o jogador tem, com explicação curta; o jogador aceita e edita. Nada de luta automática: na luta, no máximo
+uma dica opcional que destaca uma jogada boa, sem jogar sozinho. Precisa de: etiquetas de estilo em cada carta
+e **vários baralhos salvos** (ex.: 3 espaços), pra variar builds (guerreiro tanque, ladino, à distância...).
+
 ## Pedidos do jogador em 11/12 (noite)
 
 **Status (v0.5.0):** itens 1 a 6 FEITOS. Falta: arte das cartas (ele gera com os prompts do ARTE_PIXEL.md),
@@ -271,3 +302,18 @@ Pode consultar ele em caso de dúvida ("leva o tempo que for").
 - **v0.5.3** (12/12): celular abria metade velho/metade novo (HTML novo + CSS/JS do cache de 10 min do GitHub Pages → JS travava, coleção vazia). CSS/JS agora com `?v=` da versão no index, service worker busca com `cache:'no-cache'` e recarrega a página uma vez quando a versão nova assume. **Ao lançar versão: subir APP_VERSION, VERSAO do sw.js e os `?v=` do index.html.**
 - **v0.5.4** (12/12): batalha ganhou **tela própria** em tela cheia (antes era janela/modal): o resto do app some (`body.em-luta`), cenário em pixel atrás, inimigos em cima, faixa de narração no meio, seus gatos embaixo, mão em leque (`leque()` em batalha.js calcula a sobreposição pra caber 5 cartas no celular) e painel de pedra com barra de energia, monte e "Encerrar turno" verde. Botão ⬅ no canto e o voltar do celular/navegador = sair (pergunta, conta derrota). Referência visual: prints do Night of the Full Moon que o usuário mandou (só o layout, nada de arte/nome).
 - **v0.5.5** (12/12): **Dev Test** nas configurações: um jogo separado (chave `gatoland:dev`, flag `gatoland:modo='dev'`, ver `MODO_DEV`/`estadoDev()` em estado.js) com todos os gatos no nível 10, todas as cartas ×3, campanha toda aberta, ração e energia que se enchem sozinhas. O save real (`gatoland:v1`) não é tocado. Selo verde "🧪 DEV TEST" no canto; "Recomeçar" zera só o Dev Test. **Batalha tutorial** (card 📘 no topo das Fases, e também na tela sem gatos): 3 gatos comuns emprestados contra 2 fracos, mão montada (Ração, Arranhão, Capacetinho, Lambida, Miado) e um balão de 9 passos (`PASSOS_TUTOR` em batalha.js) que espera o jogador fazer cada coisa. Primeira vitória: +10 ração (`state.tutorialFeito`). Não conta pra campanha nem pra estatística.
+- **v0.5.6** (15/12) lote 1: configurações em acordeão (Aprender, Som, Gráfico, Batalha, Idioma, Outros); tamanho da interface (zoom só no conteúdo, `--zoom`), animações liga/desliga (`html.sem-anim`), velocidade da luta (`fatorVel`), confirmar fim de turno. Na luta: ⚙️ abre o menu rápido (`#config.cfg-luta`), ⓘ em cada gato abre a ficha, tocar na narração abre o histórico, contador de cartas do inimigo. Motor: o cemitério só volta quando o monte ZERA (mão vem com o que sobrou) e equipamento vai pra `B.mesa` (não volta). Fundo do `html` escuro (faixa branca) e topo sólido.
+- **v0.5.7** lote 2: exiladas (`exilio:'unico'|'permanente'` em CARTAS, `state.exiladas` até 5, `B.exilio`, `B.queimadas`; as que queimam saem da coleção no fim da luta e só são vendidas na loja).
+- **v0.5.8** lote 3: avatar (`state.avatar` nome/rosto/classe/kits) e classes em `CLASSES` (cartas.js): Guerreiro (3 ⚡ fixa, Patinha +20%), Mago (mana 2→6 por rodada), Arqueiro (foco 3 + sobra até 2). 18 cartas de classe com efeito genérico `fx` (`efeitoFx`), `eficacia()` 100/50/25%, `naoGasta` nas flechas. Kit de 4 cartas ao escolher a classe pela 1ª vez. 3 baralhos salvos (`state.slots`). Sub-aba "Você".
+- **v0.5.9** lote 4: 🌟 Gato Estelar. Etiquetas `TAGS`/`ESTILOS` em cartas.js; `montarEstilo()` monta baralho por estilo na aba Cartas; na luta `melhorCombo()` simula jogadas numa cópia (`structuredClone`, `Math.random` fixo em .5) e sugere o combo guloso (até 8 passos). Opção `dicas` nas configurações.
+- **v0.6.0** lote 5: 🗺️ mapa (sub-aba Mapa no lugar de Fases e Loja): caminho em zigue-zague com `CIDADES` (Vila do Começo sempre aberta; Bigode, Porto das Sardinhas e Cidadela abrem depois das fases 3, 6 e 9). Prédios: 🛒 Loja, ⚒️ Ferreiro (`state.melhorias`, +25%/nível até +2, `PRECO_MELHORIA`) e ⚗️ Boticário (`POCOES`, `state.pocoes`, 1 por turno via `Motor.pocao`, botão 🧪 na luta). Arte nova toda provisória (emoji); prompts no ARTE_PIXEL.md.
+- **v0.6.1** artes pixel das 18 cartas de classe, 6 exiladas e 4 poções (`img/cartas/<id>.png`, `pocao_<id>.png`; `POCOES[id].arte`). Recorte com o mesmo script das primeiras (flood-fill do cinza, 160px).
+- **v0.6.2** adversário com baralho próprio por fase (`BARALHO_FASE`/`baralhoDaFase`: 12→20 cartas, classe a partir da fase 3, exiladas nos chefes). A IA joga cartas de classe e exiladas pelo `fx` (`especial()` no `jogarIA`). A mão do adversário é comprada no fim do turno dele e fica virada (leque de versos) durante o seu turno; carta que ele joga aparece por um instante (`revelar`); tocar no contador abre "Cartas do adversário" (classe, mão/monte/cemitério, o que já jogou). Força das fases 4, 5, 7 e 8 reajustada pra manter a curva (sim: comuns 100 99 63 83 62 11 21 5 0 0; forte nv3 100…82).
+- **v0.6.3** (16/12): o adversário não mostra mais o que tem (só a quantidade de cartas na mão, em versos); a classe e as cartas aparecem conforme ele joga (`classeVistaI`/`jogadasVistasI`). Ideias 1–7:
+  1. **Personalidade**: `lider`/`fala` em cada fase (balão no início da luta) e `regra` especial (`REGRAS` em cartas.js: pelagem, bando, furia, lua, ronrom, espinhos, veloz; selo no título abre a explicação).
+  2. **Escolha 1 de 3** depois de vencer (`ofertaCartas`); pular = +3 🍖. Substitui a carta aleatória de 15%.
+  3. **Torre da Lua** (card no topo do mapa, `state.torre`): 7 andares gerados (`gerarTorre`), vida não volta entre andares, fogueira depois de cada um (descansar 40% / afiar +1 nível na subida / vasculhar +8 🍖), topo = 12 ⚡ + 20 🍖 + escolha com exiladas.
+  4. **Animação** de compra (cartas voam do monte, `animarCompra`), descarte (voam pro cemitério, `animarDescarte`) e versos novos do adversário.
+  5. **Ato II**: fases 11–15 (Ilha das Sardinhas, Pântano Sombrio, Vulcão Ronronante, Ruínas Estelares, Trono das Nove Vidas) + cidade Mercado Estelar.
+  6. **Retratos do avatar**: `RETRATOS`/`RETRATOS_PRONTOS` em batalha.js, `img/avatar/<id>.png`; prompts no ARTE_PIXEL.md.
+  7. **Conquistas de batalha**: ato1, chefe1, semPerdas, relampago, mestreClasse, tresClasses, torre (`stats.feitos`, `stats.classesVenc`).

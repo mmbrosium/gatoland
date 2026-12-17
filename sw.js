@@ -1,12 +1,13 @@
 /* GatoLand — service worker: guarda o jogo pra abrir offline.
    SEMPRE suba a VERSAO quando mudar qualquer arquivo (junto com APP_VERSION em js/dados.js e os ?v= do index.html),
    senão o celular continua com a versão antiga em cache. */
-const VERSAO = 'gatoland-0.5.5';
+const VERSAO = 'gatoland-0.6.3';
 const ARQUIVOS = [
   './', 'index.html', 'css/styles.css', 'manifest.webmanifest',
   'js/cenario.js', 'js/dados.js', 'js/cartas.js', 'js/estado.js', 'js/efeitos.js', 'js/game.js', 'js/batalha.js',
   'icons/icon-192.png', 'icons/icon-512.png',
   'img/cartas/arranhao.png', 'img/cartas/bola.png', 'img/cartas/bote.png', 'img/cartas/caixa.png', 'img/cartas/capacete.png', 'img/cartas/coleira.png', 'img/cartas/duplo.png', 'img/cartas/energia.png', 'img/cartas/erva.png', 'img/cartas/garras.png', 'img/cartas/guia.png', 'img/cartas/habilidade.png', 'img/cartas/lambida.png', 'img/cartas/miado.png', 'img/cartas/moldura_comum.jpg', 'img/cartas/moldura_epico.jpg', 'img/cartas/moldura_lendario.jpg', 'img/cartas/moldura_raro.jpg', 'img/cartas/novelo.png', 'img/cartas/patinha.png', 'img/cartas/peitoral.png', 'img/cartas/pena.png', 'img/cartas/racao.png', 'img/cartas/ronrom.png', 'img/cartas/rugido.png', 'img/cartas/sache.png', 'img/cartas/sininho.png', 'img/cartas/trocar.png', 'img/cartas/verso.jpg',
+  'img/cartas/investida.png', 'img/cartas/erguido.png', 'img/cartas/sangue.png', 'img/cartas/berserk.png', 'img/cartas/grito.png', 'img/cartas/vampira.png', 'img/cartas/faisca.png', 'img/cartas/maldicao.png', 'img/cartas/gelo.png', 'img/cartas/arcana.png', 'img/cartas/estrelas.png', 'img/cartas/cristal.png', 'img/cartas/flecha.png', 'img/cartas/mira.png', 'img/cartas/leve.png', 'img/cartas/saraivada.png', 'img/cartas/tripla.png', 'img/cartas/aljava.png', 'img/cartas/tempestade.png', 'img/cartas/emboscada.png', 'img/cartas/folego.png', 'img/cartas/banquete.png', 'img/cartas/bencao.png', 'img/cartas/noveVidas.png', 'img/cartas/pocao_vida.png', 'img/cartas/pocao_forca.png', 'img/cartas/pocao_energia.png', 'img/cartas/pocao_pedra.png',
   'img/gato-achatado.webp',
   'img/gato-amassado.webp',
   'img/gato-apaixonado.webp',

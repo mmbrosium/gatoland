@@ -17,7 +17,7 @@ function estadoNovo(){
   return {
     schema:SCHEMA_VERSION, energia:CONFIG.energiaInicial, racao:0, ultimaRegen:Date.now(),
     colecao:{},                                   // id -> {copias, novo}
-    stats:{ giros:0, duplicatas:0, vitorias:0, batalhas:0 },
+    stats:{ giros:0, duplicatas:0, vitorias:0, batalhas:0, feitos:{}, classesVenc:{} },
     pity:0,                                       // giros seguidos sem Épico+
     giroEspecial:0,                               // fichas de giro com Épico+ garantido
     diario:{ ultimoDia:null, sequencia:0, maiorSequencia:0 },
@@ -28,8 +28,14 @@ function estadoNovo(){
     cartas:cartasIniciais(),                      // id -> quantas tem
     baralho:[...BARALHO_INICIAL],                 // 15 ids (até 3 de cada)
     campanha:{ fase:0 },                          // fases vencidas (a próxima é a de índice `fase`)
-    tutorialFeito:false,                          // prêmio da batalha tutorial só na primeira vez
-    opcoes:{ som:true, volSom:.8, musica:true, volMusica:.5, vibrar:true, idioma:'pt' },
+    tutorialFeito:false,
+    exiladas:[],
+    avatar:{ nome:'', rosto:'🧑', classe:null, kits:{} },   // o dono dos gatos: classe define as cartas fortes
+    slots:{ ativo:0, lista:[null,null,null] },
+    melhorias:{},                                 // ferreiro: id da carta -> nível (1 ou 2)
+    pocoes:{ vida:0, forca:0, energia:0, pedra:0 }, // boticário
+    torre:{ ativa:false, andar:0, time:[], hp:{}, melhor:{}, andares:[], recorde:0, vitorias:0 }, // modo Torre da Lua
+    opcoes:{ som:true, volSom:.8, musica:true, volMusica:.5, vibrar:true, idioma:'pt', tamanho:'padrao', animacoes:true, velocidade:'normal', confirmarFim:true, dicas:true },
   };
 }
 
@@ -64,6 +70,8 @@ function estadoDev(){
   s.deck=[...CATS].sort((a,b)=>ORDEM_RARIDADE.indexOf(b.raridade)-ORDEM_RARIDADE.indexOf(a.raridade)).slice(0,CONFIG.tamanhoDeck).map(c=>c.id);
   s.racao=99999; s.energia=CONFIG.energiaMax;
   s.campanha.fase=CAMPANHA.length; s.tutorialFeito=true;
+  s.exiladas=['tempestade','emboscada','folego','banquete','bencao'];
+  s.pocoes={vida:9,forca:9,energia:9,pedra:9};
   for(const c of CONQUISTAS){ try{ if(c.ok(s)) s.conquistas[c.id]=true; }catch(e){} } // sem enxurrada de avisos ao entrar
   try{ const real=JSON.parse(localStorage.getItem('gatoland:v1')||'null'); if(real&&real.opcoes) s.opcoes=Object.assign(s.opcoes,real.opcoes); }catch(e){}
   return s;
