@@ -240,3 +240,57 @@ function flashLendario(gato){
   setTimeout(()=>el.classList.add('sai'),2000);
   setTimeout(()=>el.remove(),2600);
 }
+
+/* ---- Ícones em pixel no lugar dos emojis ----
+   Todo texto que aparece na página passa por aqui: emoji conhecido vira <img class="ic"> com a nossa arte
+   (img/ui/*.png, gerados por ferramentas/icones.py, ou a arte da própria carta). Vale pro HTML fixo e pra
+   tudo que é desenhado depois (avisos, narração, fichas, listas). <title>, <option> e campos de texto ficam
+   como estão. Emoji sem arte some (vira nada) pra não misturar estilos. */
+const Icones=(()=>{
+  const UI=n=>`img/ui/${n}.png`, CA=n=>`img/cartas/${n}.png`;
+  const M={
+    '⚡':CA('energia'),'🍖':CA('racao'),'🥣':CA('racao'),'🐾':CA('patinha'),'🧪':CA('pocao_vida'),'❤‍🩹':CA('pocao_vida'),'💪':CA('pocao_forca'),'🪨':CA('pocao_pedra'),
+    '⚔':UI('espada'),'🗡':UI('espada'),'🛡':UI('escudo'),'🧥':UI('escudo'),'💨':UI('vento'),'❤':UI('vida'),'💚':CA('lambida'),
+    '⭐':UI('estrela'),'🌟':UI('estrela'),'✨':UI('tontura'),'💫':UI('tontura'),'🌀':UI('exilio'),'🔥':UI('furia'),'💢':UI('furia'),
+    '⚒':UI('ferreiro'),'🔨':UI('ferreiro'),'👑':UI('coroa'),'🐱':UI('gato'),'😺':UI('gato'),'🎁':UI('presente'),'🧰':UI('bau'),'🔒':UI('cadeado'),
+    '🔮':UI('chapeu'),'💎':UI('mana'),'🏹':UI('arco'),'🎯':UI('foco'),'🗺':UI('mapa'),'⚗':UI('boticario'),'📘':UI('livro'),'📖':UI('livro'),
+    '📜':UI('historico'),'🏆':UI('trofeu'),'⚙':UI('config'),'🗼':UI('torre'),'🪦':UI('cemiterio'),'🛒':UI('loja'),'🏡':UI('casa'),'🏠':UI('casa'),
+    '🏘':UI('aldeia'),'⚓':UI('ancora'),'🏰':UI('castelo'),'🌌':UI('mercado'),'🎰':UI('roleta'),'📚':UI('baralho'),'🃏':UI('cartas'),'👤':UI('voce'),
+    '⚠':UI('aviso'),'✅':UI('ok'),'✔':UI('ok'),'🤢':UI('veneno'),'🥀':UI('fraco'),'😨':UI('medo'),'🐌':UI('lento'),'🌕':UI('lua'),'🌙':UI('lua'),
+    '🔍':UI('lupa'),'🔎':UI('lupa'),'🛌':UI('lua'),'⏳':UI('ampulheta'),'🌵':UI('espinhos'),'💤':CA('ronrom'),
+  };
+  // símbolos que viram texto simples (setas etc.) em vez de sumir
+  const TXT={'⬅':'←','➡':'→','⬆':'↑','⬇':'↓','▶':'►','◀':'◄','⏭':'»','⏩':'»','↩':'↺','🔁':'↺','🔄':'↺','✏':'✎','↔':'↔','©':'©','™':'™','‼':'!!','🎵':'♪','🎶':'♪'};
+  // emoji de cada carta → a arte dela
+  for(const c of Object.values(CARTAS)) if(c.icone && c.arte){ const k=c.icone.replace(/\uFE0F/g,''); if(!M[k]) M[k]=c.arte; }
+  const esc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  const chaves=Object.keys(M).sort((a,b)=>b.length-a.length).map(k=>[...k].map(ch=>esc(ch)+'\\uFE0F?').join(''));
+  // qualquer outro emoji (sem arte) é tirado
+  const RE=new RegExp(`(${chaves.join('|')})|(\\p{Extended_Pictographic}\\uFE0F?(?:\\u200D\\p{Extended_Pictographic}\\uFE0F?)*)`,'gu');
+  const TESTE=/\p{Extended_Pictographic}/u;
+  const PULA='title,option,select,textarea,input,script,style,[data-sem-ic]';
+  function trocar(no){
+    const t=no.nodeValue; if(!TESTE.test(t)) return;
+    const p=no.parentNode; if(!p || (p.closest && p.closest(PULA))) return;
+    const frag=document.createDocumentFragment(); let ult=0; RE.lastIndex=0; let m;
+    while((m=RE.exec(t))){
+      if(m.index>ult) frag.appendChild(document.createTextNode(t.slice(ult,m.index)));
+      if(m[1]){ const img=document.createElement('img'); img.className='ic'; img.alt=''; img.src=M[m[1].replace(/\uFE0F/g,'')]; img.draggable=false; frag.appendChild(img); }
+      else{ const k=m[2].replace(/\uFE0F/g,''); if(TXT[k]) frag.appendChild(document.createTextNode(TXT[k])); }
+      ult=RE.lastIndex;
+    }
+    if(ult<t.length) frag.appendChild(document.createTextNode(t.slice(ult)));
+    p.replaceChild(frag,no);
+  }
+  function varrer(raiz){
+    if(raiz.nodeType===3){ trocar(raiz); return; }
+    if(raiz.nodeType!==1 || raiz.matches(PULA)) return;
+    const w=document.createTreeWalker(raiz,NodeFilter.SHOW_TEXT,{acceptNode:n=>TESTE.test(n.nodeValue)?1:3});
+    const lista=[]; while(w.nextNode()) lista.push(w.currentNode);
+    lista.forEach(trocar);
+  }
+  varrer(document.body);
+  new MutationObserver(ms=>{ for(const m of ms){ if(m.type==='characterData') trocar(m.target); else m.addedNodes.forEach(varrer); } })
+    .observe(document.body,{childList:true,subtree:true,characterData:true});
+  return {M, src:e=>M[(e||'').replace(/\uFE0F/g,'')]||''};
+})();

@@ -61,7 +61,7 @@ const CARTAS={
 const CLASSES={
   guerreiro:{nome:'Guerreiro', icone:'⚔️', recurso:'Energia', rIco:'⚡', cor:'#e0703a',
     desc:'Bate forte e aguenta muito. 3 de energia por turno, e a Patinha dos seus gatos dá +20% de dano.'},
-  mago:     {nome:'Mago',      icone:'🔮', recurso:'Mana',    rIco:'🔮', cor:'#8a6cff',
+  mago:     {nome:'Mago',      icone:'🔮', recurso:'Mana',    rIco:'💎', cor:'#8a6cff',
     desc:'Cartas caras e poderosas. A mana começa em 2 e cresce 1 por rodada, até 6.'},
   arqueiro: {nome:'Arqueiro',  icone:'🏹', recurso:'Foco',    rIco:'🎯', cor:'#4fbf6a',
     desc:'Muitas ações rápidas. 3 de foco por turno, e o que sobrar (até 2) passa pro próximo turno.'},

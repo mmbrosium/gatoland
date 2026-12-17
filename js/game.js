@@ -48,12 +48,14 @@ const btnGirar=$('#btn-girar'), btnTrocar=$('#btn-trocar');
 const aviso=$('#aviso'), resultado=$('#resultado');
 let girando=false;
 
-function molduraHTML(cat, bloqueado){
+/* leve: sem a cópia borrada do fundo (a foto já cobre o círculo). Usar em grades com muitos gatos:
+   o blur em dezenas de imagens (e nas animadas, a cada quadro) derrubava o fps no celular. */
+function molduraHTML(cat, bloqueado, leve){
   const cls = bloqueado ? '' : 'r-'+cat.raridade;
   const alt = bloqueado ? 'Gato não descoberto' : cat.nome;
-  return `<div class="moldura ${cls}">`+
-           `<img class="moldura-bg" src="${cat.img}" alt="" aria-hidden="true" loading="lazy" />`+
-           `<img class="moldura-fg" src="${cat.img}" alt="${escapar(alt)}" loading="lazy" />`+
+  return `<div class="moldura ${cls}${leve?' leve':''}">`+
+           (leve?'':`<img class="moldura-bg" src="${cat.img}" alt="" aria-hidden="true" loading="lazy" decoding="async" />`)+
+           `<img class="moldura-fg" src="${cat.img}" alt="${escapar(alt)}" loading="lazy" decoding="async" />`+
          `</div>`;
 }
 function statsInline(a){
@@ -149,7 +151,7 @@ function cartaPediaHTML(c){
           <p class="carta-desc">Gire pra descobrir este gato.</p>`;
   const nv=nivelDoGato(c.id);
   return `${t.novo?'<span class="selo-novo">NOVO!</span>':''}
-          ${molduraHTML(c,false)}
+          ${molduraHTML(c,false,true)}
           <div class="carta-topo"><span class="carta-nome">${c.nome}</span><span class="selo-copias">${t.copias}x · Nv${nv}</span></div>
           <div class="carta-rar b-${c.raridade}">${RARIDADES[c.raridade].nome}</div>
           <div class="carta-stats">${statsInline(attrsNoNivel(c,nv))}</div>

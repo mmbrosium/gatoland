@@ -73,7 +73,7 @@ const Batalha = (()=>{
     deckValido(); arrumarBaralhos();
     const nB=state.baralho.length;
     if(subAba==='loja') subAba='campanha';
-    const abas=[['campanha','🗺️ Mapa'],['voce',`${rostoTxt(state.avatar.rosto)} Você${state.avatar.classe?'':' ⚠️'}`],['time','🐱 Time'],['cartas',`🃏 Cartas${nB!==BARALHO_TAM?' ⚠️':''}`]];
+    const abas=[['campanha','🗺️ Mapa'],['voce',`👤 Você${state.avatar.classe?'':' ⚠️'}`],['time','🐱 Time'],['cartas',`🃏 Cartas${nB!==BARALHO_TAM?' ⚠️':''}`]];
     el.innerHTML=`<nav class="sub-abas" role="tablist">${abas.map(([id,t])=>`<button class="sub-aba ${subAba===id?'ativa':''}" data-sub="${id}" role="tab" aria-selected="${subAba===id}">${t}</button>`).join('')}</nav>
       <div id="sub-conteudo"></div>`;
     el.querySelectorAll('[data-sub]').forEach(b=>b.addEventListener('click',()=>{ subAba=b.dataset.sub; Som.clique(); render(); }));
@@ -81,29 +81,40 @@ const Batalha = (()=>{
   }
 
   function renderTime(box){
-    const deck=state.deck, meus=meusGatos();
-    const slot=i=>{ const c=deck[i]&&gatoPorId(deck[i]);
-      return c ? `<button class="slot" data-tirar="${c.id}" aria-label="Tirar ${c.nome} do time">${molduraHTML(c,false)}<span>${c.nome}<small>Nv${nivelDoGato(c.id)}</small></span></button>`
-               : `<div class="slot vazio-slot"><div class="moldura"></div><span>vazio</span></div>`; };
+    const meus=meusGatos();
     box.innerHTML=`<div class="bloco">
         <div class="bloco-cab"><h3>Seu time</h3><button class="btn-mini" id="btn-auto">Auto</button></div>
-        <div class="slots">${[0,1,2].map(slot).join('')}</div>
+        <div class="slots" id="time-campo"></div>
         <div class="reservas-tit">Reservas <small>entram quando alguém cai (ou troque por 1 ⚡)</small></div>
-        <div class="slots slots-res">${[3,4].map(slot).join('')}</div>
-        <p class="dica">Toque num gato abaixo pra pôr ou tirar do time (${deck.length}/${CONFIG.tamanhoDeck}). Os 3 primeiros começam em campo.</p>
-        <div class="minis">${meus.map(c=>`<button class="mini ${deck.includes(c.id)?'no-deck':''}" data-por="${c.id}" aria-pressed="${deck.includes(c.id)}" aria-label="${c.nome}, nível ${nivelDoGato(c.id)}">
-          ${molduraHTML(c,false)}<small>Nv${nivelDoGato(c.id)}</small></button>`).join('')}</div>
+        <div class="slots slots-res" id="time-res"></div>
+        <p class="dica" id="time-dica"></p>
+        <div class="minis">${meus.map(c=>`<button class="mini" data-por="${c.id}" aria-label="${c.nome}, nível ${nivelDoGato(c.id)}">
+          ${molduraHTML(c,false,true)}<small>Nv${nivelDoGato(c.id)}</small></button>`).join('')}</div>
       </div>`;
-    box.querySelector('#btn-auto').addEventListener('click',()=>{ autoDeck(); Som.clique(); render(); });
-    box.querySelectorAll('[data-tirar]').forEach(b=>b.addEventListener('click',()=>{ state.deck=state.deck.filter(id=>id!==b.dataset.tirar); salvar(); Som.clique(); render(); }));
-    box.querySelectorAll('[data-por]').forEach(b=>b.addEventListener('click',()=>{
+    const slot=i=>{ const c=state.deck[i]&&gatoPorId(state.deck[i]);
+      return c ? `<button class="slot" data-tirar="${c.id}" aria-label="Tirar ${c.nome} do time">${molduraHTML(c,false,true)}<span>${c.nome}<small>Nv${nivelDoGato(c.id)}</small></span></button>`
+               : `<div class="slot vazio-slot"><div class="moldura"></div><span>vazio</span></div>`; };
+    // tocar num gato só redesenha os 5 lugares e marca a grade (antes redesenhava a aba inteira)
+    const atualizar=()=>{
+      box.querySelector('#time-campo').innerHTML=[0,1,2].map(slot).join('');
+      box.querySelector('#time-res').innerHTML=[3,4].map(slot).join('');
+      box.querySelector('#time-dica').textContent=`Toque num gato abaixo pra pôr ou tirar do time (${state.deck.length}/${CONFIG.tamanhoDeck}). Os 3 primeiros começam em campo.`;
+      box.querySelectorAll('[data-por]').forEach(b=>{ const no=state.deck.includes(b.dataset.por); b.classList.toggle('no-deck',no); b.setAttribute('aria-pressed',no); });
+    };
+    const mexeu=()=>{ salvar(); Som.clique(); atualizar(); };
+    box.querySelector('#btn-auto').addEventListener('click',()=>{ autoDeck(); mexeu(); });
+    box.addEventListener('click',e=>{
+      const t=e.target.closest('[data-tirar]');
+      if(t){ state.deck=state.deck.filter(id=>id!==t.dataset.tirar); mexeu(); return; }
+      const b=e.target.closest('[data-por]'); if(!b) return;
       const id=b.dataset.por;
       if(state.deck.includes(id)) state.deck=state.deck.filter(x=>x!==id);
       else if(state.deck.length<CONFIG.tamanhoDeck) state.deck.push(id);
       else { toast('Time cheio! Tire um gato antes.'); return; }
-      salvar(); Som.clique(); render(); }));
+      mexeu();
+    });
+    atualizar();
   }
-
   function renderCartas(box){
     const ids=Object.keys(CARTAS).filter(id=>state.cartas[id]&&!ehExilada(id));
     const exs=Object.keys(CARTAS).filter(id=>state.cartas[id]&&ehExilada(id));
@@ -141,14 +152,13 @@ const Batalha = (()=>{
     return `<div class="linha-carta">${cartaHTML(id,{qtd:state.cartas[id]||0})}
       <button class="btn-mini btn-comprar" data-comprar="${id}" ${state.racao<pr?'disabled':''}>${pr} 🍖</button></div>`; }
   /* ------------------------------------------------------------ avatar (você, o dono dos gatos) */
-  const ROSTOS=['🧑','👩','👨','🧒','👧','🧔','👵','🧙','🥷','🧝','🧛','🤠'];
   /* retratos em pixel art: img/avatar/<id>.png. Põe o id em RETRATOS_PRONTOS quando a arte chegar;
      enquanto isso o rosto de emoji continua valendo. O rosto salvo fica como 'r:<id>'. */
-  const RETRATOS={cavaleira:'🧑',barbudo:'🧔',maga:'👩',sabio:'🧙',arqueira:'👧',ranger:'🧝',menino:'🧒',vovo:'👵'};
+  // ids previstos: cavaleira, barbudo, maga, sabio, arqueira, ranger, menino, vovo
   const RETRATOS_PRONTOS=[];
   const ehRetrato=r=>typeof r==='string'&&r.startsWith('r:')&&RETRATOS_PRONTOS.includes(r.slice(2));
-  function rostoHTML(r){ return ehRetrato(r)?`<img class="av-img" src="img/avatar/${r.slice(2)}.png" alt="" />`:(r&&!r.startsWith('r:')?r:(RETRATOS[(r||'').slice(2)]||'🧑')); }
-  const rostoTxt=r=>(r||'').startsWith('r:')?(RETRATOS[r.slice(2)]||'🧑'):(r||'👤');
+  // sem retrato pronto: busto em pixel (img/ui/voce.png) no lugar do emoji
+  function rostoHTML(r){ return `<img class="av-img" src="${ehRetrato(r)?`img/avatar/${r.slice(2)}.png`:'img/ui/voce.png'}" alt="" />`; }
   function renderVoce(box){
     const a=state.avatar, cl=a.classe&&CLASSES[a.classe];
     box.innerHTML=`<div class="bloco">
@@ -156,8 +166,8 @@ const Batalha = (()=>{
         <div class="av-topo"><div class="av-rosto" style="--cc:${cl?cl.cor:'#777'}">${rostoHTML(a.rosto)}<span>${cl?cl.icone:'?'}</span></div>
           <div class="av-info"><input id="av-nome" class="av-nome" maxlength="16" placeholder="Seu nome" value="${(a.nome||'').replace(/"/g,'&quot;')}" aria-label="Seu nome" />
           <small>${cl?`${cl.nome} · recurso: ${cl.rIco} ${cl.recurso}`:'Escolha uma classe abaixo'}</small></div></div>
-        <p class="dica">Rosto:</p>
-        <div class="av-rostos">${RETRATOS_PRONTOS.map(id=>`<button class="av-r av-r-img ${a.rosto==='r:'+id?'ativo':''}" data-rosto="r:${id}" aria-label="${id}"><img src="img/avatar/${id}.png" alt="" /></button>`).join('')}${ROSTOS.map(r=>`<button class="av-r ${r===a.rosto?'ativo':''}" data-rosto="${r}">${r}</button>`).join('')}</div>
+        ${RETRATOS_PRONTOS.length?`<p class="dica">Retrato:</p>
+        <div class="av-rostos">${RETRATOS_PRONTOS.map(id=>`<button class="av-r av-r-img ${a.rosto==='r:'+id?'ativo':''}" data-rosto="r:${id}" aria-label="${id}"><img src="img/avatar/${id}.png" alt="" /></button>`).join('')}</div>`:'<p class="dica">Os retratos em pixel art chegam em breve.</p>'}
       </div>
       <div class="bloco">
         <div class="bloco-cab"><h3>Classe</h3></div>
@@ -297,7 +307,7 @@ const Batalha = (()=>{
     const R=f.regra&&REGRAS[f.regra];
     return `<small>${f.reservas?`+${f.reservas.length} reserva${f.reservas.length>1?'s':''} · `:''}prêmio: ${premio}</small>
       ${R?`<small class="fase-regra">${f.chefe?'👑 ':''}${R.icone} <b>${R.nome}</b>: ${R.desc}</small>`:''}
-      <div class="fase-inim">${inim.map(id=>molduraHTML(gatoPorId(id),false)).join('')}</div>
+      <div class="fase-inim">${inim.map(id=>molduraHTML(gatoPorId(id),false,true)).join('')}</div>
       ${venc ? `<div class="fase-nivel"><button class="btn-mini" data-fase="${i}" data-nv="${f.nivel}">Nv ${f.nivel} <small>original</small></button><button class="btn-mini" data-fase="${i}" data-nv="${nm}">Nv ${nm} <small>seu time</small></button></div>`
              : `<button class="btn-mini btn-lutar" data-fase="${i}" data-nv="${f.nivel}">Lutar!</button>`}`;
   }
@@ -476,7 +486,7 @@ const Batalha = (()=>{
     const rg=$b('#cb-regra'); if(rg) rg.addEventListener('click',()=>{ const R=REGRAS[ctxLuta.f.regra]; abrirFolha(`${R.icone} ${R.nome}`,`<p>${R.desc}</p><p class="dica">Regra especial deste adversário. Vale a luta toda.</p>`); });
     if(ctxLuta.f.fala) mostrarFala(ctxLuta.f);
     $b('#cb-avatar').addEventListener('click',()=>{ const cl=B.classe.j&&CLASSES[B.classe.j];
-      abrirFolha(`${rostoTxt(state.avatar.rosto)} ${state.avatar.nome||'Você'}`, cl?`<p><b>${cl.icone} ${cl.nome}</b></p><p>${cl.desc}</p><p class="dica">Cartas fora da sua classe mostram a % com que funcionam.</p>`:'<p>Luta do tutorial: sem classe.</p>'); });
+      abrirFolha(`👤 ${state.avatar.nome||'Você'}`, cl?`<p><b>${cl.icone} ${cl.nome}</b></p><p>${cl.desc}</p><p class="dica">Cartas fora da sua classe mostram a % com que funcionam.</p>`:'<p>Luta do tutorial: sem classe.</p>'); });
     const lg=$b('.cb-log'); lg.addEventListener('click',abrirHistorico);
     lg.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); abrirHistorico(); } });
   }
@@ -513,7 +523,7 @@ const Batalha = (()=>{
       const cl=B.classe.j&&CLASSES[B.classe.j];
       $b('.cb-en-ico').innerHTML=!cl||B.classe.j==='guerreiro'?ICO('energia'):`<span class="cb-en-emo">${cl.rIco}</span>`;
       const av=$b('#cb-avatar'); av.style.setProperty('--cc',cl?cl.cor:'#777');
-      av.innerHTML=`${ctxLuta.tutorial?'🧑':rostoHTML(state.avatar.rosto)}<span>${cl?cl.icone:'📘'}</span>`;
+      av.innerHTML=`${rostoHTML(ctxLuta.tutorial?null:state.avatar.rosto)}<span>${cl?cl.icone:'📘'}</span>`;
     }
     $b('.cb-en-preench').style.width=(est.en.j/enMax*100)+'%';
     $b('.cb-en-num').textContent=`${est.en.j}/${enMax}`;
@@ -1011,8 +1021,8 @@ const Batalha = (()=>{
     if(!T.ativa) return `<div class="torre-card"><span class="torre-ico">🗼</span><div><b>Torre da Lua</b><small>${TORRE_ANDARES} lutas seguidas com o mesmo time. A vida não volta entre os andares, mas tem fogueira no caminho. Recorde: ${T.recorde||0}/${TORRE_ANDARES}${T.vitorias?` · topo ×${T.vitorias}`:''}</small></div><button class="btn-mini btn-lutar" id="torre-subir">Subir</button></div>`;
     const A=T.andares[T.andar], R=A.regra&&REGRAS[A.regra];
     return `<div class="torre-card ativa"><span class="torre-ico">🗼</span><div><b>Torre da Lua · andar ${T.andar+1}/${TORRE_ANDARES}${T.andar===TORRE_ANDARES-1?' 👑':''}</b>
-      <div class="torre-time">${T.time.map(id=>{ const c=gatoPorId(id), h=T.hp[id]??1; return `<span class="${h<=0?'caido':''}" title="${c.nome}">${molduraHTML(c,false)}<i style="--h:${Math.max(0,h)*100}%"></i></span>`; }).join('')}</div>
-      <div class="fase-inim">${[...A.inimigos,...A.reservas].map(id=>molduraHTML(gatoPorId(id),false)).join('')}</div>
+      <div class="torre-time">${T.time.map(id=>{ const c=gatoPorId(id), h=T.hp[id]??1; return `<span class="${h<=0?'caido':''}" title="${c.nome}">${molduraHTML(c,false,true)}<i style="--h:${Math.max(0,h)*100}%"></i></span>`; }).join('')}</div>
+      <div class="fase-inim">${[...A.inimigos,...A.reservas].map(id=>molduraHTML(gatoPorId(id),false,true)).join('')}</div>
       ${R?`<small class="fase-regra">${R.icone} <b>${R.nome}</b>: ${R.desc}</small>`:''}
       ${Object.keys(T.melhor).length?`<small>⚒️ Afiadas: ${Object.entries(T.melhor).map(([id,v])=>`${CARTAS[id].nome} +${v}`).join(', ')}</small>`:''}</div>
       <div class="torre-bts"><button class="btn-mini btn-lutar" id="torre-lutar">Lutar</button><button class="btn-link" id="torre-sair">Abandonar</button></div></div>`;
