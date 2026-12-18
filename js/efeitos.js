@@ -258,9 +258,11 @@ const Icones=(()=>{
     '🏘':UI('aldeia'),'⚓':UI('ancora'),'🏰':UI('castelo'),'🌌':UI('mercado'),'🎰':UI('roleta'),'📚':UI('baralho'),'🃏':UI('cartas'),'👤':UI('voce'),
     '⚠':UI('aviso'),'✅':UI('ok'),'✔':UI('ok'),'🤢':UI('veneno'),'🥀':UI('fraco'),'😨':UI('medo'),'🐌':UI('lento'),'🌕':UI('lua'),'🌙':UI('lua'),
     '🔍':UI('lupa'),'🔎':UI('lupa'),'🛌':UI('lua'),'⏳':UI('ampulheta'),'🌵':UI('espinhos'),'💤':CA('ronrom'),
+    '💀':UI('caveira'),'🧠':UI('tatica'),'✋':UI('mao'),'❓':UI('duvida'),'😍':UI('charme'),'🔊':UI('som'),'📳':UI('vibrar'),'🖥':UI('grafico'),
+    '🌐':UI('idioma'),'💾':UI('salvar'),'📥':UI('importar'),'📤':UI('compartilhar'),'🗑':UI('lixeira'),'🚪':UI('porta'),'🎉':UI('estrela'),'👍':UI('ok'),'🧑':UI('voce'),
   };
   // símbolos que viram texto simples (setas etc.) em vez de sumir
-  const TXT={'⬅':'←','➡':'→','⬆':'↑','⬇':'↓','▶':'►','◀':'◄','⏭':'»','⏩':'»','↩':'↺','🔁':'↺','🔄':'↺','✏':'✎','↔':'↔','©':'©','™':'™','‼':'!!','🎵':'♪','🎶':'♪'};
+  const TXT={'⬅':'←','➡':'→','⬆':'↑','⬇':'↓','▶':'►','◀':'◄','⏭':'»','⏩':'»','↩':'↺','🔁':'↺','🔄':'↺','✏':'✎','↔':'↔','©':'©','™':'™','‼':'!!','🎵':'♪','🎶':'♪','♻':'↺'};
   // emoji de cada carta → a arte dela
   for(const c of Object.values(CARTAS)) if(c.icone && c.arte){ const k=c.icone.replace(/\uFE0F/g,''); if(!M[k]) M[k]=c.arte; }
   const esc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');

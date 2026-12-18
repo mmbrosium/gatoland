@@ -1,16 +1,20 @@
-"""Gera os ícones de interface em pixel art (img/ui/<nome>.png, 16x16).
-Cada ícone é desenhado com formas simples; depois o script põe o contorno escuro de 1 px
-e a luz/sombra (luz vindo de cima à esquerda), no mesmo estilo das artes das cartas.
+"""Gera os ícones de interface que ainda não têm arte própria (img/ui/<nome>.png).
+Cada ícone é desenhado em 32x32 com formas simples; depois o script põe o contorno escuro,
+a luz (cima/esquerda) e a sombra (baixo/direita), e salva ampliado 3x (96x96, pixel nítido).
+
+NUNCA sobrescreve arte feita à mão/gerada pelo usuário: só grava se o arquivo não existe,
+se é um ícone antigo de 16x16, ou se foi gerado por este script (marca 'gerador' no PNG).
+
 Rodar:  python3 ferramentas/icones.py   (gera também ferramentas/icones_preview.png)"""
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, PngImagePlugin
 import math, os
 
-N = 16
+N = 32; ESCALA = 3; MARCA = 'ferramentas/icones.py'
 PAL = {
- 'k':'#1a1206','w':'#fff3d6','m':'#f4f0e8','g':'#e8c884','G':'#b08840','a':'#ffb24a','A':'#c87a1e',
- 'r':'#d04848','R':'#8a2a2a','s':'#c8d0da','S':'#7a8696','T':'#4a5464','b':'#6cb6ff','B':'#2a5a9a',
- 'p':'#b48aff','P':'#5a3a9a','v':'#5fd27a','V':'#2f8a46','n':'#a0683a','N':'#5a3414','y':'#ffe27a',
- 'o':'#ff7a24','e':'#f0b898','c':'#9fe6ff','x':'#8a8a90','X':'#4a4a52','f':'#2a2018','h':'#7a5a20',
+ 'k':'#1c1218','w':'#fff3d6','g':'#f2c860','G':'#c8883a','h':'#7a4a1a',
+ 'r':'#d64545','R':'#8a2a2e','s':'#b8c2cc','S':'#7a8696','T':'#4a5464','b':'#5aa8f0','B':'#2a4a8a',
+ 'p':'#a070e0','P':'#4a2a7a','v':'#5fcf6f','V':'#2c8a44','n':'#b0703a','N':'#6a3a1a','y':'#ffe27a',
+ 'o':'#ff8a2a','O':'#e04a2a','c':'#bdf0ff','C':'#7ac8e8','e':'#f0b898','t':'#d0703a','f':'#2a1a14','q':'#ff9ab8','Q':'#c0507a',
 }
 def rgb(h): h=h.lstrip('#'); return tuple(int(h[i:i+2],16) for i in (0,2,4))
 def clamp(v): return max(0,min(255,int(v)))
@@ -24,22 +28,22 @@ class Ic:
     def pol(s,pts,k): s.d.polygon(pts,fill=s.c(k))
     def lin(s,pts,k,w=1): s.d.line(pts,fill=s.c(k),width=w)
     def px(s,x,y,k): s.im.putpixel((x,y),s.c(k))
-    def apaga(s,x,y): s.im.putpixel((x,y),(0,0,0,0))
-    def fixo(s,k): s.sem_sombra.add(rgb(PAL[k]))   # cor que não ganha luz/sombra (detalhe)
+    def apaga(s,x0,y0,x1=None,y1=None): s.d.rectangle([x0,y0,x0 if x1 is None else x1,y0 if y1 is None else y1],fill=(0,0,0,0))
+    def fixo(s,*ks):   # cores que não ganham luz/sombra (detalhes, brilhos)
+        for k in ks: s.sem_sombra.add(rgb(PAL[k]))
     def fim(s):
         im=s.im; P=im.load(); out=im.copy(); O=out.load()
         cheio=lambda x,y: 0<=x<N and 0<=y<N and P[x,y][3]>0
-        # luz/sombra por região de cor: borda de cima/esquerda clareia, de baixo/direita escurece
+        K=rgb(PAL['k'])
         for y in range(N):
             for x in range(N):
                 if not cheio(x,y): continue
                 c=P[x,y][:3]
-                if c in s.sem_sombra or c==rgb(PAL['k']): continue
+                if c in s.sem_sombra or c==K: continue
                 mesma=lambda xx,yy: cheio(xx,yy) and P[xx,yy][:3]==c
-                if not mesma(x-1,y) or not mesma(x,y-1): O[x,y]=tom(c,1.18)+(255,)
-                elif not mesma(x+1,y) or not mesma(x,y+1): O[x,y]=tom(c,.78)+(255,)
-        # contorno
-        k=rgb(PAL['k'])+(255,)
+                if not mesma(x-1,y) or not mesma(x,y-1): O[x,y]=tom(c,1.2)+(255,)
+                elif not mesma(x+1,y) or not mesma(x,y+1) or not mesma(x+1,y+1): O[x,y]=tom(c,.76)+(255,)
+        k=K+(255,)
         for y in range(N):
             for x in range(N):
                 if cheio(x,y): continue
@@ -50,217 +54,183 @@ ICONES={}
 def icone(f): ICONES[f.__name__]=f; return f
 
 @icone
-def config(i):
-    cx=cy=7.5; pts=[]
-    for k in range(32):
-        a=k/32*2*math.pi; r=6.3 if (k//2)%2==0 else 4.6
-        pts.append((cx+r*math.cos(a),cy+r*math.sin(a)))
-    i.pol(pts,'s'); i.elip(5,5,10,10,'S'); i.elip(6,6,9,9,'f'); i.fixo('f')
+def loja(i):   # barraca com toldo listrado
+    i.ret(4,15,27,28,'n'); i.ret(7,17,24,28,'f'); i.ret(3,25,28,28,'N')
+    i.ret(9,21,13,24,'g'); i.ret(17,20,22,24,'v'); i.ret(18,19,21,19,'V')
+    i.ret(3,3,28,5,'R')
+    for k,x in enumerate(range(2,30,4)):
+        cor='r' if k%2==0 else 'w'; i.ret(x,6,x+3,12,cor); i.elip(x,10,x+3,14,cor)
+    i.px(10,22,'w'); i.fixo('f','w')
 @icone
-def presente(i):
-    i.ret(2,6,13,13,'r'); i.ret(1,4,14,7,'r'); i.ret(7,4,8,13,'g'); i.ret(1,6,14,6,'R'); i.fixo('R')
-    i.pol([(7,4),(3,1),(2,3),(5,4)],'g'); i.pol([(8,4),(12,1),(13,3),(10,4)],'g')
+def ferreiro(i):   # bigorna + martelo + faísca
+    i.pol([(2,15),(24,15),(24,19),(19,21),(19,24),(23,28),(8,28),(12,24),(12,21),(6,19),(2,17)],'S')
+    i.ret(24,15,28,16,'S'); i.ret(4,15,24,15,'s')
+    i.lin([(9,3),(19,12)],'n',3); i.pol([(3,4),(9,0),(13,4),(7,9)],'T')
+    i.px(24,6,'y'); i.px(26,4,'o'); i.px(27,8,'y'); i.px(22,3,'o'); i.fixo('y','o')
 @icone
-def mapa(i):
-    i.pol([(1,3),(5,2),(10,3),(14,2),(14,12),(10,13),(5,12),(1,13)],'w')
-    i.ret(5,2,5,12,'g'); i.ret(10,3,10,13,'g'); i.fixo('g')
-    for x,y in [(3,10),(4,9),(6,8),(7,7),(8,7)]: i.px(x,y,'G')
-    i.fixo('G'); i.px(10,5,'r'); i.px(12,5,'r'); i.px(11,6,'r'); i.px(10,7,'r'); i.px(12,7,'r'); i.fixo('r')
+def boticario(i):   # frasco redondo com líquido
+    i.ret(12,1,19,4,'n'); i.ret(13,5,18,10,'c'); i.elip(4,9,27,30,'c')
+    i.elip(6,15,25,28,'v'); i.ret(6,15,25,18,'c')
+    i.ret(8,13,9,17,'w'); i.ret(10,12,11,12,'w'); i.px(15,22,'y'); i.px(19,20,'y'); i.px(12,25,'y')
+    i.fixo('w','y')
 @icone
-def voce(i):
-    i.pol([(2,15),(3,10),(6,9),(9,9),(12,10),(13,15)],'B'); i.ret(7,10,8,15,'g'); i.fixo('g')
-    i.elip(4,2,11,9,'e'); i.pol([(3,5),(5,1),(10,1),(12,5),(10,3),(5,3)],'n')
-    i.px(6,6,'k'); i.px(9,6,'k')
+def torre(i):   # torre de pedra com bandeira
+    i.ret(8,9,23,30,'s'); i.ret(6,7,25,10,'S')
+    for x in (6,11,16,21): i.ret(x,4,x+3,7,'S')
+    i.ret(14,13,17,17,'y'); i.ret(13,24,18,30,'N'); i.elip(13,22,18,26,'N')
+    i.ret(10,20,11,20,'T'); i.ret(19,15,20,15,'T'); i.ret(9,27,11,27,'T')
+    i.lin([(15,0),(15,4)],'N'); i.pol([(16,0),(22,1),(16,3)],'r'); i.fixo('y','T')
 @icone
-def gato(i):
-    i.pol([(2,1),(6,5),(2,7)],'a'); i.pol([(13,1),(9,5),(13,7)],'a')
-    i.elip(1,4,14,14,'a'); i.px(3,3,'e'); i.px(12,3,'e'); i.fixo('e')
-    i.ret(4,8,5,9,'k'); i.ret(10,8,11,9,'k'); i.px(4,8,'w'); i.px(10,8,'w'); i.fixo('w')
-    i.px(7,10,'r'); i.px(8,10,'r'); i.fixo('r'); i.px(7,12,'A'); i.px(8,12,'A'); i.px(6,11,'A'); i.px(9,11,'A'); i.fixo('A')
+def casa(i):   # casinha
+    i.ret(6,15,26,29,'w'); i.ret(20,4,23,12,'t')
+    i.pol([(1,16),(16,3),(31,16),(27,18),(16,8),(5,18)],'r'); i.pol([(5,18),(16,8),(27,18)],'w')
+    i.ret(9,19,15,29,'N'); i.px(14,24,'g'); i.ret(18,19,23,24,'y'); i.ret(20,19,20,24,'h'); i.ret(18,21,23,21,'h')
+    i.ret(5,29,27,30,'V'); i.fixo('y','h','g')
 @icone
-def cartas(i):
-    i.pol([(1,4),(7,2),(10,12),(4,14)],'B'); i.ret(6,2,13,14,'g'); i.ret(7,3,12,13,'w')
-    i.pol([(9,5),(11,8),(9,11),(7,8)],'r')
+def coroa(i):   # coroa dourada com joias
+    i.pol([(2,8),(9,17),(16,3),(23,17),(30,8),(27,26),(5,26)],'g'); i.ret(5,21,27,27,'G')
+    i.elip(1,5,5,9,'w'); i.elip(14,0,18,4,'w'); i.elip(27,5,31,9,'w')
+    i.elip(13,13,18,18,'r'); i.elip(7,22,10,25,'b'); i.elip(22,22,25,25,'b'); i.elip(15,22,17,25,'v')
+    i.fixo('w')
 @icone
-def estrela(i):
-    pts=[]
-    for k in range(10):
-        a=-math.pi/2+k*math.pi/5; r=7.4 if k%2==0 else 3.2
-        pts.append((7.5+r*math.cos(a),8.2+r*math.sin(a)))
-    i.pol(pts,'y'); i.px(7,6,'w'); i.px(8,6,'w'); i.fixo('w')
+def trofeu(i):   # taça de troféu
+    i.pol([(6,2),(26,2),(25,11),(21,17),(18,19),(14,19),(11,17),(7,11)],'g')
+    i.ret(14,19,18,23,'G'); i.ret(9,24,23,30,'N'); i.ret(12,26,20,28,'g')
+    i.lin([(6,4),(2,5),(2,9),(5,12),(8,13)],'g',2); i.lin([(26,4),(30,5),(30,9),(27,12),(24,13)],'g',2)
+    i.ret(10,5,11,10,'w'); i.pol([(14,7),(16,5),(18,7),(16,11)],'y'); i.fixo('w','y')
 @icone
-def livro(i):
-    i.ret(2,2,13,13,'B'); i.ret(4,2,4,13,'P'); i.fixo('P'); i.ret(11,12,13,14,'w'); i.ret(3,13,12,14,'w')
-    i.ret(7,5,10,6,'g'); i.fixo('g')
+def fogueira(i):   # fogueira com lenha
+    i.lin([(3,29),(27,22)],'n',4); i.lin([(4,22),(28,29)],'N',4)
+    i.pol([(7,23),(8,13),(12,16),(15,3),(19,12),(22,9),(24,23)],'O')
+    i.pol([(10,23),(11,16),(14,18),(16,9),(19,17),(21,23)],'o')
+    i.pol([(13,23),(14,18),(16,15),(18,23)],'y'); i.px(9,7,'o'); i.px(23,5,'y'); i.fixo('y')
 @icone
-def loja(i):
-    i.ret(2,8,13,14,'n'); i.ret(4,10,11,14,'f'); i.fixo('f'); i.ret(2,7,13,7,'N')
-    for k,x in enumerate(range(1,15,2)): i.ret(x,3,x+1,6,'r' if k%2==0 else 'w')
-    i.fixo('r'); i.fixo('w'); i.ret(1,2,14,2,'R'); i.fixo('R'); i.elip(6,10,8,12,'y')
+def bau(i):   # baú com faixas douradas
+    i.ret(2,14,29,29,'n'); i.pol([(2,14),(4,5),(27,5),(29,14)],'N')
+    for x in (6,24): i.ret(x,5,x+1,29,'G')
+    i.ret(2,13,29,15,'g'); i.ret(13,11,18,19,'g'); i.ret(15,14,16,16,'f')
+    i.ret(9,19,20,19,'N'); i.ret(5,8,22,8,'h'); i.fixo('f','h')
 @icone
-def ferreiro(i):
-    i.pol([(1,7),(13,7),(13,9),(10,10),(10,12),(12,14),(3,14),(5,12),(5,10),(1,9)],'S')
-    i.lin([(4,1),(10,5)],'n',2); i.ret(2,1,5,3,'s')
+def cemiterio(i):   # lápide com cruz e grama
+    i.pol([(7,29),(7,9),(11,4),(20,4),(24,9),(24,29)],'S')
+    i.ret(15,8,16,20,'T'); i.ret(11,11,20,12,'T'); i.ret(10,23,21,23,'T')
+    i.ret(2,27,29,30,'V'); i.px(4,26,'v'); i.px(27,26,'v'); i.px(5,25,'v'); i.px(26,25,'v')
+    i.fixo('T','v')
 @icone
-def boticario(i):
-    i.ret(6,1,9,2,'n'); i.ret(6,3,9,5,'c'); i.elip(2,5,13,15,'c'); i.elip(3,8,12,14,'v'); i.ret(3,8,12,9,'c')
-    i.px(5,10,'w'); i.px(4,11,'w'); i.fixo('w')
+def exilio(i):   # portal roxo com espiral
+    i.elip(1,1,30,30,'P'); i.elip(4,4,27,27,'p'); pts=[]
+    for k in range(150):
+        a=k*0.13; r=0.6+k*0.085; pts.append((15.5+r*math.cos(a),15.5+r*math.sin(a)))
+    i.lin(pts,'c',2); i.px(15,15,'w'); i.px(16,16,'w'); i.fixo('p','c','w')
 @icone
-def torre(i):
-    i.ret(4,4,11,15,'s'); for_x=[4,6,8,10]
-    for x in for_x: i.ret(x,2,x,3,'s')
-    i.ret(3,4,12,5,'S'); i.ret(7,7,8,9,'y'); i.ret(6,12,9,15,'N'); i.fixo('y'); i.fixo('N')
-    i.lin([(7,0),(7,2)],'N'); i.ret(8,0,10,1,'r'); i.fixo('r')
+def aviso(i):   # triângulo de alerta
+    i.pol([(15.5,1),(30,28),(1,28)],'g'); i.pol([(15.5,6),(26,26),(5,26)],'o')
+    i.ret(14,11,17,20,'k'); i.ret(14,22,17,24,'k'); i.ret(15,3,16,5,'w'); i.fixo('w')
 @icone
-def casa(i):
-    i.ret(3,7,12,14,'w'); i.pol([(1,8),(7,1),(8,1),(14,8)],'r'); i.ret(6,10,8,14,'N'); i.ret(10,9,11,10,'y')
-    i.fixo('N'); i.fixo('y')
+def lento(i):   # caracol
+    i.pol([(2,26),(4,19),(8,20),(10,26),(29,26),(29,28),(3,29)],'v')
+    i.lin([(4,20),(2,13)],'v',2); i.lin([(7,20),(8,13)],'v',2); i.px(2,12,'k'); i.px(8,12,'k')
+    i.elip(10,8,28,26,'n'); pts=[]
+    for k in range(80):
+        a=-k*0.17; r=0.5+k*0.085; pts.append((19+r*math.cos(a),17+r*math.sin(a)))
+    i.lin(pts,'N',2); i.ret(13,11,14,13,'w'); i.fixo('w')
 @icone
-def aldeia(i):
-    i.ret(1,8,7,14,'w'); i.pol([(0,9),(4,4),(8,9)],'r'); i.ret(8,6,14,14,'g'); i.pol([(7,7),(11,2),(15,7)],'B')
-    i.ret(3,11,4,14,'N'); i.ret(10,9,11,10,'y'); i.fixo('N'); i.fixo('y')
+def espinhos(i):   # cacto com espinhos
+    i.ret(12,3,19,26,'v'); i.elip(12,1,19,7,'v')
+    i.ret(4,10,8,18,'v'); i.ret(4,16,12,20,'v'); i.elip(4,8,8,12,'v')
+    i.ret(23,7,27,15,'v'); i.ret(19,13,27,17,'v'); i.elip(23,5,27,9,'v')
+    i.ret(15,5,15,24,'V'); i.fixo('V')
+    for x,y in [(11,6),(20,9),(11,14),(20,18),(11,22),(3,13),(9,11),(28,10),(22,11),(16,1)]: i.px(x,y,'w')
+    i.pol([(8,25),(23,25),(21,31),(10,31)],'t'); i.ret(7,24,24,26,'R'); i.fixo('w')
 @icone
-def castelo(i):
-    i.ret(2,6,13,14,'s'); i.ret(1,3,4,9,'s'); i.ret(11,3,14,9,'s')
-    for x in (1,3,11,13): i.ret(x,1,x,2,'s')
-    for x in (6,9): i.ret(x,4,x,5,'s')
-    i.ret(6,10,9,14,'N'); i.px(2,5,'y'); i.px(12,5,'y'); i.fixo('N'); i.fixo('y')
-@icone
-def ancora(i):
-    i.elip(5,0,10,5,'s'); i.elip(7,2,8,3,'f'); i.fixo('f'); i.ret(7,5,8,14,'s'); i.ret(4,6,11,7,'s')
-    i.pol([(1,9),(3,9),(7,13),(8,13),(12,9),(14,9),(12,13),(8,15),(7,15),(3,13)],'s')
-@icone
-def mercado(i):
-    i.pol([(1,13),(7,2),(8,2),(14,13)],'P'); i.ret(1,13,14,14,'P'); i.pol([(5,13),(7,8),(8,8),(10,13)],'f'); i.fixo('f')
-    i.px(7,4,'y'); i.px(10,9,'y'); i.px(4,10,'y'); i.fixo('y')
-@icone
-def cadeado(i):
-    i.elip(4,1,11,9,'S'); i.elip(6,3,9,8,'f'); i.ret(5,6,10,7,'f'); i.apaga(5,6); i.fixo('f')
-    i.ret(2,7,13,14,'g'); i.ret(7,9,8,12,'h'); i.fixo('h')
-@icone
-def coroa(i):
-    i.pol([(1,4),(4,8),(7,2),(8,2),(11,8),(14,4),(13,13),(2,13)],'g'); i.ret(2,11,13,13,'G')
-    i.px(7,9,'r'); i.px(8,9,'r'); i.px(4,12,'b'); i.px(11,12,'b'); i.fixo('r'); i.fixo('b')
-@icone
-def trofeu(i):
-    i.pol([(3,1),(12,1),(11,7),(9,9),(6,9),(4,7)],'g'); i.ret(7,9,8,11,'g'); i.ret(4,12,11,14,'G')
-    i.lin([(3,2),(1,3),(2,5),(4,6)],'g'); i.lin([(12,2),(14,3),(13,5),(11,6)],'g')
-@icone
-def fogueira(i):
-    i.lin([(1,14),(13,11)],'n',2); i.lin([(2,11),(14,14)],'N',2)
-    i.pol([(4,11),(5,6),(7,8),(8,1),(10,6),(11,11)],'o'); i.pol([(6,11),(7,7),(8,9),(9,11)],'y')
-@icone
-def bau(i):
-    i.ret(1,7,14,14,'n'); i.pol([(1,7),(2,3),(13,3),(14,7)],'N'); i.ret(1,7,14,8,'g'); i.ret(7,6,8,10,'g'); i.fixo('g')
-@icone
-def cemiterio(i):
-    i.pol([(3,15),(3,5),(5,2),(10,2),(12,5),(12,15)],'S'); i.ret(7,4,8,11,'T'); i.ret(5,6,10,7,'T'); i.fixo('T')
-    i.ret(1,14,14,15,'V'); i.fixo('V')
-@icone
-def exilio(i):
-    i.elip(0,0,15,15,'P'); i.fixo('P'); pts=[]
-    for k in range(70):
-        a=k*0.24; r=0.4+k*0.088; pts.append((7.5+r*math.cos(a),7.5+r*math.sin(a)))
-    i.lin(pts,'c'); i.fixo('c'); i.px(7,7,'w'); i.fixo('w')
-@icone
-def vida(i):
-    i.elip(1,2,8,9,'r'); i.elip(7,2,14,9,'r'); i.pol([(1,7),(14,7),(7.5,14)],'r'); i.px(4,4,'w'); i.fixo('w')
-@icone
-def espada(i):
-    i.lin([(4,11),(13,2)],'s',2); i.px(13,1,'s'); i.px(14,2,'s'); i.lin([(2,9),(6,13)],'g',2); i.lin([(1,14),(3,12)],'n',2)
-@icone
-def escudo(i):
-    i.pol([(2,2),(13,2),(13,8),(7.5,14),(2,8)],'s'); i.pol([(4,4),(11,4),(11,8),(7.5,12),(4,8)],'B')
-    i.ret(7,4,8,11,'g'); i.ret(4,6,11,7,'g'); i.fixo('g')
-@icone
-def vento(i):
-    i.lin([(1,5),(9,5)],'c'); i.lin([(9,5),(11,4),(11,2),(9,1),(8,2)],'c')
-    i.lin([(3,9),(13,9)],'c'); i.lin([(13,9),(14,10),(14,12),(12,13),(11,12)],'c'); i.lin([(1,12),(7,12)],'c')
-@icone
-def chapeu(i):
-    i.pol([(7,0),(11,10),(4,10)],'P'); i.pol([(7,0),(4,3),(5,6)],'P'); i.ret(1,10,14,13,'P')
-    i.ret(4,9,11,10,'g'); i.fixo('g'); i.px(8,5,'y'); i.fixo('y')
-@icone
-def arco(i):
-    i.lin([(4,1),(8,2),(11,5),(12,8),(11,11),(8,14),(4,15)],'n',2); i.lin([(4,1),(4,15)],'w'); i.fixo('w')
-    i.lin([(1,8),(13,8)],'s'); i.pol([(13,6),(15,8),(13,10)],'s'); i.px(1,7,'v'); i.px(1,9,'v'); i.fixo('v')
-@icone
-def mana(i):
-    i.pol([(7.5,0),(13,6),(7.5,15),(2,6)],'b'); i.pol([(7.5,0),(7.5,15),(2,6)],'c')
-@icone
-def foco(i):
-    i.elip(1,1,14,14,'r'); i.elip(3,3,12,12,'w'); i.elip(5,5,10,10,'r'); i.elip(7,7,8,8,'w'); i.fixo('w')
-@icone
-def lua(i):
-    i.elip(1,1,14,14,'y'); i.elip(5,0,16,11,'k'); im=i.im; P=im.load()
-    for y in range(N):
-        for x in range(N):
-            if P[x,y][:3]==rgb(PAL['k']): P[x,y]=(0,0,0,0)
-    i.px(4,6,'g'); i.px(6,10,'g'); i.fixo('g')
-@icone
-def tontura(i):
-    for k,(x,y) in enumerate([(3,4),(11,3),(7,11)]):
-        i.pol([(x,y-2),(x+1,y-1),(x+2,y),(x+1,y+1),(x,y+2),(x-1,y+1),(x-2,y),(x-1,y-1)],'y')
-@icone
-def veneno(i):
-    i.pol([(7.5,1),(12,8),(12,11),(10,14),(5,14),(3,11),(3,8)],'v'); i.px(5,9,'w'); i.px(5,10,'w'); i.fixo('w')
-@icone
-def furia(i):
-    i.pol([(3,14),(2,8),(5,9),(5,4),(8,7),(9,1),(12,6),(13,10),(12,14)],'o'); i.pol([(5,14),(6,10),(8,11),(9,8),(11,12),(10,14)],'y')
-@icone
-def fraco(i):
-    i.lin([(3,12),(8,7)],'s',2); i.lin([(10,5),(13,2)],'s',2); i.lin([(1,10),(5,14)],'g',2); i.px(9,7,'r'); i.px(9,5,'r'); i.fixo('r')
-@icone
-def medo(i):
-    i.elip(2,2,13,13,'c'); i.ret(5,5,6,7,'k'); i.ret(9,5,10,7,'k'); i.elip(6,9,9,12,'k'); i.px(12,1,'b'); i.px(13,2,'b'); i.fixo('b')
-@icone
-def lento(i):
-    i.elip(5,3,13,11,'n'); i.elip(7,5,11,9,'A'); i.elip(8,6,10,8,'n'); i.ret(1,11,13,12,'v'); i.ret(1,8,3,11,'v')
-    i.px(1,6,'v'); i.px(3,6,'v'); i.fixo('A')
-@icone
-def chefe(i): coroa(i)
-@icone
-def baralho(i):
-    i.ret(3,1,12,14,'B'); i.ret(4,2,11,13,'P'); i.fixo('P'); i.pol([(7.5,4),(10,7.5),(7.5,11),(5,7.5)],'g')
-@icone
-def ok(i):
-    i.lin([(2,8),(6,12),(13,3)],'v',3)
-@icone
-def aviso(i):
-    i.pol([(7.5,1),(14,14),(1,14)],'a'); i.ret(7,5,8,9,'k'); i.ret(7,11,8,12,'k')
-@icone
-def lupa(i):
-    i.elip(1,1,10,10,'s'); i.elip(3,3,8,8,'c'); i.lin([(9,9),(14,14)],'n',3)
-@icone
-def roleta(i):
-    i.elip(1,1,14,14,'g')
-    for k in range(8):
-        a=k*math.pi/4; i.pol([(7.5,7.5),(7.5+6*math.cos(a),7.5+6*math.sin(a)),(7.5+6*math.cos(a+math.pi/4),7.5+6*math.sin(a+math.pi/4))],'r' if k%2 else 'w')
-    i.fixo('r'); i.fixo('w'); i.elip(6,6,9,9,'g')
-@icone
-def historico(i):
-    i.ret(3,2,12,13,'w'); i.elip(1,1,4,4,'g'); i.elip(11,11,14,14,'g'); i.fixo('g')
-    for y in (5,7,9): i.ret(5,y,10,y,'G')
-    i.fixo('G')
+def ampulheta(i):   # ampulheta de madeira
+    i.ret(4,1,27,4,'n'); i.ret(4,27,27,30,'n'); i.ret(5,5,6,26,'N'); i.ret(25,5,26,26,'N')
+    i.pol([(8,5),(23,5),(23,8),(17,15),(17,16),(23,23),(23,26),(8,26),(8,23),(14,16),(14,15),(8,8)],'c')
+    i.pol([(10,8),(21,8),(15.5,14)],'y'); i.pol([(9,25),(22,25),(15.5,19)],'y'); i.ret(15,15,16,22,'y')
+    i.ret(10,10,10,12,'w'); i.ret(10,22,10,23,'w'); i.fixo('w')
 
 @icone
-def espinhos(i):
-    i.ret(6,2,9,14,'v'); i.ret(2,5,4,9,'v'); i.ret(2,9,6,10,'v'); i.ret(11,4,13,8,'v'); i.ret(9,8,13,9,'v')
-    for x,y in [(5,4),(10,6),(5,11),(10,12),(1,7),(14,5)]: i.px(x,y,'w')
-    i.fixo('w'); i.ret(4,14,11,15,'n')
+def caveira(i):   # derrota
+    i.elip(4,2,27,23,'w'); i.ret(9,20,22,28,'w'); i.apaga(12,26,12,28); i.apaga(16,26,16,28); i.apaga(20,26,20,28)
+    i.elip(8,10,14,17,'f'); i.elip(17,10,23,17,'f'); i.pol([(15.5,18),(17,21),(14,21)],'f'); i.fixo('f')
 @icone
-def ampulheta(i):
-    i.ret(3,1,12,2,'n'); i.ret(3,13,12,14,'n'); i.pol([(4,3),(11,3),(8,8),(11,12),(4,12),(7,8)],'c')
-    i.pol([(5,4),(10,4),(7.5,7)],'y'); i.pol([(5,12),(10,12),(7.5,9)],'y'); i.fixo('y')
+def tatica(i):   # cérebro
+    i.elip(3,5,17,27,'q'); i.elip(14,5,28,27,'q'); i.elip(6,3,25,14,'q')
+    i.lin([(15.5,5),(15.5,26)],'Q',1)
+    for pts in ([(6,12),(9,10),(12,12)],[(7,19),(10,17),(13,20)],[(19,10),(22,12),(25,10)],[(18,19),(21,17),(24,20)],[(9,24),(12,23)],[(20,24),(23,23)]):
+        i.lin(pts,'Q',1)
+    i.ret(7,7,9,8,'w'); i.fixo('Q','w')
+@icone
+def mao(i):   # mão aberta
+    for x,y0 in [(6,8),(11,4),(16,3),(21,6)]: i.ret(x,y0+1,x+3,18,'e'); i.elip(x,y0,x+3,y0+3,'e')
+    i.ret(6,15,24,26,'e'); i.elip(6,20,24,30,'e'); i.pol([(23,19),(27,13),(30,15),(25,25)],'e')
+    for x in (10,15,20): i.lin([(x,8),(x,16)],'k')
+    i.ret(7,10,7,13,'w'); i.ret(12,6,12,9,'w'); i.fixo('w')
+@icone
+def duvida(i):   # ponto de interrogação
+    i.elip(2,2,29,29,'b'); i.lin([(11,11),(12,8),(15,7),(19,8),(20,11),(19,14),(16,16),(16,19)],'w',3)
+    i.ret(15,22,17,24,'w'); i.ret(7,6,8,7,'c'); i.fixo('w','c')
+@icone
+def charme(i):   # coração rosa com brilho
+    i.elip(2,5,16,19,'q'); i.elip(15,5,29,19,'q'); i.pol([(3,14),(28,14),(15.5,28)],'q')
+    i.ret(6,8,8,10,'w'); i.px(26,3,'y'); i.px(29,6,'y'); i.px(3,26,'y'); i.fixo('w','y')
+@icone
+def som(i):   # alto-falante
+    i.ret(3,11,9,20,'S'); i.pol([(9,11),(17,4),(17,27),(9,20)],'s')
+    i.lin([(21,11),(23,15),(21,20)],'c',2); i.lin([(25,7),(28,15),(25,24)],'c',2); i.fixo('c')
+@icone
+def vibrar(i):   # celular vibrando
+    i.ret(10,3,21,28,'T'); i.ret(12,6,19,23,'b'); i.ret(14,25,17,26,'S')
+    for x in (4,26): i.ret(x,10,x+1,13,'y'); i.ret(x,17,x+1,20,'y')
+    i.ret(13,7,14,9,'c'); i.fixo('S','y','c')
+@icone
+def grafico(i):   # monitor
+    i.ret(2,4,29,22,'T'); i.ret(4,6,27,20,'b'); i.ret(13,23,18,26,'S'); i.ret(8,27,23,29,'S')
+    i.pol([(4,20),(11,12),(16,17),(21,10),(27,16),(27,20)],'v'); i.elip(20,7,24,11,'y'); i.fixo('v','y')
+@icone
+def idioma(i):   # globo
+    i.elip(2,2,29,29,'b'); i.pol([(8,7),(14,6),(15,11),(11,15),(12,20),(8,22),(6,15)],'v')
+    i.pol([(18,10),(25,11),(27,17),(22,24),(19,17)],'v'); i.ret(8,6,9,7,'c'); i.fixo('c')
+@icone
+def salvar(i):   # disquete
+    i.pol([(3,3),(24,3),(29,8),(29,29),(3,29)],'B'); i.ret(8,3,22,11,'s'); i.ret(17,5,20,9,'T')
+    i.ret(7,16,25,29,'w'); i.ret(10,20,22,20,'C'); i.ret(10,24,22,24,'C'); i.fixo('C','T')
+@icone
+def importar(i):   # caixa recebendo (seta para baixo)
+    i.pol([(2,17),(9,17),(12,21),(20,21),(23,17),(30,17),(30,29),(2,29)],'n')
+    i.ret(13,2,18,12,'v'); i.pol([(8,12),(24,12),(16,20)],'v')
+@icone
+def compartilhar(i):   # caixa enviando (seta para cima)
+    i.pol([(2,17),(9,17),(12,21),(20,21),(23,17),(30,17),(30,29),(2,29)],'n')
+    i.ret(13,10,18,20,'b'); i.pol([(8,10),(24,10),(16,2)],'b')
+@icone
+def lixeira(i):
+    i.ret(4,6,27,9,'S'); i.ret(12,3,19,6,'S'); i.pol([(6,10),(25,10),(23,30),(8,30)],'s')
+    for x in (11,15,19): i.ret(x,13,x+1,27,'T')
+    i.fixo('T')
+@icone
+def porta(i):   # sair
+    i.ret(5,2,24,30,'N'); i.ret(8,5,21,30,'n'); i.ret(10,8,19,15,'h'); i.ret(10,18,19,26,'h')
+    i.elip(17,16,20,19,'g'); i.ret(2,29,27,30,'T'); i.fixo('h','T')
+
+def pode_gravar(caminho):
+    if not os.path.exists(caminho): return True
+    im=Image.open(caminho)
+    return im.size==(16,16) or im.info.get('gerador')==MARCA
 
 if __name__=='__main__':
+    import sys
     raiz=os.path.join(os.path.dirname(__file__),'..','img','ui'); os.makedirs(raiz,exist_ok=True)
-    feitos=[]
+    feitos=[]; pulados=[]
     for nome,f in ICONES.items():
-        i=Ic(); f(i); im=i.fim(); im.save(os.path.join(raiz,nome+'.png')); feitos.append((nome,im))
-    E=6; cols=10; rows=(len(feitos)+cols-1)//cols
-    prev=Image.new('RGBA',(cols*(N*E+8),rows*(N*E+8)),(19,39,58,255))
+        i=Ic(); f(i); im=i.fim(); feitos.append((nome,im))
+        dest=os.path.join(raiz,nome+'.png')
+        if not pode_gravar(dest): pulados.append(nome); continue
+        info=PngImagePlugin.PngInfo(); info.add_text('gerador',MARCA)
+        im.resize((N*ESCALA,N*ESCALA),Image.NEAREST).save(dest,pnginfo=info,optimize=True)
+    E=4; cols=8; rows=(len(feitos)+cols-1)//cols; L=N*E+8
+    prev=Image.new('RGBA',(cols*L,rows*L),(40,30,50,255))
     for k,(n,im) in enumerate(feitos):
-        prev.alpha_composite(im.resize((N*E,N*E),Image.NEAREST),((k%cols)*(N*E+8)+4,(k//cols)*(N*E+8)+4))
+        prev.alpha_composite(im.resize((N*E,N*E),Image.NEAREST),((k%cols)*L+4,(k//cols)*L+4))
     prev.save(os.path.join(os.path.dirname(__file__),'icones_preview.png'))
-    print(len(feitos),'ícones')
+    print(len(feitos)-len(pulados),'gravados; mantidos (arte própria):',', '.join(pulados) or '-')
