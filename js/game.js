@@ -48,12 +48,14 @@ const btnGirar=$('#btn-girar'), btnTrocar=$('#btn-trocar');
 const aviso=$('#aviso'), resultado=$('#resultado');
 let girando=false;
 
-function molduraHTML(cat, bloqueado){
+/* leve: sem a cópia borrada do fundo (a foto já cobre o círculo). Usar em grades com muitos gatos:
+   o blur em dezenas de imagens (e nas animadas, a cada quadro) derrubava o fps no celular. */
+function molduraHTML(cat, bloqueado, leve){
   const cls = bloqueado ? '' : 'r-'+cat.raridade;
   const alt = bloqueado ? 'Gato não descoberto' : cat.nome;
-  return `<div class="moldura ${cls}">`+
-           `<img class="moldura-bg" src="${cat.img}" alt="" aria-hidden="true" loading="lazy" />`+
-           `<img class="moldura-fg" src="${cat.img}" alt="${escapar(alt)}" loading="lazy" />`+
+  return `<div class="moldura ${cls}${leve?' leve':''}">`+
+           (leve?'':`<img class="moldura-bg" src="${cat.img}" alt="" aria-hidden="true" loading="lazy" decoding="async" />`)+
+           `<img class="moldura-fg" src="${cat.img}" alt="${escapar(alt)}" loading="lazy" decoding="async" />`+
          `</div>`;
 }
 function statsInline(a){
@@ -149,7 +151,7 @@ function cartaPediaHTML(c){
           <p class="carta-desc">Gire pra descobrir este gato.</p>`;
   const nv=nivelDoGato(c.id);
   return `${t.novo?'<span class="selo-novo">NOVO!</span>':''}
-          ${molduraHTML(c,false)}
+          ${molduraHTML(c,false,true)}
           <div class="carta-topo"><span class="carta-nome">${c.nome}</span><span class="selo-copias">${t.copias}x · Nv${nv}</span></div>
           <div class="carta-rar b-${c.raridade}">${RARIDADES[c.raridade].nome}</div>
           <div class="carta-stats">${statsInline(attrsNoNivel(c,nv))}</div>
@@ -685,3 +687,28 @@ if('serviceWorker' in navigator && location.protocol!=='file:'){
   let recarregou=false; const tinhaSW=!!navigator.serviceWorker.controller; // na 1ª visita não recarrega
   navigator.serviceWorker.addEventListener('controllerchange',()=>{ if(recarregou||!tinhaSW) return; recarregou=true; location.reload(); });
 }
+
+/* =========================================================== Home / modo ocioso
+   Parado por ~12 s (fora da luta e sem janela aberta) o menu some devagar e fica só o
+   cenário vivo. O botão 🏡 faz o mesmo na hora. Qualquer toque/tecla traz o menu de volta. */
+const Ocioso=(()=>{
+  const ESPERA=12000; let t=null, tr=null;
+  const ativo=()=>document.body.classList.contains('ocioso');
+  const pode=()=>!pilhaModais.length && $('#arena').classList.contains('oculto') && !document.hidden;
+  function transicao(){ document.body.classList.add('ocioso-tr'); clearTimeout(tr); tr=setTimeout(()=>document.body.classList.remove('ocioso-tr'),1300); }
+  function entrar(manual){
+    if(ativo()) return;
+    if(!manual && !pode()){ agendar(); return; }
+    transicao(); document.body.classList.add('ocioso'); document.body.classList.toggle('ocioso-home',!!manual);
+  }
+  function sair(){ if(!ativo()) return false; transicao(); document.body.classList.remove('ocioso','ocioso-home'); return true; }
+  function agendar(){ clearTimeout(t); t=setTimeout(()=>entrar(false),ESPERA); }
+  const acordar=()=>{ sair(); agendar(); };
+  ['pointerdown','keydown','wheel','touchstart'].forEach(ev=>addEventListener(ev,acordar,{capture:true,passive:true}));
+  // mouse mexendo só acorda o modo automático (no Home é preciso clicar)
+  addEventListener('pointermove',e=>{ if(e.pointerType==='mouse'&&!document.body.classList.contains('ocioso-home')) acordar(); else agendar(); },{passive:true});
+  document.addEventListener('visibilitychange',agendar);
+  $('#btn-home').addEventListener('click',e=>{ e.stopPropagation(); Som.clique(); setTimeout(()=>entrar(true),30); });
+  agendar();
+  return {entrar,sair};
+})();

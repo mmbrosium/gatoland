@@ -61,7 +61,7 @@ const CARTAS={
 const CLASSES={
   guerreiro:{nome:'Guerreiro', icone:'⚔️', recurso:'Energia', rIco:'⚡', cor:'#e0703a',
     desc:'Bate forte e aguenta muito. 3 de energia por turno, e a Patinha dos seus gatos dá +20% de dano.'},
-  mago:     {nome:'Mago',      icone:'🔮', recurso:'Mana',    rIco:'🔮', cor:'#8a6cff',
+  mago:     {nome:'Mago',      icone:'🔮', recurso:'Mana',    rIco:'💎', cor:'#8a6cff',
     desc:'Cartas caras e poderosas. A mana começa em 2 e cresce 1 por rodada, até 6.'},
   arqueiro: {nome:'Arqueiro',  icone:'🏹', recurso:'Foco',    rIco:'🎯', cor:'#4fbf6a',
     desc:'Muitas ações rápidas. 3 de foco por turno, e o que sobrar (até 2) passa pro próximo turno.'},
@@ -431,9 +431,8 @@ const Motor=(()=>{
   function patinha(B,at,alvo){
     if(B.fim) return 'A luta acabou.';
     if(!podeAgir(B,at)) return 'Esse gato já agiu neste turno.';
-    if(B.energia[at.lado]<1) return 'Sem energia.';
     if(!alvosValidos(B,at.lado).includes(alvo)) return 'Tem um gato provocando: ataque ele!';
-    B.energia[at.lado]-=1; at.agiu=true;
+    at.agiu=true;   // a patinha é grátis: só gasta a vez do gato
     golpe(B,at,alvo,{rotulo:'🐾 ', mult:B.classe&&B.classe[at.lado]==='guerreiro'?1.2:1}); arrumar(B); return null;
   }
   function ativaDe(B,u){ const a=ATIVAS[u.cat.id]; if(!a) return null; return a==='tatica' ? (B.ultimaAtiva&&B.ultimaAtiva!=='tatica'?B.ultimaAtiva:null) : a; }
@@ -649,7 +648,7 @@ const Motor=(()=>{
       if(t && en>=2 && tenta('duplo',at,t)) continue;
       if(t && !imune(t) && !t.atordoado && tenta('miado',at,t)) continue;
       if(t && tenta('arranhao',at,t)) continue;
-      if(t && B.energia[l]>=1 && patinha(B,at,escolherAlvo(at))===null) continue;
+      if(t && patinha(B,at,escolherAlvo(at))===null) continue;
       if(B.energia[l]>=1 && t){ const tt=t; if(tenta('pena',null,tt)) continue; }
       break;
     }
