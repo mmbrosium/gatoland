@@ -18,7 +18,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
   <!-- ?v= tem que acompanhar APP_VERSION: impede misturar HTML novo com CSS/JS velhos do cache -->
-  <link rel="stylesheet" href="css/styles.css?v=0.6.6" />
+  <link rel="stylesheet" href="css/styles.css?v=0.6.7" />
 </head>
 <body>
   <!-- cenário procedural (gerado pelo cenario.js, muda a cada abertura) -->
@@ -29,6 +29,7 @@
 
   <!-- partículas (neve/folhas) sobre o cenário -->
   <canvas id="neve" aria-hidden="true"></canvas>
+  <div id="ocioso-dica" aria-hidden="true">toque pra voltar</div>
 
   <header class="topo">
     <div class="nuvens" aria-hidden="true">
@@ -39,6 +40,7 @@
     <button id="btn-config" class="btn-redondo btn-esq" title="Configurações" aria-label="Configurações">⚙️</button>
     <button id="btn-presente" class="btn-redondo btn-esq2" title="Prêmio diário" aria-label="Prêmio diário">🎁</button>
     <button id="btn-instru" class="btn-redondo btn-instru" title="Instruções" aria-label="Instruções">?</button>
+    <button id="btn-home" class="btn-redondo btn-dir2" title="Home: só o cenário" aria-label="Home: esconder o menu e ver o cenário">🏡</button>
     <div class="topo-titulo">GatoLand</div>
     <nav class="abas" role="tablist">
       <button class="aba ativa" data-aba="roleta" role="tab" aria-selected="true">Roleta<span id="selo-missoes" class="selo-aba" hidden></span></button>
@@ -159,7 +161,7 @@
       <div class="instru-item">
         <span class="instru-ic">⚔️</span>
         <div><b>Batalha de cartas</b><p>Monte um time de 5 gatos (3 em campo + 2 reservas) e um baralho de 15 cartas. No seu turno você tem 3 ⚡ e 5 cartas na mão; cada gato age uma vez.</p>
-          <p>Toque num gato seu e depois num inimigo pra dar uma 🐾 <b>Patinha</b> (1 ⚡). Cartas de ataque gastam a vez do gato; ração, cura, caixa e acessórios (coleira, peitoral, capacetinho, guia) não. Quem é mais rápido às vezes desvia. Derrube todos os gatos do outro lado!</p>
+          <p>Toque num gato seu e depois num inimigo pra dar uma 🐾 <b>Patinha</b> (grátis, uma por gato a cada turno). Cartas de ataque gastam a vez do gato; ração, cura, caixa e acessórios (coleira, peitoral, capacetinho, guia) não. Quem é mais rápido às vezes desvia. Derrube todos os gatos do outro lado!</p>
           <p>📚 <b>Baralho:</b> todo turno você compra 5 do monte e, no fim do turno, a mão inteira vai pro 🪦 cemitério. O cemitério só volta embaralhado quando o monte <b>zera</b>; se sobrarem só 2 no monte, sua mão vem com 2. Equipamentos ficam no gato até o fim da luta e não voltam pro monte.</p>
           <p>👤 <b>Você e sua classe:</b> na aba Batalha › Você, escolha ⚔️ Guerreiro (energia fixa, Patinha mais forte), 🔮 Mago (mana que cresce a cada rodada) ou 🏹 Arqueiro (foco que sobra passa pro próximo turno). Cartas da sua classe valem 100%; fora dela, 50% ou 25% (o número aparece na carta). Dá pra salvar 3 baralhos diferentes na aba Cartas.</p>
           <p>🗺️ <b>Mapa:</b> as fases ficam num caminho com cidades no meio. Nas cidades tem 🛒 Loja, ⚒️ Ferreiro (deixa cartas até 50% mais fortes) e ⚗️ Boticário (poções: uma por turno na luta, pelo botão 🧪).</p>
@@ -342,12 +344,12 @@
     <div id="arena-corpo"></div>
   </section>
 
-  <script src="js/cenario.js?v=0.6.6"></script>
-  <script src="js/dados.js?v=0.6.6"></script>
-  <script src="js/cartas.js?v=0.6.6"></script>
-  <script src="js/estado.js?v=0.6.6"></script>
-  <script src="js/efeitos.js?v=0.6.6"></script>
-  <script src="js/game.js?v=0.6.6"></script>
-  <script src="js/batalha.js?v=0.6.6"></script>
+  <script src="js/cenario.js?v=0.6.7"></script>
+  <script src="js/dados.js?v=0.6.7"></script>
+  <script src="js/cartas.js?v=0.6.7"></script>
+  <script src="js/estado.js?v=0.6.7"></script>
+  <script src="js/efeitos.js?v=0.6.7"></script>
+  <script src="js/game.js?v=0.6.7"></script>
+  <script src="js/batalha.js?v=0.6.7"></script>
 </body>
 </html>

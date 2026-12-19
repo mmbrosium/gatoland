@@ -219,7 +219,14 @@
     cavaleiro:[["....##......","....##......","...####..##.","#..#####.###",".#########..",".#########..",".#.#...#.#..",".#.#...#.#.."],
                ["....##......","....##......","...####..##.","#..#####.###",".#########..",".#########..","#...#.#...#.","#...#.#...#."]],
   };
+  SPR.cervo=[["........#.#.",".........#..","........##..","........####",".########...","#########...",".#.#...#.#..",".#.#...#.#.."],
+             ["........#.#.",".........#..","........##..","........####",".########...","#########...","..#.#.#..#..",".#...#...#.."]];
+  SPR.coelho=[["....#.#","....###",".#####.","######.",".#...#."],
+              ["....#.#","....###",".#####.","######.","#.....#"]];
   const PASSARO=[["#...#",".#.#.","..#.."],[".....","##.##","..#.."]];
+  const MORCEGO=[["#.....#","##.#.##",".#####.","...#..."],[".......","..#.#..","#######","#.....#"]];
+  const PESCADOR=["..##..","..##..",".###..","#####.",".###..",".####.",".#..##"];
+  const CACADOR=["..##..","..##..",".####.",".#####",".###..",".####.","##.##."];
 
   /* ---- monta a cena (camadas estáticas + lista do que é animado) ---- */
   let cena=null, ultimaLarg=0, altGerada=0;
@@ -259,16 +266,19 @@
     g0.putImageData(img,0,0);
     // lua com halo em faixas
     const lr=Math.max(4,Math.round(R(5,9)*U)), lx=Math.round(R(w*.1,w*.9)), ly=Math.round(R(h*.08,h*.3));
-    [[2.6,.04],[2,.06],[1.5,.09]].forEach(([k,a])=>disco(g0,lx,ly,Math.round(lr*k),`rgba(188,214,240,${quente?a*.6:a})`));
-    disco(g0,lx,ly,lr,'#eef4fd');
-    disco(g0,lx+Math.round(lr*.35),ly-Math.round(lr*.3),Math.max(1,Math.round(lr*.18)),'#d3dfee');
-    disco(g0,lx-Math.round(lr*.3),ly+Math.round(lr*.3),Math.max(1,Math.round(lr*.24)),'#d9e4f2');
-    px(g0,lx-Math.round(lr*.5),ly-Math.round(lr*.2),1,1,'#d3dfee');
-    c.lua={x:lx,y:ly,r:lr};
+    const lm=Math.round(lr*2.7)+1, lc=camada(lm*2+1,lm*2+1), gl=lc.getContext('2d');
+    [[2.6,.04],[2,.06],[1.5,.09]].forEach(([k,a])=>disco(gl,lm,lm,Math.round(lr*k),`rgba(188,214,240,${quente?a*.6:a})`));
+    disco(gl,lm,lm,lr,'#eef4fd');
+    disco(gl,lm+Math.round(lr*.35),lm-Math.round(lr*.3),Math.max(1,Math.round(lr*.18)),'#d3dfee');
+    disco(gl,lm-Math.round(lr*.3),lm+Math.round(lr*.3),Math.max(1,Math.round(lr*.24)),'#d9e4f2');
+    px(gl,lm-Math.round(lr*.5),lm-Math.round(lr*.2),1,1,'#d3dfee');
+    c.lua={x:lx,y:ly,x0:lx,y0:ly,r:lr,m:lm,spr:lc,vel:w/300};   // atravessa o céu em ~5 min
     c.ceu=ceu;
-    for(let i=0;i<Math.round(R(22,40)*fator);i++) c.estrelas.push({x:RI(0,w-1),y:RI(0,Math.round(horizY*.75)),f:R(0,6.3),v:R(.6,1.8),b:chance(.12)});
-    if(chance(.6)){ const n=RI(3,6), dir=chance(.5)?1:-1, y0=R(h*.12,h*.35);
-      for(let i=0;i<n;i++) c.passaros.push({y:y0+R(-12,12)*U,dir,vel:R(6,10)*U,off:R(0,w),fase:R(0,2)}); }
+    for(let i=0;i<Math.round(R(30,50)*fator);i++) c.estrelas.push({x:RI(0,w-1),y:RI(0,Math.round(horizY*.75)),f:R(0,6.3),v:R(.8,2.6),b:chance(.2)});
+    { const n=RI(3,6), dir=chance(.5)?1:-1, y0=R(h*.12,h*.35), off=R(0,w);
+      for(let i=0;i<n;i++) c.passaros.push({y:y0+R(-10,10)*U,dir,vel:R(7,10)*U,off:off+R(-14,14)*U,fase:R(0,2)}); }
+    c.morcegos=[]; if(chance(.55)) for(let i=0;i<RI(2,3);i++) c.morcegos.push({cx:R(.1,.9)*w,cy:R(.35,.55)*h,rx:R(10,30)*U,ry:R(4,10)*U,v:R(.4,.9),f:R(0,6.3)});
+    c.cadente=null; c.proxCadente=R(3,9);
 
     /* terra do meio: serras, morro, construções, árvores */
     const meioC=camada(w,h), g1=meioC.getContext('2d');
@@ -315,9 +325,29 @@
     // luz cuja fonte (janela, tocha) ficou atrás das árvores da frente não brilha: era o clarão "solto" no meio do nada
     const tapa=(x,y)=>{ x=Math.round(x); y=Math.round(y); return x<0||y<0||x>=w||y>=h||g2.getImageData(x,y,1,1).data[3]>0; };
     c.luzes=c.luzes.filter(l=>!tapa(l.x,l.y) && !tapa(l.x,l.y+(l.fogo?2*U:1)));
-    // andarilhos (um gatinho às vezes!)
-    if(chance(.6)){ const n=RI(1,2);
-      for(let i=0;i<n;i++){ const tipo=pick(['gato','gato','gente','cavaleiro']); c.andarilhos.push({tipo,dir:chance(.5)?1:-1,vel:R(3,7)*U*(tipo==='cavaleiro'?1.8:1),off:R(0,w),y:chaoSolido-1,esc:Math.max(1,Math.round(U))}); } }
+    c.ysF=ysF;
+    const esc=Math.max(1,Math.round(U*1.6));   // gente e bichos um pouco maiores que o resto, pra dar pra ver
+    // andarilhos e bichos andando pelo morro da frente
+    const n=RI(2,3)+(fator>2?1:0);
+    for(let i=0;i<n;i++){ const tipo=pick(['gato','gato','gente','gente','cavaleiro','cervo','coelho']);
+      const vel={cavaleiro:12,cervo:5,coelho:6}[tipo]||R(3,6);
+      c.andarilhos.push({tipo,dir:chance(.5)?1:-1,vel:vel*U*R(.8,1.2),off:R(0,w),esc,fase:R(0,9)}); }
+    // gente fazendo coisas: pescar e caçar (em pontos fixos do morro)
+    c.ativ=[]; const usados=[];
+    const lugar=()=>{ for(let k=0;k<20;k++){ const x=Math.round(R(w*.08,w*.82)); if(usados.every(u=>Math.abs(u-x)>w*.25)){ usados.push(x); return x; } } return null; };
+    const fazeres=chance(.5)?['pescador','cacador']:['cacador','pescador']; if(fator>2) fazeres.push('pescador');
+    for(const t of fazeres.slice(0,fator>1.4?3:2)){
+      const x=lugar(); if(x==null) continue;
+      const y=ysF[Math.min(w-1,x)];
+      if(t==='pescador'){ // laguinho cavado no morro
+        const lw=Math.round(17*esc), ly=y+Math.round(2*esc), lh=Math.max(3,Math.round(2.5*esc)), lx0=x+Math.round(7*esc);
+        for(let k=0;k<lh;k++){ const enc=Math.round(Math.sin((k+1)/(lh+1)*Math.PI)*lw/2); px(g2,lx0+lw/2-enc,ly+k,enc*2,1,'#0b2133'); }
+        px(g2,lx0+lw*.2,ly,lw*.6,1,'#173a55');
+        c.ativ.push({t,x,y,esc,lago:{x:lx0,y:ly,w:lw,h:lh},peixe:R(4,10)});
+      } else c.ativ.push({t,x,y,esc,tiro:R(2,5)});
+    }
+    // vaga-lumes (ou brilhinhos na neve) perto do chão
+    c.vaga=[]; for(let i=0;i<Math.round(R(10,18)*fator);i++){ const x=R(0,w); c.vaga.push({x,y:ysF[Math.min(w-1,x|0)]-R(-4,22)*U,f:R(0,6.3),v:R(.6,1.6),ax:R(3,10)*U,neve:B.neve}); }
 
     window.__clima=B.clima;
     window.dispatchEvent(new Event('clima-mudou'));
@@ -330,15 +360,26 @@
     const c=cena, g=ctx, {w,h}=c;
     g.clearRect(0,0,w,h);
     g.drawImage(c.ceu,0,0);
+    // lua: anda devagar pelo céu, num arco
+    const L=c.lua, vao=w+L.m*2;
+    L.x=((L.x0+seg*L.vel+L.m)%vao+vao)%vao-L.m; L.y=L.y0-Math.sin(Math.min(1,Math.max(0,L.x/w))*Math.PI)*h*.03;
+    g.globalAlpha=.92+.08*Math.sin(seg*.8); g.drawImage(L.spr,Math.round(L.x-L.m),Math.round(L.y-L.m)); g.globalAlpha=1;
     for(const e of c.estrelas){
-      const a=.35+.45*(Math.sin(seg*e.v+e.f)*.5+.5);
+      const a=.15+.8*Math.pow(Math.sin(seg*e.v+e.f)*.5+.5,1.6);
       px(g,e.x,e.y,1,1,`rgba(223,232,245,${a.toFixed(2)})`);
       if(e.b && a>.7){ px(g,e.x-1,e.y,3,1,'rgba(223,232,245,.35)'); px(g,e.x,e.y-1,1,3,'rgba(223,232,245,.35)'); }
     }
+    // estrela cadente de vez em quando
+    if(!c.cadente && seg>c.proxCadente){ const dir=Math.random()<.5?1:-1; c.cadente={t0:seg,x:Math.random()*w,y:Math.random()*c.horizY*.4,vx:dir*w*.55,vy:w*.18}; }
+    if(c.cadente){ const k=c.cadente, t=seg-k.t0;
+      if(t>.9){ c.cadente=null; c.proxCadente=seg+6+Math.random()*12; }
+      else for(let i=0;i<10;i++){ const tt=Math.max(0,t-i*.018); px(g,k.x+k.vx*tt,k.y+k.vy*tt,1,1,`rgba(240,246,255,${((1-i/10)*(1-t/.9)).toFixed(2)})`); } }
     for(const p of c.passaros){
-      const span=w+20, x=((p.off+seg*p.vel)%span+span)%span-10, xx=p.dir>0?x:w-x;
-      sprite(g,PASSARO[Math.floor(seg*4+p.fase)%2],xx,p.y+Math.sin(seg+p.fase)*2,1,'#070b12');
+      const span=w+40, x=((p.off+seg*p.vel)%span+span)%span-20, xx=p.dir>0?x:w-x;
+      sprite(g,PASSARO[Math.floor(seg*4+p.fase)%2],xx,p.y+Math.sin(seg+p.fase)*2,1,'#070b12',p.dir<0);
     }
+    for(const m of c.morcegos){ const a=seg*m.v+m.f;
+      sprite(g,MORCEGO[Math.floor(seg*7+m.f)%2],m.cx+Math.sin(a)*m.rx,m.cy+Math.sin(a*2.3)*m.ry,1,'#05080f'); }
     g.drawImage(c.meio,0,0);
     if(c.agua){ const l=c.lua; for(let i=0;i<6;i++){ const y=c.agua.y+3+i*Math.max(2,Math.round(h*.012)); const ww=Math.round(l.r*(1.4-i*.15)*(0.8+0.2*Math.sin(seg*2+i))); px(g,l.x-ww/2+Math.round(Math.sin(seg*1.5+i)*2),y,ww,1,'rgba(188,214,240,.22)'); } }
     for(const d of c.din){
@@ -361,17 +402,57 @@
         disco(g,d.x,d.y,Math.max(1,d.u),d.cor);
       }
     }
-    if(c.quente){ // clarões em faixas, tremulando (antes da frente: as árvores de perto tapam)
+    { // clarões em faixas, respirando (antes da frente: as árvores de perto tapam)
+      const forca=c.quente?1:.7;
       for(const l of c.luzes){
-        const r=Math.max(3,l.r+Math.round(Math.sin(seg*(l.fogo?6:1.3)+l.x)*(l.fogo?1.5:1)));
-        [[1,.05],[.66,.06],[.36,.08]].forEach(([k,al])=>disco(g,l.x,l.y,Math.round(r*k),`rgba(255,${l.fogo?150:178},70,${al})`));
+        const resp=Math.sin(seg*(l.fogo?6:1.1)+l.x);
+        const r=Math.max(3,l.r+Math.round(resp*(l.fogo?1.5:2.5))), al=forca*(1+resp*.35);
+        [[1,.05],[.66,.06],[.36,.08]].forEach(([k,a])=>disco(g,l.x,l.y,Math.round(r*k),`rgba(255,${l.fogo?150:178},70,${(a*al).toFixed(3)})`));
       }
     }
     g.drawImage(c.frente,0,0);
+    const chao=x=>c.ysF[Math.max(0,Math.min(w-1,Math.round(x)))];
+    const SIL='#04080e';
     for(const a of c.andarilhos){
       const spr=SPR[a.tipo], larg=spr[0][0].length*a.esc, alt=spr[0].length*a.esc, span=w+larg*2;
-      const x=((a.off+seg*a.vel)%span+span)%span-larg, xx=a.dir>0?x:w-x;
-      sprite(g,spr[Math.floor(seg*(a.tipo==='cavaleiro'?6:4))%2],xx,a.y-alt,a.esc,'#04080e',a.dir<0);
+      // anda, às vezes para um pouco (bicho cheirando o chão, gente olhando a paisagem)
+      const ciclo=(seg+a.fase)%14, parado=a.tipo!=='cavaleiro' && ciclo>11;
+      const t=seg-(Math.floor((seg+a.fase)/14))*3 - (parado?ciclo-11:0);
+      const x=((a.off+t*a.vel)%span+span)%span-larg, xx=a.dir>0?x:w-x;
+      const pulo=a.tipo==='coelho'&&!parado ? Math.abs(Math.sin(seg*7+a.fase))*2*a.esc : 0;
+      const q=parado?0:Math.floor(seg*(a.tipo==='cavaleiro'?6:a.tipo==='coelho'?3.5:4))%2;
+      sprite(g,spr[q],xx,chao(xx+larg/2)-alt+1-pulo,a.esc,SIL,a.dir<0);
+    }
+    for(const d of c.ativ){
+      const e=d.esc;
+      if(d.t==='pescador'){
+        const lg=d.lago; sprite(g,PESCADOR,d.x,d.y-7*e+1,e,SIL);
+        // vara balançando e linha até a água
+        const bob=Math.sin(seg*1.6)*e*.8, mx=d.x+4*e, my=d.y-4*e, tx=d.x+14*e, ty=d.y-10*e+bob;
+        const nv=Math.ceil(Math.hypot(tx-mx,ty-my)); for(let k=0;k<=nv;k++) px(g,mx+(tx-mx)*k/nv,my+(ty-my)*k/nv,1,1,SIL);
+        const bx=lg.x+lg.w*.45, fl=Math.sin(seg*2.2)>.93?1:0;
+        for(let y=ty;y<lg.y-1+fl;y+=1) px(g,tx+(bx-tx)*(y-ty)/(lg.y-ty),y,1,1,'rgba(200,210,225,.35)');
+        px(g,bx,lg.y-1+fl,1,1,'#d04848');
+        // ondinha e peixe pulando
+        px(g,bx-2-(seg*3%3),lg.y,1,1,'rgba(188,214,240,.4)'); px(g,bx+2+(seg*3%3),lg.y,1,1,'rgba(188,214,240,.4)');
+        const tp=(seg+d.peixe)%9; if(tp<.8){ const fx=lg.x+lg.w*.75-tp*6*e, fy=lg.y-Math.sin(tp/.8*Math.PI)*5*e; px(g,fx,fy,2*e,e,'#9fb6c8'); }
+        if(tp>=.8&&tp<1.3){ const r=Math.round((tp-.8)*8); px(g,lg.x+lg.w*.75-4.8*e-r,lg.y,r*2+1,1,'rgba(188,214,240,.45)'); }
+      } else if(d.t==='cacador'){
+        sprite(g,CACADOR,d.x,d.y-7*e+1,e,SIL);
+        const ciclo=(seg+d.tiro)%7, puxa=ciclo>2.5&&ciclo<4 ? (ciclo-2.5)/1.5 : 0;
+        const ax=d.x+6*e, ay=d.y-7*e+1;
+        for(let k=0;k<7;k++) px(g,ax+Math.round(Math.sin(k/6*Math.PI)*2*e),ay+k*e,e,e,SIL);   // arco
+        for(let k=0;k<7*e;k++) px(g,ax-Math.round(Math.sin(k/(7*e)*Math.PI)*puxa*3*e),ay+k,1,1,'rgba(200,210,225,.5)'); // corda
+        if(ciclo<4) px(g,ax-3*e-puxa*3*e,ay+3*e,6*e,1,SIL);                               // flecha na mão
+        else if(ciclo<5.4){ const t2=ciclo-4, fx=ax+t2*w*.5, fy=ay+3*e-Math.sin(t2/1.4*Math.PI)*8*e+t2*2*e; px(g,fx,fy,5*e,1,SIL); }
+      }
+    }
+    // vaga-lumes / brilho da neve
+    for(const v of c.vaga){
+      const pul=Math.max(0,Math.sin(seg*v.v+v.f)); if(pul<.05) continue;
+      if(v.neve){ const a=Math.pow(pul,3); px(g,v.x,v.y+12,1,1,`rgba(235,245,255,${a.toFixed(2)})`); if(a>.6){ px(g,v.x-1,v.y+12,3,1,'rgba(235,245,255,.3)'); px(g,v.x,v.y+11,1,3,'rgba(235,245,255,.3)'); } continue; }
+      const x=v.x+Math.sin(seg*.4+v.f)*v.ax, y=v.y+Math.sin(seg*.7+v.f*2)*3;
+      disco(g,x,y,2,`rgba(220,255,120,${(pul*.12).toFixed(3)})`); px(g,x,y,1,1,`rgba(235,255,150,${pul.toFixed(2)})`);
     }
   }
 

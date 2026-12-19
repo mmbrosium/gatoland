@@ -431,9 +431,8 @@ const Motor=(()=>{
   function patinha(B,at,alvo){
     if(B.fim) return 'A luta acabou.';
     if(!podeAgir(B,at)) return 'Esse gato já agiu neste turno.';
-    if(B.energia[at.lado]<1) return 'Sem energia.';
     if(!alvosValidos(B,at.lado).includes(alvo)) return 'Tem um gato provocando: ataque ele!';
-    B.energia[at.lado]-=1; at.agiu=true;
+    at.agiu=true;   // a patinha é grátis: só gasta a vez do gato
     golpe(B,at,alvo,{rotulo:'🐾 ', mult:B.classe&&B.classe[at.lado]==='guerreiro'?1.2:1}); arrumar(B); return null;
   }
   function ativaDe(B,u){ const a=ATIVAS[u.cat.id]; if(!a) return null; return a==='tatica' ? (B.ultimaAtiva&&B.ultimaAtiva!=='tatica'?B.ultimaAtiva:null) : a; }
@@ -649,7 +648,7 @@ const Motor=(()=>{
       if(t && en>=2 && tenta('duplo',at,t)) continue;
       if(t && !imune(t) && !t.atordoado && tenta('miado',at,t)) continue;
       if(t && tenta('arranhao',at,t)) continue;
-      if(t && B.energia[l]>=1 && patinha(B,at,escolherAlvo(at))===null) continue;
+      if(t && patinha(B,at,escolherAlvo(at))===null) continue;
       if(B.energia[l]>=1 && t){ const tt=t; if(tenta('pena',null,tt)) continue; }
       break;
     }

@@ -687,3 +687,28 @@ if('serviceWorker' in navigator && location.protocol!=='file:'){
   let recarregou=false; const tinhaSW=!!navigator.serviceWorker.controller; // na 1ª visita não recarrega
   navigator.serviceWorker.addEventListener('controllerchange',()=>{ if(recarregou||!tinhaSW) return; recarregou=true; location.reload(); });
 }
+
+/* =========================================================== Home / modo ocioso
+   Parado por ~12 s (fora da luta e sem janela aberta) o menu some devagar e fica só o
+   cenário vivo. O botão 🏡 faz o mesmo na hora. Qualquer toque/tecla traz o menu de volta. */
+const Ocioso=(()=>{
+  const ESPERA=12000; let t=null, tr=null;
+  const ativo=()=>document.body.classList.contains('ocioso');
+  const pode=()=>!pilhaModais.length && $('#arena').classList.contains('oculto') && !document.hidden;
+  function transicao(){ document.body.classList.add('ocioso-tr'); clearTimeout(tr); tr=setTimeout(()=>document.body.classList.remove('ocioso-tr'),1300); }
+  function entrar(manual){
+    if(ativo()) return;
+    if(!manual && !pode()){ agendar(); return; }
+    transicao(); document.body.classList.add('ocioso'); document.body.classList.toggle('ocioso-home',!!manual);
+  }
+  function sair(){ if(!ativo()) return false; transicao(); document.body.classList.remove('ocioso','ocioso-home'); return true; }
+  function agendar(){ clearTimeout(t); t=setTimeout(()=>entrar(false),ESPERA); }
+  const acordar=()=>{ sair(); agendar(); };
+  ['pointerdown','keydown','wheel','touchstart'].forEach(ev=>addEventListener(ev,acordar,{capture:true,passive:true}));
+  // mouse mexendo só acorda o modo automático (no Home é preciso clicar)
+  addEventListener('pointermove',e=>{ if(e.pointerType==='mouse'&&!document.body.classList.contains('ocioso-home')) acordar(); else agendar(); },{passive:true});
+  document.addEventListener('visibilitychange',agendar);
+  $('#btn-home').addEventListener('click',e=>{ e.stopPropagation(); Som.clique(); setTimeout(()=>entrar(true),30); });
+  agendar();
+  return {entrar,sair};
+})();

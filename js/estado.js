@@ -27,7 +27,7 @@ function estadoNovo(){
     deck:[],                                      // 3 em campo + 2 reservas
     cartas:cartasIniciais(),                      // id -> quantas tem
     baralho:[...BARALHO_INICIAL],                 // 15 ids (até 3 de cada)
-    campanha:{ fase:0 },                          // fases vencidas (a próxima é a de índice `fase`)
+    campanha:{ fase:0, estrelas:{}, premiada:0 },  // fase: vencidas (a próxima é `fase`); estrelas por fase; premiada: até onde o prêmio de 1ª vez já foi pago
     tutorialFeito:false,
     exiladas:[],
     avatar:{ nome:'', rosto:'🧑', classe:null, kits:{} },   // o dono dos gatos: classe define as cartas fortes
@@ -48,6 +48,8 @@ function migrar(s){
       s[k]=Object.assign({}, base[k], s[k]);
     }
   }
+  if(!s.campanha.estrelas||typeof s.campanha.estrelas!=='object') s.campanha.estrelas={};
+  s.campanha.premiada=Math.max(s.campanha.premiada||0, s.campanha.fase||0);
   if(typeof s.energia!=='number') s.energia=CONFIG.energiaInicial;
   if(typeof s.racao!=='number') s.racao=0;
   if(typeof s.ultimaRegen!=='number' || s.ultimaRegen>Date.now()) s.ultimaRegen=Date.now();
@@ -69,7 +71,7 @@ function estadoDev(){
   for(const id of Object.keys(CARTAS)) s.cartas[id]=COPIAS_MAX;
   s.deck=[...CATS].sort((a,b)=>ORDEM_RARIDADE.indexOf(b.raridade)-ORDEM_RARIDADE.indexOf(a.raridade)).slice(0,CONFIG.tamanhoDeck).map(c=>c.id);
   s.racao=99999; s.energia=CONFIG.energiaMax;
-  s.campanha.fase=CAMPANHA.length; s.tutorialFeito=true;
+  s.campanha.fase=s.campanha.premiada=CAMPANHA.length; s.tutorialFeito=true;
   s.exiladas=['tempestade','emboscada','folego','banquete','bencao'];
   s.pocoes={vida:9,forca:9,energia:9,pedra:9};
   for(const c of CONQUISTAS){ try{ if(c.ok(s)) s.conquistas[c.id]=true; }catch(e){} } // sem enxurrada de avisos ao entrar

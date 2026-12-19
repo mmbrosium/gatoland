@@ -1,7 +1,7 @@
 /* GatoLand — service worker: guarda o jogo pra abrir offline.
    SEMPRE suba a VERSAO quando mudar qualquer arquivo (junto com APP_VERSION em js/dados.js e os ?v= do index.html),
    senão o celular continua com a versão antiga em cache. */
-const VERSAO = 'gatoland-0.6.6';
+const VERSAO = 'gatoland-0.6.7';
 const ARQUIVOS = [
   'img/ui/aldeia.png', 'img/ui/ampulheta.png', 'img/ui/ancora.png', 'img/ui/arco.png', 'img/ui/aviso.png', 'img/ui/baralho.png', 'img/ui/bau.png', 'img/ui/boticario.png', 'img/ui/cadeado.png', 'img/ui/cartas.png', 'img/ui/casa.png', 'img/ui/castelo.png', 'img/ui/caveira.png', 'img/ui/cemiterio.png', 'img/ui/chapeu.png', 'img/ui/charme.png', 'img/ui/compartilhar.png', 'img/ui/config.png', 'img/ui/coroa.png', 'img/ui/duvida.png', 'img/ui/escudo.png', 'img/ui/espada.png', 'img/ui/espinhos.png', 'img/ui/estrela.png', 'img/ui/exilio.png', 'img/ui/ferreiro.png', 'img/ui/foco.png', 'img/ui/fogueira.png', 'img/ui/fraco.png', 'img/ui/furia.png', 'img/ui/gato.png', 'img/ui/grafico.png', 'img/ui/historico.png', 'img/ui/idioma.png', 'img/ui/importar.png', 'img/ui/lento.png', 'img/ui/livro.png', 'img/ui/lixeira.png', 'img/ui/loja.png', 'img/ui/lua.png', 'img/ui/lupa.png', 'img/ui/mana.png', 'img/ui/mao.png', 'img/ui/mapa.png', 'img/ui/medo.png', 'img/ui/mercado.png', 'img/ui/ok.png', 'img/ui/porta.png', 'img/ui/presente.png', 'img/ui/roleta.png', 'img/ui/salvar.png', 'img/ui/som.png', 'img/ui/tatica.png', 'img/ui/tontura.png', 'img/ui/torre.png', 'img/ui/trofeu.png', 'img/ui/veneno.png', 'img/ui/vento.png', 'img/ui/vibrar.png', 'img/ui/vida.png', 'img/ui/voce.png',
   './', 'index.html', 'css/styles.css', 'manifest.webmanifest',
