@@ -152,22 +152,28 @@ const Batalha = (()=>{
     return `<div class="linha-carta">${cartaHTML(id,{qtd:state.cartas[id]||0})}
       <button class="btn-mini btn-comprar" data-comprar="${id}" ${state.racao<pr?'disabled':''}>${pr} 🍖</button></div>`; }
   /* ------------------------------------------------------------ avatar (você, o dono dos gatos) */
-  /* retratos em pixel art: img/avatar/<id>.png. Põe o id em RETRATOS_PRONTOS quando a arte chegar;
-     enquanto isso o rosto de emoji continua valendo. O rosto salvo fica como 'r:<id>'. */
-  // ids previstos: cavaleira, barbudo, maga, sabio, arqueira, ranger, menino, vovo
-  const RETRATOS_PRONTOS=[];
-  const ehRetrato=r=>typeof r==='string'&&r.startsWith('r:')&&RETRATOS_PRONTOS.includes(r.slice(2));
-  // sem retrato pronto: busto em pixel (img/ui/voce.png) no lugar do emoji
-  function rostoHTML(r){ return `<img class="av-img" src="${ehRetrato(r)?`img/avatar/${r.slice(2)}.png`:'img/ui/voce.png'}" alt="" />`; }
+  /* retrato do avatar (camadas em js/avatar.js); sem avatar (tutorial) fica o busto genérico */
+  function rostoHTML(usar){ return `<img class="av-img" ${usar?'data-av-meu':''} src="${usar?Avatar.url(state.avatar.visual,state.avatar.classe):'img/ui/voce.png'}" alt="" />`; }
+  // arte de alguma peça terminou de carregar: redesenha os retratos já na tela
+  window.addEventListener('avatar-arte',()=>document.querySelectorAll('img[data-av-meu]').forEach(i=>i.src=Avatar.url(state.avatar.visual,state.avatar.classe)));
+  function criadorHTML(){
+    const v=Avatar.normal(state.avatar.visual), O=Avatar.OPCOES, R=Avatar.ROTULO;
+    const seta=k=>{ const l=O[k], i=l.findIndex(o=>o[0]===v[k]);
+      return `<div class="avc-linha"><span class="avc-rot">${R[k]}</span><button class="avc-seta" data-av="${k}" data-d="-1" aria-label="${R[k]} anterior">◀</button><b class="avc-val">${l[i][1]}</b><button class="avc-seta" data-av="${k}" data-d="1" aria-label="${R[k]} próximo">▶</button></div>`; };
+    const cores=(k,i)=>`<div class="avc-linha"><span class="avc-rot">${R[k]}</span><div class="avc-cores">${O[k].map(o=>`<button class="avc-cor ${v[k]===o[0]?'ativo':''}" data-av="${k}" data-v="${o[0]}" style="--c:${i?o[2][0]:o[2]}" title="${o[1]}" aria-label="${o[1]}"></button>`).join('')}</div></div>`;
+    return `<div class="avc">
+      <div class="avc-gen">${O.genero.map(o=>`<button class="btn-mini ${v.genero===o[0]?'ativo':''}" data-av="genero" data-v="${o[0]}">${o[1]}</button>`).join('')}<button class="btn-mini" id="av-sorte" title="Sortear um visual">Sortear</button></div>
+      ${cores('pele',1)}${seta('cabelo')}${cores('corCabelo',0)}${seta('olhos')}${seta('expressao')}${seta('boca')}${seta('acessorio')}
+    </div>`;
+  }
   function renderVoce(box){
     const a=state.avatar, cl=a.classe&&CLASSES[a.classe];
     box.innerHTML=`<div class="bloco">
         <div class="bloco-cab"><h3>Você</h3><small>o dono dos gatos</small></div>
-        <div class="av-topo"><div class="av-rosto" style="--cc:${cl?cl.cor:'#777'}">${rostoHTML(a.rosto)}<span>${cl?cl.icone:'?'}</span></div>
+        <div class="av-topo"><div class="av-rosto av-grande" style="--cc:${cl?cl.cor:'#777'}">${rostoHTML(true)}<span>${cl?cl.icone:'?'}</span></div>
           <div class="av-info"><input id="av-nome" class="av-nome" maxlength="16" placeholder="Seu nome" value="${(a.nome||'').replace(/"/g,'&quot;')}" aria-label="Seu nome" />
           <small>${cl?`${cl.nome} · recurso: ${cl.rIco} ${cl.recurso}`:'Escolha uma classe abaixo'}</small></div></div>
-        ${RETRATOS_PRONTOS.length?`<p class="dica">Retrato:</p>
-        <div class="av-rostos">${RETRATOS_PRONTOS.map(id=>`<button class="av-r av-r-img ${a.rosto==='r:'+id?'ativo':''}" data-rosto="r:${id}" aria-label="${id}"><img src="img/avatar/${id}.png" alt="" /></button>`).join('')}</div>`:'<p class="dica">Os retratos em pixel art chegam em breve.</p>'}
+        <div id="av-criador">${criadorHTML()}</div>
       </div>
       <div class="bloco">
         <div class="bloco-cab"><h3>Classe</h3></div>
@@ -178,7 +184,15 @@ const Batalha = (()=>{
           ${a.kits&&a.kits[id]?'':`<span class="av-c-kit">🎁 ganha ${KIT_CLASSE[id].length} cartas</span>`}</button>`).join('')}</div>
       </div>`;
     box.querySelector('#av-nome').addEventListener('change',e=>{ a.nome=e.target.value.trim().slice(0,16); salvar(); });
-    box.querySelectorAll('[data-rosto]').forEach(b=>b.addEventListener('click',()=>{ a.rosto=b.dataset.rosto; salvar(); Som.clique(); render(); }));
+    const atualizarAv=()=>{ box.querySelector('.av-rosto img').src=Avatar.url(a.visual,a.classe); box.querySelector('#av-criador').innerHTML=criadorHTML(); };
+    box.querySelector('#av-criador').addEventListener('click',e=>{
+      const b=e.target.closest('[data-av],#av-sorte'); if(!b) return;
+      if(b.id==='av-sorte'){ a.visual=Avatar.aleatorio(); }
+      else{ const v=Avatar.normal(a.visual), k=b.dataset.av;
+        if(b.dataset.v) v[k]=b.dataset.v;
+        else{ const l=Avatar.OPCOES[k], i=l.findIndex(o=>o[0]===v[k]); v[k]=l[(i+ +b.dataset.d+l.length)%l.length][0]; }
+        a.visual=v; }
+      salvar(); Som.clique(); atualizarAv(); });
     box.querySelectorAll('[data-classe]').forEach(b=>b.addEventListener('click',()=>{
       const id=b.dataset.classe; if(a.classe===id) return;
       a.classe=id; a.kits=a.kits||{};
@@ -535,7 +549,7 @@ const Batalha = (()=>{
       const cl=B.classe.j&&CLASSES[B.classe.j];
       $b('.cb-en-ico').innerHTML=!cl||B.classe.j==='guerreiro'?ICO('energia'):`<span class="cb-en-emo">${cl.rIco}</span>`;
       const av=$b('#cb-avatar'); av.style.setProperty('--cc',cl?cl.cor:'#777');
-      av.innerHTML=`${rostoHTML(ctxLuta.tutorial?null:state.avatar.rosto)}<span>${cl?cl.icone:'📘'}</span>`;
+      av.innerHTML=`${rostoHTML(!ctxLuta.tutorial)}<span>${cl?cl.icone:'📘'}</span>`;
     }
     $b('.cb-en-preench').style.width=(est.en.j/enMax*100)+'%';
     $b('.cb-en-num').textContent=`${est.en.j}/${enMax}`;

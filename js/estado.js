@@ -30,7 +30,7 @@ function estadoNovo(){
     campanha:{ fase:0, estrelas:{}, premiada:0 },  // fase: vencidas (a próxima é `fase`); estrelas por fase; premiada: até onde o prêmio de 1ª vez já foi pago
     tutorialFeito:false,
     exiladas:[],
-    avatar:{ nome:'', rosto:'🧑', classe:null, kits:{} },   // o dono dos gatos: classe define as cartas fortes
+    avatar:{ nome:'', visual:null, classe:null, kits:{} },   // o dono dos gatos: classe define as cartas fortes
     slots:{ ativo:0, lista:[null,null,null] },
     melhorias:{},                                 // ferreiro: id da carta -> nível (1 ou 2)
     pocoes:{ vida:0, forca:0, energia:0, pedra:0 }, // boticário
