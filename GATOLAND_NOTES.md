@@ -30,6 +30,7 @@ sw.js                 # service worker (offline). SUBIR A VERSAO A CADA MUDANÇA
 manifest.webmanifest  # PWA (instalar na tela inicial)
 icons/                # ícones do app (gerados com ImageMagick a partir do GatoOlhudo)
 img/gato-*.webp       # 60 figurinhas (WebP; estáticas 320px, animadas 200–240px)
+img/mini/gato-*.webp  # pôster parado (160px) de cada figurinha animada, usado nas miniaturas
 img/cartas/           # (futuro) artes 32x32 das cartas. Prompts em ARTE_PIXEL.md
 ```
 
