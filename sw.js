@@ -1,7 +1,7 @@
 /* GatoLand — service worker: guarda o jogo pra abrir offline.
    SEMPRE suba a VERSAO quando mudar qualquer arquivo (junto com APP_VERSION em js/dados.js e os ?v= do index.html),
    senão o celular continua com a versão antiga em cache. */
-const VERSAO = 'gatoland-0.6.8';
+const VERSAO = 'gatoland-0.6.9';
 const ARQUIVOS = [
   'img/ui/aldeia.png', 'img/ui/ampulheta.png', 'img/ui/ancora.png', 'img/ui/arco.png', 'img/ui/aviso.png', 'img/ui/baralho.png', 'img/ui/bau.png', 'img/ui/boticario.png', 'img/ui/cadeado.png', 'img/ui/cartas.png', 'img/ui/casa.png', 'img/ui/castelo.png', 'img/ui/caveira.png', 'img/ui/cemiterio.png', 'img/ui/chapeu.png', 'img/ui/charme.png', 'img/ui/compartilhar.png', 'img/ui/config.png', 'img/ui/coroa.png', 'img/ui/duvida.png', 'img/ui/escudo.png', 'img/ui/espada.png', 'img/ui/espinhos.png', 'img/ui/estrela.png', 'img/ui/exilio.png', 'img/ui/ferreiro.png', 'img/ui/foco.png', 'img/ui/fogueira.png', 'img/ui/fraco.png', 'img/ui/furia.png', 'img/ui/gato.png', 'img/ui/grafico.png', 'img/ui/historico.png', 'img/ui/idioma.png', 'img/ui/importar.png', 'img/ui/lento.png', 'img/ui/livro.png', 'img/ui/lixeira.png', 'img/ui/loja.png', 'img/ui/lua.png', 'img/ui/lupa.png', 'img/ui/mana.png', 'img/ui/mao.png', 'img/ui/mapa.png', 'img/ui/medo.png', 'img/ui/mercado.png', 'img/ui/ok.png', 'img/ui/porta.png', 'img/ui/presente.png', 'img/ui/roleta.png', 'img/ui/salvar.png', 'img/ui/som.png', 'img/ui/tatica.png', 'img/ui/tontura.png', 'img/ui/torre.png', 'img/ui/trofeu.png', 'img/ui/veneno.png', 'img/ui/vento.png', 'img/ui/vibrar.png', 'img/ui/vida.png', 'img/ui/voce.png',
   './', 'index.html', 'css/styles.css', 'manifest.webmanifest',
@@ -9,6 +9,24 @@ const ARQUIVOS = [
   'icons/icon-192.png', 'icons/icon-512.png',
   'img/cartas/arranhao.png', 'img/cartas/bola.png', 'img/cartas/bote.png', 'img/cartas/caixa.png', 'img/cartas/capacete.png', 'img/cartas/coleira.png', 'img/cartas/duplo.png', 'img/cartas/energia.png', 'img/cartas/erva.png', 'img/cartas/garras.png', 'img/cartas/guia.png', 'img/cartas/habilidade.png', 'img/cartas/lambida.png', 'img/cartas/miado.png', 'img/cartas/moldura_comum.jpg', 'img/cartas/moldura_epico.jpg', 'img/cartas/moldura_lendario.jpg', 'img/cartas/moldura_raro.jpg', 'img/cartas/novelo.png', 'img/cartas/patinha.png', 'img/cartas/peitoral.png', 'img/cartas/pena.png', 'img/cartas/racao.png', 'img/cartas/ronrom.png', 'img/cartas/rugido.png', 'img/cartas/sache.png', 'img/cartas/sininho.png', 'img/cartas/trocar.png', 'img/cartas/verso.jpg',
   'img/cartas/investida.png', 'img/cartas/erguido.png', 'img/cartas/sangue.png', 'img/cartas/berserk.png', 'img/cartas/grito.png', 'img/cartas/vampira.png', 'img/cartas/faisca.png', 'img/cartas/maldicao.png', 'img/cartas/gelo.png', 'img/cartas/arcana.png', 'img/cartas/estrelas.png', 'img/cartas/cristal.png', 'img/cartas/flecha.png', 'img/cartas/mira.png', 'img/cartas/leve.png', 'img/cartas/saraivada.png', 'img/cartas/tripla.png', 'img/cartas/aljava.png', 'img/cartas/tempestade.png', 'img/cartas/emboscada.png', 'img/cartas/folego.png', 'img/cartas/banquete.png', 'img/cartas/bencao.png', 'img/cartas/noveVidas.png', 'img/cartas/pocao_vida.png', 'img/cartas/pocao_forca.png', 'img/cartas/pocao_energia.png', 'img/cartas/pocao_pedra.png',
+  'img/mini/gato-arregalado.webp',
+  'img/mini/gato-bagre.webp',
+  'img/mini/gato-banana.webp',
+  'img/mini/gato-ble.webp',
+  'img/mini/gato-caixinha.webp',
+  'img/mini/gato-chocado.webp',
+  'img/mini/gato-dancarino.webp',
+  'img/mini/gato-desdem.webp',
+  'img/mini/gato-doido.webp',
+  'img/mini/gato-educado.webp',
+  'img/mini/gato-falante.webp',
+  'img/mini/gato-fantasma.webp',
+  'img/mini/gato-filhote.webp',
+  'img/mini/gato-fofoqueiro.webp',
+  'img/mini/gato-gritante.webp',
+  'img/mini/gato-potinho.webp',
+  'img/mini/gato-semreacao.webp',
+  'img/mini/gato-zoio.webp',
   'img/gato-achatado.webp',
   'img/gato-amassado.webp',
   'img/gato-apaixonado.webp',
