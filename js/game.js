@@ -54,7 +54,9 @@ function molduraHTML(cat, bloqueado, leve){
   const cls = bloqueado ? '' : 'r-'+cat.raridade;
   const alt = bloqueado ? 'Gato não descoberto' : cat.nome;
   // miniaturas de gato animado usam o pôster parado (img/mini/): dezenas de animações juntas pesam no celular
-  const src = (leve||bloqueado) && cat.anim ? cat.img.replace('img/','img/mini/') : cat.img;
+  // gato não descoberto: nem baixa a foto (é só um vulto escuro com "?"; com centenas de gatos isso pesava muito)
+  if(bloqueado) return `<div class="moldura vulto${leve?' leve':''}" role="img" aria-label="${alt}"></div>`;
+  const src = leve && cat.anim ? cat.img.replace('img/','img/mini/') : cat.img;
   return `<div class="moldura ${cls}${leve?' leve':''}">`+
            (leve?'':`<img class="moldura-bg" src="${src}" alt="" aria-hidden="true" loading="lazy" decoding="async" />`)+
            `<img class="moldura-fg" src="${src}" alt="${escapar(alt)}" loading="lazy" decoding="async" />`+

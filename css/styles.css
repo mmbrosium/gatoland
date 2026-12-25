@@ -220,6 +220,9 @@ body{
 .carta .moldura{width:78%}
 .carta.bloqueado .moldura-bg{filter:blur(18px) grayscale(1) brightness(.18)}
 .carta.bloqueado .moldura-fg{display:none}
+.moldura.vulto{background:radial-gradient(circle at 50% 40%,#2a2433,#120f18 70%)}
+.pedia-grid>.carta{content-visibility:auto;contain-intrinsic-size:auto 220px}
+.minis>.mini{content-visibility:auto;contain-intrinsic-size:auto 90px}
 .carta.bloqueado .moldura::before{content:"?";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:1;font:700 2.4rem 'Cinzel',serif;color:rgba(232,196,122,.35)}
 .carta-nome{font-family:'Cinzel',serif;font-weight:700;font-size:1.02rem;color:var(--ouro);text-align:center;line-height:1.1}
 .carta-topo{display:flex;flex-direction:column;align-items:center;gap:2px}

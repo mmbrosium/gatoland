@@ -1,9 +1,9 @@
 /* =========================================================================
    GATOLAND — dados e números do jogo (tudo calibrável aqui)
-   Adicionar gato novo = 1 entrada em CATS + a imagem em img/ (ver GATOLAND_NOTES.md).
+   Adicionar gato novo = 1 entrada em CATS (ou em js/gatos3.js) + a imagem em img/ (ver GATOLAND_NOTES.md).
    ========================================================================= */
 
-const APP_VERSION = '0.6.9';
+const APP_VERSION = '0.7.0';
 
 const CONFIG = {
   energiaMax: 10, energiaInicial: 10, custoGiro: 1,
@@ -64,7 +64,7 @@ const CATS = [
   { id:'ble',     nome:'GatoBlé',     raridade:'raro', img:'img/gato-ble.webp', anim:true,
     attrs:{atk:7,def:6,vel:8,vida:22}, desc:'Língua de fora, zoeira no talo.',
     hab:'Blé!: 20% de chance do inimigo errar o ataque contra ele.' },
-  { id:'lele',    nome:'GatoLelé',    raridade:'raro', img:'img/gato-lele.webp',
+  { id:'lele',    nome:'GatoLelé',    raridade:'raro', img:'img/gato-lele.webp', anim:true,
     attrs:{atk:8,def:4,vel:9,vida:20}, desc:'Da cabeça lelé, imprevisível.',
     hab:'Surto: o dano varia muito, de 40% até crítico de 200%.' },
   { id:'zoio',    nome:'GatoZóio',    raridade:'raro', img:'img/gato-zoio.webp', anim:true,
@@ -140,7 +140,7 @@ const CATS = [
   { id:'desdem', nome:'GatoDesdém', raridade:'comum', img:'img/gato-desdem.webp', anim:true,
     attrs:{atk:6,def:6,vel:4,vida:20}, desc:'Te olha de cima, mesmo estando embaixo.',
     hab:'Desprezo: no início, inimigos perdem 1 de defesa a luta toda.', efeito:{medo:{v:1,r:99}} },
-  { id:'curioso', nome:'GatoCurioso', raridade:'comum', img:'img/gato-curioso.webp',
+  { id:'curioso', nome:'GatoCurioso', raridade:'comum', img:'img/gato-curioso.webp', anim:true,
     attrs:{atk:6,def:5,vel:6,vida:19}, desc:'Enfia a cara em tudo que é buraco.',
     hab:'Faro: dano dobrado em inimigos com menos de 30% de vida.', efeito:{executa:.3} },
   { id:'lambao', nome:'GatoLambão', raridade:'comum', img:'img/gato-lambao.webp',
