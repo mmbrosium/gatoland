@@ -27,13 +27,14 @@ function estadoNovo(){
     deck:[],                                      // 3 em campo + 2 reservas
     cartas:cartasIniciais(),                      // id -> quantas tem
     baralho:[...BARALHO_INICIAL],                 // 15 ids (até 3 de cada)
-    campanha:{ fase:0, estrelas:{}, premiada:0 },  // fase: vencidas (a próxima é `fase`); estrelas por fase; premiada: até onde o prêmio de 1ª vez já foi pago
+    campanha:{ fase:0, estrelas:{}, premiada:0, hp:{}, usos:{}, bencao:0 },  // hp: vida que sobrou de cada gato (0 = desmaiado; ausente = cheia); usos: fada/bruxa já usadas por cidade; bencao: lutas com a bênção da fada  // fase: vencidas (a próxima é `fase`); estrelas por fase; premiada: até onde o prêmio de 1ª vez já foi pago
     tutorialFeito:false,
     exiladas:[],
     avatar:{ nome:'', visual:null, classe:null, kits:{} },   // o dono dos gatos: classe define as cartas fortes
     slots:{ ativo:0, lista:[null,null,null] },
     melhorias:{},                                 // ferreiro: id da carta -> nível (1 ou 2)
-    pocoes:{ vida:0, forca:0, energia:0, pedra:0 }, // boticário
+    moedas:20,                                    // 🪙 moedas da cidade (hotel, mercadinho, ferreiro); ração fica pra roleta e cartas
+    pocoes:{ vida:0, forca:0, energia:0, pedra:0, sapo:0, veneno:0, lerdeza:0 }, // mercadinho e bruxa
     torre:{ ativa:false, andar:0, time:[], hp:{}, melhor:{}, andares:[], recorde:0, vitorias:0 }, // modo Torre da Lua
     opcoes:{ som:true, volSom:.8, musica:true, volMusica:.5, vibrar:true, idioma:'pt', tamanho:'padrao', animacoes:true, velocidade:'normal', confirmarFim:true, dicas:true },
   };
@@ -52,6 +53,8 @@ function migrar(s){
   s.campanha.premiada=Math.max(s.campanha.premiada||0, s.campanha.fase||0);
   if(typeof s.energia!=='number') s.energia=CONFIG.energiaInicial;
   if(typeof s.racao!=='number') s.racao=0;
+  if(typeof s.moedas!=='number') s.moedas=20;
+  for(const k of ['hp','usos']) if(!s.campanha[k]||typeof s.campanha[k]!=='object') s.campanha[k]={};
   if(typeof s.ultimaRegen!=='number' || s.ultimaRegen>Date.now()) s.ultimaRegen=Date.now();
   // remove gatos que saíram do catálogo e do deck
   for(const id of Object.keys(s.colecao)) if(!CATS.some(c=>c.id===id)) delete s.colecao[id];
@@ -70,7 +73,7 @@ function estadoDev(){
   for(const c of CATS) s.colecao[c.id]={copias:1+CONFIG.copiasPorNivel*9, novo:false};
   for(const id of Object.keys(CARTAS)) s.cartas[id]=COPIAS_MAX;
   s.deck=[...CATS].sort((a,b)=>ORDEM_RARIDADE.indexOf(b.raridade)-ORDEM_RARIDADE.indexOf(a.raridade)).slice(0,CONFIG.tamanhoDeck).map(c=>c.id);
-  s.racao=99999; s.energia=CONFIG.energiaMax;
+  s.racao=99999; s.moedas=9999; s.energia=CONFIG.energiaMax;
   s.campanha.fase=s.campanha.premiada=CAMPANHA.length; s.tutorialFeito=true;
   s.exiladas=['tempestade','emboscada','folego','banquete','bencao'];
   s.pocoes={vida:9,forca:9,energia:9,pedra:9};
@@ -133,6 +136,7 @@ function darPremio(p){
   if(!p) return;
   if(p.energia) state.energia+=p.energia;
   if(p.racao) state.racao+=p.racao;
+  if(p.moedas) state.moedas=(state.moedas||0)+p.moedas;
   if(p.giroEspecial) state.giroEspecial+=p.giroEspecial;
   if(p.carta) state.cartas[p.carta]=(state.cartas[p.carta]||0)+1;
 }
@@ -140,6 +144,7 @@ function premioTexto(p){
   const partes=[];
   if(p.energia) partes.push(`+${p.energia} ⚡`);
   if(p.racao) partes.push(`+${p.racao} 🍖`);
+  if(p.moedas) partes.push(`+${p.moedas} 🪙`);
   if(p.giroEspecial) partes.push(`${p.giroEspecial} giro especial ✨`);
   if(p.carta && CARTAS[p.carta]) partes.push(`carta ${CARTAS[p.carta].icone} ${CARTAS[p.carta].nome}`);
   return partes.join(' · ');

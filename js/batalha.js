@@ -258,7 +258,7 @@ const Batalha = (()=>{
 
   function renderLoja(box){
     box.innerHTML=`<div class="bloco">
-        <div class="bloco-cab"><h3>Lojinha</h3><span class="saldo">🍖 ${state.racao}</span></div>
+        <div class="bloco-cab"><h3>🃏 Loja de cartas</h3>${saldoHTML()}</div>
         <p class="dica">Troque ração por cartas. Ração vem dos gatos repetidos, das missões e das fases.</p>
         <button class="bau-loja" id="btn-bau" ${state.racao<6?'disabled':''}>🧰 Baú surpresa <small>uma carta aleatória</small><b>6 🍖</b></button>
         <div class="lista-cartas">${Object.keys(CARTAS).filter(id=>CARTAS[id].exilio!=='permanente').map(itemLoja).join('')}</div>
@@ -275,36 +275,66 @@ const Batalha = (()=>{
       if(state.racao<pr) return; comprar(id,pr); toast(`Comprou <b>${CARTAS[id].icone} ${CARTAS[id].nome}</b>`); }));
   }
 
-  /* ------------------------------------------------------------ 🗺️ MAPA: fases + cidades (loja, ferreiro, boticário) */
+  /* ------------------------------------------------------------ 🗺️ MAPA: fases + cidades
+     Cada mapa (ato) começa numa VILA CENTRAL com tudo e tem uma VILA PEQUENA no meio com o básico.
+     antes = índice da fase antes da qual a cidade aparece (abre quando você já venceu `antes` fases).
+     A vida dos gatos NÃO volta sozinha entre as fases da campanha: Hotel, Fada e comida curam. */
   const CIDADES=[
-    {nome:'Vila do Começo',   icone:'🏡', depois:-1, predios:['loja']},
-    {nome:'Vila do Bigode',   icone:'🏘️', depois:2,  predios:['loja','ferreiro']},
-    {nome:'Porto das Sardinhas',icone:'⚓', depois:5, predios:['loja','ferreiro','boticario']},
-    {nome:'Cidadela da Lua',  icone:'🏰', depois:8,  predios:['loja','ferreiro','boticario']},
-    {nome:'Mercado Estelar',  icone:'🌌', depois:12, predios:['loja','ferreiro','boticario']},
+    {nome:'Bigodópolis',         icone:'🏘️', tipo:'central', antes:0,  predios:['hotel','mercado','fada','bruxa','ferreiro','loja'], fala:'A capital dos bigodes. Tudo o que um time precisa antes de partir.'},
+    {nome:'Porto das Sardinhas', icone:'⚓', tipo:'vila',    antes:5,  predios:['hotel','mercado','fada'], fala:'Vilinha de pescadores: cama, comida e uma fada que mora no farol.'},
+    {nome:'Cidadela da Lua',     icone:'🏰', tipo:'central', antes:10, predios:['hotel','mercado','fada','bruxa','ferreiro','loja'], fala:'A cidade alta, depois do castelo. Começo do Ato II.'},
+    {nome:'Mercado Estelar',     icone:'🌌', tipo:'vila',    antes:13, predios:['hotel','mercado','fada'], fala:'Barracas sob as estrelas, no caminho do trono.'},
   ];
-  const PREDIOS={ loja:{nome:'Loja',icone:'🛒',desc:'Cartas e baú surpresa'}, ferreiro:{nome:'Ferreiro',icone:'⚒️',desc:'Melhora suas cartas'}, boticario:{nome:'Boticário',icone:'⚗️',desc:'Poções pra levar na luta'} };
+  const PREDIOS={
+    hotel:   {nome:'Hotel',       icone:'🏨', desc:'Recupera a vida do time'},
+    mercado: {nome:'Mercadinho',  icone:'🛒', desc:'Comida, recursos e poções'},
+    fada:    {nome:'Fada',        icone:'🧚', desc:'Ouro, cura OU bênção: escolha uma'},
+    bruxa:   {nome:'Bruxa',       icone:'🧙', desc:'Uma poção de graça'},
+    ferreiro:{nome:'Ferreiro',    icone:'⚒️', desc:'Melhora suas cartas'},
+    loja:    {nome:'Loja de cartas', icone:'🃏', desc:'Cartas e baú surpresa (ração)'},
+  };
+  const atoDe=i=>i<10?1:2;
+  const rotuloFase=i=>i<10?`1-${i+1}`:`2-${i-9}`;
+  const rotuloCidade=c=>c.antes<10?`1-${c.antes}`:`2-${c.antes-10}`;
+  const atoCidade=c=>c.antes<10?1:2;
+  /* vida da campanha (fração 0..1; 0 = desmaiado) */
+  const hpDe=id=>{ const h=state.campanha.hp[id]; return h==null?1:h; };
+  const setHp=(id,h)=>{ h=Math.max(0,Math.min(1,Math.round(h*1000)/1000)); if(h>=1) delete state.campanha.hp[id]; else state.campanha.hp[id]=h; };
+  const curarTodos=(f,acordar=true)=>{ for(const id of Object.keys(state.campanha.hp)){ const h=hpDe(id); if(h<=0&&!acordar) continue; setHp(id,h+f); } };
+  const feridos=()=>Object.keys(state.campanha.hp).filter(id=>state.colecao[id]);
+  const desmaiados=()=>feridos().filter(id=>hpDe(id)<=0);
+  /* moedas: 1ª vitória dá mais; repetir dá pouco (dá pra "farmar" devagar se apertar) */
+  const moedasDaFase=(i,nova)=>nova?6+2*i:2+Math.floor(i/4);
+  const BENCAO={lutas:3, atk:.2};
+  const saldoHTML=()=>`<span class="saldo">🪙 ${state.moedas} · 🍖 ${state.racao}</span>`;
+  function timeVidaHTML(){
+    const d=deckValido(); if(!d.length) return '';
+    return `<div class="time-vida" aria-label="Vida do seu time">${d.map(id=>{ const c=gatoPorId(id), h=hpDe(id);
+      return `<span class="${h<=0?'caido':''}" title="${c.nome}: ${h<=0?'desmaiado':Math.round(h*100)+'%'}">${molduraHTML(c,false,true)}<i style="--h:${h*100}%"></i></span>`; }).join('')}
+      ${state.campanha.bencao>0?`<em class="bencao" title="Bênção da fada">✨ +${BENCAO.atk*100}% ataque · ${state.campanha.bencao} luta${state.campanha.bencao>1?'s':''}</em>`:''}</div>`;
+  }
   let mapaSel=null; // null | {cidade:i, predio}
   let faseAberta=null;
   function renderMapa(box){
     if(mapaSel) return renderCidade(box);
     const feitas=state.campanha.fase, abertas=Math.max(feitas,state.campanha.premiada||0);
     const nos=[];
-    CIDADES.forEach((c,ci)=>{ if(c.depois===-1) nos.push({cidade:ci}); });
-    CAMPANHA.forEach((f,i)=>{ if(i===10) nos.push({ato:'Ato II'}); nos.push({fase:i}); CIDADES.forEach((c,ci)=>{ if(c.depois===i) nos.push({cidade:ci}); }); });
+    const cid=i=>CIDADES.forEach((c,ci)=>{ if(c.antes===i) nos.push({cidade:ci}); });
+    CAMPANHA.forEach((f,i)=>{ if(i===10) nos.push({ato:'Ato II'}); cid(i); nos.push({fase:i}); }); cid(CAMPANHA.length);
     const lado=k=>['centro','dir','centro','esq'][k%4];
     box.innerHTML=`<div class="bloco mapa-bloco">
-        <div class="bloco-cab"><h3>Mapa</h3><small>${Math.min(feitas,CAMPANHA.length)}/${CAMPANHA.length} fases</small></div>
+        <div class="bloco-cab"><h3>Mapa</h3><small>${Math.min(feitas,CAMPANHA.length)}/${CAMPANHA.length} fases · 🪙 ${state.moedas}</small></div>
         ${tutorialCard()}
+        ${timeVidaHTML()}${desmaiados().some(id=>state.deck.includes(id))?`<p class="aviso-b">😵 Gato desmaiado não luta. Cure no 🏨 Hotel de uma cidade.</p>`:''}
         ${state.baralho.length===BARALHO_TAM?'':`<p class="aviso-b">⚠️ Seu baralho tem ${state.baralho.length}/${BARALHO_TAM} cartas. <button class="btn-mini" id="ir-cartas">Arrumar</button></p>`}
         ${torreHTML()}
         <ol class="mapa">${nos.map((n,k)=>{
           if(n.ato) return `<li class="no-ato"><span>✦ ${n.ato} ✦</span></li>`;
-          if(n.cidade!=null){ const c=CIDADES[n.cidade], aberta=abertas>c.depois;
-            return `<li class="no no-cidade ${lado(k)} ${aberta?'':'trav'}"><button class="no-bt" data-cidade="${n.cidade}" ${aberta?'':'disabled'}><span class="no-ico">${aberta?c.icone:'🔒'}</span><b>${c.nome}</b><small>${c.predios.map(p=>PREDIOS[p].icone).join(' ')}</small></button></li>`; }
+          if(n.cidade!=null){ const c=CIDADES[n.cidade], aberta=abertas>=c.antes;
+            return `<li class="no no-cidade ${c.tipo} ${lado(k)} ${aberta?'':'trav'}"><button class="no-bt" data-cidade="${n.cidade}" ${aberta?'':'disabled'}><span class="no-ico">${aberta?c.icone:'🔒'}</span><b>${rotuloCidade(c)} · ${c.nome}</b><small>${c.tipo==='central'?'Vila central · ':''}${c.predios.map(p=>PREDIOS[p].icone).join(' ')}</small></button></li>`; }
           const i=n.fase, f=CAMPANHA[i], venc=i<feitas, prox=i===feitas, trav=i>feitas;
           return `<li class="no no-fase ${lado(k)} ${venc?'venc':''} ${prox?'prox':''} ${trav?'trav':''}">
-            <button class="no-bt" data-no-fase="${i}" ${trav?'disabled':''}><span class="no-ico">${trav?'🔒':venc?'✔️':f.chefe?'👑':'⚔️'}</span><b>${i+1}. ${f.nome}</b><small>nível ${f.nivel}${prox?' · próxima!':''}</small>${venc?`<span class="no-estrelas">${estrelasHTML(state.campanha.estrelas[i]||0)}</span>`:''}</button>
+            <button class="no-bt" data-no-fase="${i}" ${trav?'disabled':''}><span class="no-ico">${trav?'🔒':venc?'✔️':f.chefe?'👑':'⚔️'}</span><b>${rotuloFase(i)} · ${f.nome}</b><small>nível ${f.nivel}${prox?' · próxima!':''}</small>${venc?`<span class="no-estrelas">${estrelasHTML(state.campanha.estrelas[i]||0)}</span>`:''}</button>
             ${faseAberta===i&&!trav?`<div class="no-det">${faseDet(f,i)}</div>`:''}</li>`; }).join('')}</ol>
         ${feitas>0?`<div class="mapa-reset"><button class="btn-mini" id="mapa-reset">↺ Recomeçar campanha</button><small>Joga tudo de novo pra buscar as ⭐. Seus gatos e cartas ficam; prêmio de 1ª vez já recebido não vem de novo.</small></div>`:''}
       </div>`;
@@ -320,14 +350,15 @@ const Batalha = (()=>{
   const MAX_RODADAS_ESTRELA=6;
   function estrelasDaLuta(){ return 1 + (B.todos.j.every(u=>u.hp>0)?1:0) + (B.rodada<=MAX_RODADAS_ESTRELA?1:0); }
   function recomecarCampanha(){
-    if(!confirm('Recomeçar a campanha do zero? As fases e as estrelas voltam a zerar. Gatos, cartas, ração e conquistas ficam.')) return;
+    if(!confirm('Recomeçar a campanha do zero? As fases e as estrelas voltam a zerar, o time volta de vida cheia e a Fada e a Bruxa atendem de novo. Gatos, moedas, cartas, ração e conquistas ficam.')) return;
     state.campanha.premiada=Math.max(state.campanha.premiada||0,state.campanha.fase);
-    state.campanha.fase=0; state.campanha.estrelas={}; faseAberta=null; mapaSel=null;
+    state.campanha.fase=0; state.campanha.estrelas={}; state.campanha.hp={}; state.campanha.usos={}; state.campanha.bencao=0; faseAberta=null; mapaSel=null;
     salvar(); Som.clique(); toast('Campanha zerada. Bora buscar as 3 estrelas! ⭐'); render();
   }
   function faseDet(f,i){
     const venc=i<state.campanha.fase, nm=nivelMedio();
-    const premio = (venc || i<(state.campanha.premiada||0)) ? premioTexto(PREMIO_REPETIR) : premioTexto(f.premio);
+    const nova=!(venc || i<(state.campanha.premiada||0));
+    const premio = premioTexto({...(nova?f.premio:PREMIO_REPETIR), moedas:moedasDaFase(i,nova)});
     const inim=[...f.inimigos,...(f.reservas||[])];
     const R=f.regra&&REGRAS[f.regra];
     const est=`<small class="fase-est">${estrelasHTML(state.campanha.estrelas[i]||0)} <span>vencer · ninguém do seu time cair · até ${MAX_RODADAS_ESTRELA} rodadas (no nível original ou maior)</span></small>`;
@@ -344,43 +375,129 @@ const Batalha = (()=>{
       lutar(+b.dataset.fase,+b.dataset.nv); }));
   }
   function renderCidade(box){
-    const c=CIDADES[mapaSel.cidade], pr=mapaSel.predio;
+    const ci=mapaSel.cidade, c=CIDADES[ci], pr=mapaSel.predio;
     box.innerHTML=`<div class="bloco cidade">
-        <div class="bloco-cab"><h3>${c.icone} ${c.nome}</h3><span class="saldo">🍖 ${state.racao}</span></div>
+        <div class="bloco-cab"><h3>${c.icone} ${c.nome}</h3>${saldoHTML()}</div>
+        <p class="dica cidade-dica">${rotuloCidade(c)} · ${c.tipo==='central'?'<b>Vila central</b>':'Vila pequena'} — ${c.fala}</p>
+        ${timeVidaHTML()}
         <div class="cidade-bt"><button class="btn-mini" id="cid-voltar">↩ Mapa</button>
-          ${c.predios.map(p=>`<button class="predio ${pr===p?'ativo':''}" data-predio="${p}"><span>${PREDIOS[p].icone}</span><b>${PREDIOS[p].nome}</b><small>${PREDIOS[p].desc}</small></button>`).join('')}</div>
+          ${c.predios.map(p=>{ const usado=(p==='fada'||p==='bruxa')&&state.campanha.usos[ci+':'+p];
+            return `<button class="predio ${pr===p?'ativo':''} ${usado?'usado':''}" data-predio="${p}"><span>${PREDIOS[p].icone}</span><b>${PREDIOS[p].nome}</b><small>${usado?'Já te atendeu nesta cidade':PREDIOS[p].desc}</small></button>`; }).join('')}</div>
       </div><div id="predio-conteudo"></div>`;
     box.querySelector('#cid-voltar').addEventListener('click',()=>{ mapaSel=null; Som.clique(); render(); });
-    box.querySelectorAll('[data-predio]').forEach(b=>b.addEventListener('click',()=>{ mapaSel.predio=b.dataset.predio; Som.clique(); render(); }));
+    box.querySelectorAll('[data-predio]').forEach(b=>b.addEventListener('click',()=>{ mapaSel.predio=b.dataset.predio; Som.clique(); render();
+      const el=document.getElementById('predio-conteudo'); if(el) el.scrollIntoView({block:'start',behavior:'smooth'}); }));
     const alvo=box.querySelector('#predio-conteudo');
-    if(pr==='loja') renderLoja(alvo);
-    else if(pr==='ferreiro') renderFerreiro(alvo);
-    else if(pr==='boticario') renderBoticario(alvo);
-    else alvo.innerHTML=`<p class="dica cidade-dica">Escolha um lugar pra visitar.</p>`;
+    const R={loja:renderLoja, ferreiro:renderFerreiro, hotel:renderHotel, mercado:renderMercado, fada:renderFada, bruxa:renderBruxa}[pr];
+    if(R) R(alvo,c,ci); else alvo.innerHTML='';
   }
+  const pagar=(v)=>{ if(state.moedas<v){ toast('Moedas insuficientes.','erro'); return false; } state.moedas-=v; return true; };
+  const depoisDeComprar=(msg,som='moeda')=>{ salvar(); Som[som]?Som[som]():Som.moeda(); if(msg) toast(msg); renderHUD(); render(); };
+
+  /* 🏨 Hotel: paga e o time descansa. Sem moeda e com gato desmaiado, o sofá é de graça. */
+  function renderHotel(box,c){
+    const a=atoCidade(c), quarto=2+4*a, suite=6+6*a, fer=feridos(), des=desmaiados();
+    const sofa = des.length && state.moedas<quarto;
+    box.innerHTML=`<div class="bloco">
+        <div class="bloco-cab"><h3>🏨 Hotel</h3>${saldoHTML()}</div>
+        <p class="dica">Na campanha a vida não volta sozinha entre as fases. Descansar aqui cura <b>todos os seus gatos</b> machucados${fer.length?` (${fer.length} agora${des.length?`, ${des.length} desmaiado${des.length>1?'s':''}`:''})`:''}.</p>
+        ${fer.length?`<div class="pocoes">
+          <div class="pocao"><span class="pocao-ico">🛏️</span><div><b>Quarto simples</b><small>+50% de vida pra todos. Acorda os desmaiados.</small></div><button class="btn-mini btn-comprar" data-hotel="quarto" ${state.moedas<quarto?'disabled':''}>${quarto} 🪙</button></div>
+          <div class="pocao"><span class="pocao-ico">👑</span><div><b>Suíte do gato rei</b><small>Vida cheia pra todos.</small></div><button class="btn-mini btn-comprar" data-hotel="suite" ${state.moedas<suite?'disabled':''}>${suite} 🪙</button></div>
+          ${sofa?`<div class="pocao"><span class="pocao-ico">🛋️</span><div><b>Sofá da recepção</b><small>Sem moedas? O dono deixa dormir no sofá: os desmaiados acordam com 25%.</small></div><button class="btn-mini btn-comprar" data-hotel="sofa">Grátis</button></div>`:''}
+        </div>`:'<p class="vazio">Seu time está inteirinho. Volte quando precisar. 😺</p>'}
+      </div>`;
+    box.querySelectorAll('[data-hotel]').forEach(b=>b.addEventListener('click',()=>{ const t=b.dataset.hotel;
+      if(t==='quarto'){ if(!pagar(quarto)) return; curarTodos(.5); depoisDeComprar('🛏️ O time dormiu: <b>+50% de vida</b>.','cura'); }
+      if(t==='suite'){ if(!pagar(suite)) return; curarTodos(1); depoisDeComprar('👑 Noite de rei: <b>vida cheia</b>!','cura'); }
+      if(t==='sofa'){ for(const id of desmaiados()) setHp(id,.25); depoisDeComprar('🛋️ Cochilo no sofá: os desmaiados acordaram com 25%.','cura'); } }));
+  }
+
+  /* 🛒 Mercadinho: comida (cura fora da luta), recursos e poções. Vila pequena só tem o básico. */
+  const MERCADO=[
+    {id:'sardinha', icone:'🐟', nome:'Sardinha',     preco:3, desc:'Cura 40% do gato mais machucado do time.', basico:true},
+    {id:'banquete', icone:'🍗', nome:'Banquete',     preco:8, desc:'Cura 30% de todos os seus gatos.', basico:true},
+    {id:'pocao:vida', basico:true}, {id:'pocao:pedra'}, {id:'pocao:forca'}, {id:'pocao:energia'},
+    {id:'energia',  icone:'⚡', nome:'Pilha de energia', preco:6, desc:'+3 de energia pra girar a roleta.'},
+    {id:'racao',    icone:'🍖', nome:'Saco de ração',    preco:5, desc:'+8 de ração (cartas e energia).'},
+  ];
+  function itemMercado(m){
+    if(m.id.startsWith('pocao:')){ const k=m.id.slice(6), p=POCOES[k]; return {...m, icone:p.icone, ico:pocaoIco(p), nome:p.nome, preco:p.preco, desc:p.desc+` <i>Você tem: ${state.pocoes[k]||0}</i>`}; }
+    return {...m, ico:m.icone};
+  }
+  function renderMercado(box,c){
+    const itens=MERCADO.filter(m=>c.tipo==='central'||m.basico).map(itemMercado);
+    box.innerHTML=`<div class="bloco">
+        <div class="bloco-cab"><h3>🛒 Mercadinho</h3>${saldoHTML()}</div>
+        <p class="dica">${c.tipo==='central'?'Comida cura o time fora da luta; poções vão com você pra luta (botão 🧪).':'Vendinha de vila: só o básico. O resto, na vila central.'}</p>
+        <div class="pocoes">${itens.map(m=>`<div class="pocao"><span class="pocao-ico">${m.ico}</span><div><b>${m.nome}</b><small>${m.desc}</small></div>
+          <button class="btn-mini btn-comprar" data-merc="${m.id}" ${state.moedas<m.preco?'disabled':''}>${m.preco} 🪙</button></div>`).join('')}</div>
+      </div>`;
+    box.querySelectorAll('[data-merc]').forEach(b=>b.addEventListener('click',()=>{ const m=itens.find(x=>x.id===b.dataset.merc);
+      if(m.id==='sardinha'){ const pior=state.deck.filter(id=>hpDe(id)<1).sort((x,y)=>hpDe(x)-hpDe(y))[0]||feridos().sort((x,y)=>hpDe(x)-hpDe(y))[0];
+        if(!pior){ toast('Ninguém machucado pra comer a sardinha.','erro'); return; }
+        if(!pagar(m.preco)) return; setHp(pior,hpDe(pior)+.4); return depoisDeComprar(`🐟 <b>${gatoPorId(pior).nome}</b> comeu a sardinha: +40% de vida.`,'cura'); }
+      if(m.id==='banquete'){ if(!feridos().length){ toast('O time está de barriga cheia (e vida cheia).','erro'); return; }
+        if(!pagar(m.preco)) return; curarTodos(.3); return depoisDeComprar('🍗 Banquete! Todo mundo <b>+30% de vida</b>.','cura'); }
+      if(!pagar(m.preco)) return;
+      if(m.id==='energia'){ state.energia+=3; return depoisDeComprar('⚡ +3 de energia.'); }
+      if(m.id==='racao'){ state.racao+=8; return depoisDeComprar('🍖 +8 de ração.'); }
+      const k=m.id.slice(6); state.pocoes[k]=(state.pocoes[k]||0)+1; depoisDeComprar(`Comprou ${m.icone} <b>${m.nome}</b>`); }));
+  }
+
+  /* 🧚 Fada: uma vez por cidade, e só UMA coisa: ouro OU cura OU bênção. */
+  function renderFada(box,c,ci){
+    const chave=ci+':fada', ja=state.campanha.usos[chave], ouro=5+15*atoCidade(c);
+    const OPS={ouro:{ico:'🪙',nome:'Ouro',txt:`<b>${ouro} moedas</b>`}, cura:{ico:'❤️',nome:'Cura',txt:'<b>Vida cheia</b> pra todos os seus gatos'}, bencao:{ico:'✨',nome:'Bênção',txt:`<b>+${BENCAO.atk*100}% de ataque</b> nas próximas ${BENCAO.lutas} lutas da campanha`}};
+    box.innerHTML=`<div class="bloco fada">
+        <div class="bloco-cab"><h3>🧚 Fada</h3>${saldoHTML()}</div>
+        ${ja?`<p class="estelar-fala">“Já te ajudei aqui, gatinho. Escolheste ${OPS[ja].ico} ${OPS[ja].nome.toLowerCase()}. Nos vemos na próxima cidade!” ✨</p>`
+          :`<p class="estelar-fala">“Posso te dar <b>uma</b> coisa. Só uma! Escolha com cuidado…”</p>
+            <div class="fada-ops">${Object.entries(OPS).map(([k,o])=>`<button class="predio" data-fada="${k}"><span>${o.ico}</span><b>${o.nome}</b><small>${o.txt}</small></button>`).join('')}</div>`}
+      </div>`;
+    box.querySelectorAll('[data-fada]').forEach(b=>b.addEventListener('click',()=>{ const k=b.dataset.fada;
+      if(k==='cura'&&!feridos().length&&!confirm('Seu time já está com vida cheia. Quer mesmo gastar a Fada com cura?')) return;
+      state.campanha.usos[chave]=k;
+      if(k==='ouro') state.moedas+=ouro;
+      if(k==='cura') curarTodos(1);
+      if(k==='bencao') state.campanha.bencao=BENCAO.lutas;
+      confete('epico'); depoisDeComprar({ouro:`🪙 A fada deixou <b>${ouro} moedas</b>!`,cura:'❤️ Pó de fada: <b>vida cheia</b> pra todos!',bencao:'✨ Abençoado! Mais ataque nas próximas lutas.'}[k],'cura'); }));
+  }
+
+  /* 🧙 Bruxa: uma vez por cidade central, escolha 1 de 3 poções, de graça (pra você ou contra o inimigo). */
+  function renderBruxa(box,c,ci){
+    const chave=ci+':bruxa', ja=state.campanha.usos[chave];
+    // as 3 ofertas ficam fixas por cidade (sorteadas uma vez, guardadas no save)
+    const ofk=chave+':ofertas';
+    if(!ja && !state.campanha.usos[ofk]){ const pool=Object.keys(POCOES); const of=[];
+      const daBruxa=pool.filter(k=>POCOES[k].bruxa); of.push(daBruxa[Math.floor(Math.random()*daBruxa.length)]);
+      while(of.length<3){ const k=pool[Math.floor(Math.random()*pool.length)]; if(!of.includes(k)) of.push(k); }
+      state.campanha.usos[ofk]=of.sort(()=>Math.random()-.5); salvar(); }
+    const of=state.campanha.usos[ofk]||[];
+    box.innerHTML=`<div class="bloco bruxa">
+        <div class="bloco-cab"><h3>🧙 Bruxa</h3>${saldoHTML()}</div>
+        ${ja?`<p class="estelar-fala">“Hehehe… já levaste a ${POCOES[ja].icone} <b>${POCOES[ja].nome}</b>. Uma por cidade, que caldeirão não enche sozinho.”</p>`
+          :`<p class="estelar-fala">“Hehehe! Pega <b>uma</b>, é de graça. Umas ajudam você, outras atrapalham o inimigo…”</p>
+            <div class="pocoes">${of.map(k=>{ const p=POCOES[k]; return `<div class="pocao"><span class="pocao-ico">${pocaoIco(p)}</span><div><b>${p.nome}</b><small>${p.desc}${p.bruxa?' <i>(contra o inimigo)</i>':''}</small></div><button class="btn-mini btn-lutar" data-bruxa="${k}">Pegar</button></div>`; }).join('')}</div>`}
+      </div>`;
+    box.querySelectorAll('[data-bruxa]').forEach(b=>b.addEventListener('click',()=>{ const k=b.dataset.bruxa;
+      state.campanha.usos[chave]=k; delete state.campanha.usos[ofk]; state.pocoes[k]=(state.pocoes[k]||0)+1;
+      depoisDeComprar(`🧙 Ganhou ${POCOES[k].icone} <b>${POCOES[k].nome}</b>! Use na luta (🧪).`,'cura'); }));
+  }
+
   function renderFerreiro(box){
     const ids=Object.keys(CARTAS).filter(id=>state.cartas[id]&&melhoravel(id));
     box.innerHTML=`<div class="bloco">
-        <div class="bloco-cab"><h3>⚒️ Ferreiro</h3><span class="saldo">🍖 ${state.racao}</span></div>
+        <div class="bloco-cab"><h3>⚒️ Ferreiro</h3>${saldoHTML()}</div>
         <p class="dica">Cada melhoria deixa o efeito da carta <b>25% mais forte</b> (até +2), em todas as cópias. Equipamentos não melhoram.</p>
         ${ids.length?`<div class="lista-cartas">${ids.map(id=>{ const lv=state.melhorias[id]||0, pr=lv<MELHORIA_MAX?PRECO_MELHORIA[CARTAS[id].rar][lv]:null;
           return `<div class="linha-carta">${cartaHTML(id,{qtd:state.cartas[id]})}
-            ${pr!=null?`<button class="btn-mini btn-comprar" data-melhorar="${id}" ${state.racao<pr?'disabled':''}>${'+'.repeat(lv+1)} · ${pr} 🍖</button>`:'<span class="max-ok">Máximo ✔️</span>'}</div>`; }).join('')}</div>`
+            ${pr!=null?`<button class="btn-mini btn-comprar" data-melhorar="${id}" ${state.moedas<pr?'disabled':''}>${'+'.repeat(lv+1)} · ${pr} 🪙</button>`:'<span class="max-ok">Máximo ✔️</span>'}</div>`; }).join('')}</div>`
           :'<p class="vazio">Você não tem cartas que dê pra melhorar.</p>'}
       </div>`;
     box.querySelectorAll('[data-melhorar]').forEach(b=>b.addEventListener('click',()=>{ const id=b.dataset.melhorar, lv=state.melhorias[id]||0, pr=PRECO_MELHORIA[CARTAS[id].rar][lv];
-      if(state.racao<pr||lv>=MELHORIA_MAX) return; state.racao-=pr; state.melhorias[id]=lv+1; salvar(); Som.ganho('epico'); vibrar(30);
+      if(state.moedas<pr||lv>=MELHORIA_MAX) return; state.moedas-=pr; state.melhorias[id]=lv+1; salvar(); Som.ganho('epico'); vibrar(30);
       toast(`⚒️ <b>${CARTAS[id].nome}${'+'.repeat(lv+1)}</b> saiu da forja!`); renderHUD(); render(); }));
-  }
-  function renderBoticario(box){
-    box.innerHTML=`<div class="bloco">
-        <div class="bloco-cab"><h3>⚗️ Boticário</h3><span class="saldo">🍖 ${state.racao}</span></div>
-        <p class="dica">Poções vão com você pra luta (botão 🧪). Uma por turno; usou, acabou.</p>
-        <div class="pocoes">${Object.entries(POCOES).map(([id,p])=>`<div class="pocao"><span class="pocao-ico"><img src="${p.arte}" alt="${p.icone}" /></span><div><b>${p.nome}</b><small>${p.desc}</small><small class="pocao-tem">Você tem: ${state.pocoes[id]||0}</small></div>
-          <button class="btn-mini btn-comprar" data-pocao="${id}" ${state.racao<p.preco?'disabled':''}>${p.preco} 🍖</button></div>`).join('')}</div>
-      </div>`;
-    box.querySelectorAll('[data-pocao]').forEach(b=>b.addEventListener('click',()=>{ const id=b.dataset.pocao, p=POCOES[id]; if(state.racao<p.preco) return;
-      state.racao-=p.preco; state.pocoes[id]=(state.pocoes[id]||0)+1; salvar(); Som.moeda(); toast(`Comprou ${p.icone} <b>${p.nome}</b>`); renderHUD(); render(); }));
   }
 
   /* ---------------------------------------------------------- tutorial (entrada) */
@@ -399,12 +516,17 @@ const Batalha = (()=>{
     const deck=deckValido(); if(!deck.length) return;
     Som.destravar();
     const f=CAMPANHA[iFase];
-    const timeJ=deck.map(id=>({cat:gatoPorId(id), nivel:nivelDoGato(id)}));
+    // vida da campanha: entra com o que sobrou; desmaiado fica de fora
+    const prontos=deck.filter(id=>hpDe(id)>0);
+    if(!prontos.length){ toast('😵 Todo o time está desmaiado. Cure no 🏨 Hotel de uma cidade.','erro'); return false; }
+    const timeJ=prontos.map(id=>({cat:gatoPorId(id), nivel:nivelDoGato(id), hp:hpDe(id)}));
     const timeI=[...f.inimigos,...(f.reservas||[])].map(id=>({cat:gatoPorId(id), nivel}));
     arrumarBaralhos();
     const bi=baralhoDaFase(iFase);
     B=Motor.criar({timeJ, timeI, baralhoJ:[...state.baralho,...state.exiladas], baralhoI:bi.cartas, classeI:bi.classe, regraI:f.regra||null, forcaI:f.forca||1, energiaI:f.energia||ENERGIA_TURNO, classeJ:state.avatar.classe, melhoriasJ:{...state.melhorias}});
-    ctxLuta={iFase,nivel,f}; sel={}; visto=0; travado=false;
+    const bencao=state.campanha.bencao>0;
+    if(bencao) for(const u of B.todos.j) u.atk=Math.round(u.atk*(1+BENCAO.atk));
+    ctxLuta={iFase,nivel,f,bencao,fora:deck.length-prontos.length}; sel={}; visto=0; travado=false;
     montarArena();
     abrirTela();
     tocar(true);
@@ -735,9 +857,9 @@ const Batalha = (()=>{
     const tem=Object.entries(POCOES).filter(([id])=>state.pocoes[id]>0);
     const pode=B.lado==='j'&&!travado&&!B.pocaoUsada;
     abrirFolha('🧪 Poções', tem.length ? `${pode?'':`<p class="dica">${B.pocaoUsada?'Você já usou uma poção neste turno.':'Espere a sua vez.'}</p>`}
-      <div class="pocoes">${tem.map(([id,p])=>`<div class="pocao"><span class="pocao-ico"><img src="${p.arte}" alt="${p.icone}" /></span><div><b>${p.nome} ×${state.pocoes[id]}</b><small>${p.desc}</small></div>
+      <div class="pocoes">${tem.map(([id,p])=>`<div class="pocao"><span class="pocao-ico">${pocaoIco(p)}</span><div><b>${p.nome} ×${state.pocoes[id]}</b><small>${p.desc}</small></div>
         <button class="btn-mini btn-lutar" data-usar="${id}" ${pode?'':'disabled'}>Usar</button></div>`).join('')}</div>
-      <div class="pocao-alvos"></div>` : '<p class="vazio">Sem poções. Compre no ⚗️ Boticário das cidades do mapa.</p>');
+      <div class="pocao-alvos"></div>` : '<p class="vazio">Sem poções. Compre no 🛒 Mercadinho ou ganhe da 🧙 Bruxa nas cidades do mapa.</p>');
     const f=$b('.cb-folha');
     f.querySelectorAll('[data-usar]').forEach(b=>b.addEventListener('click',()=>{
       const id=b.dataset.usar, P=POCOES[id];
@@ -980,6 +1102,7 @@ const Batalha = (()=>{
       primeira = iFase===state.campanha.fase;
       const premioNovo = primeira && iFase>=(state.campanha.premiada||0);
       premio = premioNovo ? {...f.premio} : {...PREMIO_REPETIR};
+      premio.moedas=moedasDaFase(iFase,premioNovo);
       if(primeira) state.campanha.fase++;
       state.campanha.premiada=Math.max(state.campanha.premiada||0,state.campanha.fase);
       if(nivel>=f.nivel){ estrelas=estrelasDaLuta(); state.campanha.estrelas[iFase]=Math.max(state.campanha.estrelas[iFase]||0,estrelas); }
@@ -987,6 +1110,10 @@ const Batalha = (()=>{
       if(premio.carta) encaixar(premio.carta);
     }
     const queimadas=queimar();
+    // guarda a vida que sobrou (desmaiado = 0) e gasta uma luta da bênção
+    for(const u of B.todos.j) setHp(u.cat.id, Math.max(0,u.hp)/u.max);
+    if(ctxLuta.bencao) state.campanha.bencao=Math.max(0,state.campanha.bencao-1);
+    const caidos=B.todos.j.filter(u=>u.hp<=0).map(u=>u.cat.nome);
     registrarFeitos(venceu,f);
     const ops = venceu ? ofertaCartas(Math.min(1,iFase/14), !!(f.chefe&&primeira)) : null;
     salvar();
@@ -998,13 +1125,14 @@ const Batalha = (()=>{
       ? `<h3>Vitória!</h3>${estrelas?`<p class="fim-estrelas">${estrelasHTML(estrelas)}</p>`:''}<p>${primeira?'Fase concluída! ':''}Prêmio: <b>${premioTexto(premio)}</b></p>${premio.carta?`<div class="fim-carta">${cartaHTML(premio.carta)}</div>`:''}${primeira&&iFase+1<CAMPANHA.length?`<p>Próxima fase liberada: <b>${CAMPANHA[iFase+1].nome}</b></p>`:''}${primeira&&iFase+1===CAMPANHA.length?'<p>Você zerou a campanha! 👑</p>':''}`
       : `<h3>Derrota…</h3><p>${B.fim.desistiu?'Fica pra próxima!':'Dica: equipe acessórios cedo, guarde a Lambida pra quem está quase caindo e use o Miado no inimigo mais forte.'}</p>`)
       + (queimadas.length?`<p class="fim-queima">🔥 Queimou: ${queimadas.map(id=>CARTAS[id].nome).join(', ')}</p>`:'')
+      + (caidos.length?`<p class="fim-queima">😵 Desmaiou: ${caidos.join(', ')}. Cure no 🏨 Hotel.</p>`:'')
       + (ops?escolhaHTML(ops):'')
       + `<div class="fim-botoes ${ops?'oculto':''}"><button class="btn-mini" id="cb-denovo">🔁 Jogar de novo</button><button class="btn-mini" id="cb-sair" data-foco>Voltar</button></div>`;
     if(ops) ligarEscolha(box);
     $b('#cb-sair').addEventListener('click',()=>fecharTela());
     $b('#cb-denovo').addEventListener('click',()=>{
       if(state.baralho.length!==BARALHO_TAM){ fecharTela(); subAba='cartas'; render(); return; }
-      lutar(iFase, nivel);
+      if(lutar(iFase, nivel)===false) fecharTela();
     });
     $b('#cb-sair').focus();
     renderHUD(); render();

@@ -213,6 +213,51 @@ def porta(i):   # sair
     i.ret(5,2,24,30,'N'); i.ret(8,5,21,30,'n'); i.ret(10,8,19,15,'h'); i.ret(10,18,19,26,'h')
     i.elip(17,16,20,19,'g'); i.ret(2,29,27,30,'T'); i.fixo('h','T')
 
+# ---- cidade (v0.7.2): placeholders até chegar a arte do Gemini
+@icone
+def moeda(i):   # moeda de ouro com patinha
+    i.elip(3,3,28,28,'G'); i.elip(5,4,27,26,'g'); i.elip(9,8,23,22,'G'); i.elip(10,9,22,21,'g')
+    i.elip(13,14,19,19,'h'); i.elip(11,10,13,13,'h'); i.elip(15,9,17,12,'h'); i.elip(19,10,21,13,'h')
+    i.ret(7,7,8,10,'w'); i.fixo('w','h')
+@icone
+def hotel(i):   # prédio com placa e janelas acesas
+    i.ret(5,8,26,30,'q'); i.ret(5,6,26,8,'Q'); i.ret(9,1,22,5,'R'); i.ret(11,2,20,4,'y')
+    for y in (11,17):
+        for x in (8,14,20): i.ret(x,y,x+3,y+3,'y')
+    i.ret(13,23,18,30,'N'); i.px(17,26,'g'); i.ret(3,29,28,30,'T'); i.fixo('y','g','T')
+@icone
+def fada(i):   # fadinha com asas e varinha
+    i.elip(1,6,13,18,'c'); i.elip(18,6,30,18,'c'); i.elip(3,15,13,24,'C'); i.elip(18,15,28,24,'C')
+    i.pol([(12,14),(19,14),(21,27),(10,27)],'q'); i.elip(11,5,20,14,'e'); i.ret(11,4,20,6,'g')
+    i.px(13,9,'f'); i.px(18,9,'f'); i.lin([(21,16),(27,4)],'n'); i.pol([(27,1),(29,4),(27,7),(25,4)],'y')
+    i.px(23,3,'w'); i.px(30,7,'w'); i.fixo('y','w','f')
+@icone
+def bruxa(i):   # chapéu de bruxa sobre caldeirão
+    i.elip(4,17,27,30,'T'); i.ret(3,16,28,19,'S'); i.elip(7,15,24,20,'v'); i.px(12,16,'y'); i.px(19,17,'y')
+    i.pol([(9,13),(15,0),(21,4),(17,6),(22,13)],'P'); i.ret(6,12,25,14,'P'); i.ret(9,10,22,11,'p')
+    i.fixo('y')
+@icone
+def peixe(i):   # sardinha
+    i.elip(3,10,23,22,'s'); i.pol([(21,16),(30,8),(28,16),(30,24)],'S'); i.ret(5,16,21,17,'b')
+    i.elip(6,12,9,15,'w'); i.px(7,13,'f'); i.lin([(11,12),(11,20)],'S'); i.fixo('w','f')
+@icone
+def banquete(i):   # coxa de frango
+    i.elip(3,3,20,20,'t'); i.elip(5,4,17,16,'o'); i.lin([(16,16),(25,25)],'w',3)
+    i.elip(23,22,29,27,'w'); i.elip(25,19,30,24,'w'); i.ret(7,6,9,8,'y'); i.fixo('y')
+@icone
+def cama(i):   # cama com travesseiro e coberta
+    i.ret(2,10,5,28,'N'); i.ret(26,16,29,28,'N'); i.ret(5,18,26,23,'w'); i.ret(5,15,12,18,'w')
+    i.ret(11,14,26,21,'b'); i.ret(11,14,26,15,'B'); i.ret(2,24,29,25,'n'); i.fixo('w')
+@icone
+def sofa(i):   # sofá
+    i.ret(5,7,26,18,'r'); i.ret(2,13,6,26,'R'); i.ret(25,13,29,26,'R'); i.ret(6,17,25,23,'r')
+    i.ret(15,8,16,22,'R'); i.ret(4,26,6,29,'N'); i.ret(25,26,27,29,'N'); i.fixo('R')
+@icone
+def sapo(i):   # sapinho
+    i.elip(3,11,28,29,'v'); i.elip(4,5,13,14,'v'); i.elip(18,5,27,14,'v')
+    i.elip(6,7,11,12,'w'); i.elip(20,7,25,12,'w'); i.ret(8,9,9,10,'f'); i.ret(22,9,23,10,'f')
+    i.lin([(9,20),(16,23),(22,20)],'V',2); i.elip(7,24,12,29,'V'); i.elip(19,24,24,29,'V'); i.fixo('w','f')
+
 def pode_gravar(caminho):
     if not os.path.exists(caminho): return True
     im=Image.open(caminho)

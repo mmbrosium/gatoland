@@ -954,3 +954,20 @@ body.ocioso #ocioso-dica{opacity:1;animation:dicaPulsa 3.2s 1.6s ease-in-out inf
 #aviso-update b{color:var(--ouro)}
 #aviso-update div{display:flex;gap:8px;justify-content:center}
 @keyframes aviso-sobe{from{transform:translate(-50%,30px);opacity:0}}
+
+/* cidade v0.7.2: vida do time, vila central, fada/bruxa */
+.time-vida{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0 10px}
+.time-vida span{position:relative;width:40px}
+.time-vida .moldura{width:40px;border-width:2px}
+.time-vida i{position:absolute;left:2px;right:2px;bottom:-5px;height:4px;border-radius:2px;background:linear-gradient(90deg,#5fd27a var(--h),rgba(0,0,0,.5) var(--h))}
+.time-vida .caido{filter:grayscale(1);opacity:.55}
+.time-vida .caido::after{content:'';position:absolute;top:-6px;right:-6px;width:16px;height:16px;background:url(../img/ui/caveira.png) center/contain no-repeat;image-rendering:pixelated}
+.time-vida .bencao{font-style:normal;font-size:.78rem;font-weight:700;color:#f3d98a;background:rgba(232,200,132,.12);border:1px solid rgba(232,200,132,.35);border-radius:999px;padding:3px 9px}
+.no-cidade.central .no-bt{border-color:var(--ouro);box-shadow:0 0 0 2px rgba(232,200,132,.18),0 6px 16px rgba(0,0,0,.35)}
+.no-cidade.central .no-ico{font-size:1.9rem}
+.predio.usado{opacity:.55}
+.fada-ops{display:grid;gap:8px;margin-top:8px}
+.fada .estelar-fala,.bruxa .estelar-fala{margin:4px 0 8px}
+.pocao-ico>span{font-size:1.8rem}
+.pocao .pocao-ico{display:flex;align-items:center;justify-content:center}
+.pocao small i{opacity:.75}

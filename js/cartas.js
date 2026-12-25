@@ -135,8 +135,14 @@ const POCOES={
   forca:  {nome:'Poção de Força',   icone:'💪', preco:8, alvo:'nenhum', desc:'Todo o time: +3 ataque por 2 rodadas.'},
   energia:{nome:'Poção de Energia', icone:'⚡', preco:6, alvo:'nenhum', desc:'+2 de recurso neste turno.'},
   pedra:  {nome:'Poção de Pedra',   icone:'🪨', preco:7, alvo:'aliado', desc:'Escudo de 35% da vida num gato seu.'},
+  /* só a Bruxa dá (de graça): jogadas nos inimigos */
+  sapo:   {nome:'Poção de Sapo',    icone:'🐸', bruxa:true, alvo:'nenhum', desc:'Todos os inimigos: −3 ataque por 2 rodadas.'},
+  veneno: {nome:'Poção Venenosa',   icone:'☠️', bruxa:true, alvo:'nenhum', desc:'Envenena todos os inimigos por 3 rodadas.'},
+  lerdeza:{nome:'Poção de Lerdeza', icone:'🐌', bruxa:true, alvo:'nenhum', desc:'Todos os inimigos: −4 velocidade por 2 rodadas.'},
 };
-Object.keys(POCOES).forEach(id=>{ POCOES[id].arte=`img/cartas/pocao_${id}.png`; });
+// arte só das que já têm desenho; as da Bruxa usam o emoji até chegar a arte
+['vida','forca','energia','pedra'].forEach(id=>{ POCOES[id].arte=`img/cartas/pocao_${id}.png`; });
+const pocaoIco=p=>p.arte?`<img src="${p.arte}" alt="${p.icone}" />`:`<span aria-hidden="true">${p.icone}</span>`;
 
 const ehExilada=id=>!!(CARTAS[id]&&CARTAS[id].exilio);
 const EXILADAS_MAX=5;
@@ -531,6 +537,9 @@ const Motor=(()=>{
     if(tipo==='pedra'){ alvo.escudo+=Math.round(alvo.max*.35); log(B,`${nome(alvo)} fica duro como pedra: escudo <b>${alvo.escudo}</b>.`,{alvo:ref(B,alvo),tipo:'efeito'}); }
     if(tipo==='forca'){ for(const a of vivos(B,'j')) a.ef.furia={v:3,r:2}; log(B,'O time fica forte: <b>+3 ataque</b>!',{tipo:'efeito'}); }
     if(tipo==='energia') B.energia.j+=2;
+    if(tipo==='sapo'){ for(const a of vivos(B,'i')) a.ef.fraco={v:3,r:2}; log(B,'🐸 Os inimigos viram meio sapos: <b>−3 ataque</b>!',{tipo:'efeito'}); }
+    if(tipo==='veneno'){ for(const a of vivos(B,'i')) a.ef.veneno={v:Math.max(2,Math.round(a.max*.07)),r:3}; log(B,'☠️ Uma nuvem verde envenena os inimigos!',{tipo:'efeito'}); }
+    if(tipo==='lerdeza'){ for(const a of vivos(B,'i')) a.ef.lento={v:4,r:2}; log(B,'🐌 Os inimigos ficam lerdos: <b>−4 velocidade</b>!',{tipo:'efeito'}); }
     arrumar(B); return null;
   }
 

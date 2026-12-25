@@ -259,6 +259,7 @@ const Icones=(()=>{
     '⚠':UI('aviso'),'✅':UI('ok'),'✔':UI('ok'),'🤢':UI('veneno'),'🥀':UI('fraco'),'😨':UI('medo'),'🐌':UI('lento'),'🌕':UI('lua'),'🌙':UI('lua'),
     '🔍':UI('lupa'),'🔎':UI('lupa'),'🛌':UI('lua'),'⏳':UI('ampulheta'),'🌵':UI('espinhos'),'💤':CA('ronrom'),
     '💀':UI('caveira'),'🧠':UI('tatica'),'✋':UI('mao'),'❓':UI('duvida'),'😍':UI('charme'),'🔊':UI('som'),'📳':UI('vibrar'),'🖥':UI('grafico'),
+    '🪙':UI('moeda'),'🏨':UI('hotel'),'🧚':UI('fada'),'🧙':UI('bruxa'),'🐟':UI('peixe'),'🍗':UI('banquete'),'🛏':UI('cama'),'🛋':UI('sofa'),'🐸':UI('sapo'),'☠':UI('caveira'),'😵':UI('caveira'),
     '🌐':UI('idioma'),'💾':UI('salvar'),'📥':UI('importar'),'📤':UI('compartilhar'),'🗑':UI('lixeira'),'🚪':UI('porta'),'🎉':UI('estrela'),'👍':UI('ok'),'🧑':UI('voce'),
   };
   // símbolos que viram texto simples (setas etc.) em vez de sumir
