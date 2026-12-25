@@ -146,7 +146,8 @@ function renderHUD(){
 }
 
 /* =========================================================== GatoPédia */
-const filtroPedia={ver:'todos', rar:'', ordem:''};
+const filtroPedia={ver:'todos', rar:'', ordem:'', busca:''};
+const semAcento=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 function cartaPediaHTML(c){
   const t=state.colecao[c.id];
   if(!t) return `${molduraHTML(c,true)}
@@ -167,6 +168,8 @@ function passaFiltro(c){
   if(f.ver==='meus' && !t) return false;
   if(f.ver==='novos' && !(t&&t.novo)) return false;
   if(f.ver==='faltando' && t) return false;
+  // busca pelo nome só acha gato já descoberto (não estraga a surpresa)
+  if(f.busca && !(t && semAcento(c.nome).includes(f.busca))) return false;
   return true;
 }
 function renderFiltros(){
@@ -224,6 +227,8 @@ function renderColecao(){
 document.querySelectorAll('#filtros [data-ver]').forEach(b=>b.addEventListener('click',()=>{ Som.clique(); filtroPedia.ver=b.dataset.ver; renderColecao(); }));
 document.querySelectorAll('#filtros [data-rar]').forEach(b=>b.addEventListener('click',()=>{ Som.clique(); filtroPedia.rar=b.dataset.rar; renderColecao(); }));
 $('#f-ordem').addEventListener('change',e=>{ filtroPedia.ordem=e.target.value; renderColecao(); });
+let buscaTimer=0;
+$('#f-busca').addEventListener('input',e=>{ clearTimeout(buscaTimer); buscaTimer=setTimeout(()=>{ filtroPedia.busca=semAcento(e.target.value.trim()).replace(/^gato/,''); renderColecao(); },180); });
 $('#f-vertodos').addEventListener('click',()=>{
   Object.values(state.colecao).forEach(t=>t.novo=false); salvar();
   if(filtroPedia.ver==='novos') filtroPedia.ver='todos';
@@ -684,12 +689,35 @@ setInterval(()=>{ if(!girando) renderHUD(); },1000);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden){ garantirMissoesDoDia(); render(); renderBotaoDiario(); } });
 if(diarioDisponivel()) setTimeout(abrirDiario,700);
 
-/* PWA: instala na tela inicial e funciona offline */
+/* PWA: instala na tela inicial e funciona offline.
+   Versão nova publicada → o service worker novo fica esperando e aparece o aviso
+   "Nova atualização disponível". Só troca quando o jogador aceita (salva antes e recarrega),
+   assim nunca fica metade velho, metade novo, nem recarrega no meio de uma luta. */
 if('serviceWorker' in navigator && location.protocol!=='file:'){
-  addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{}));
-  // versão nova assumiu: recarrega uma vez pra não ficar metade velho, metade novo
-  let recarregou=false; const tinhaSW=!!navigator.serviceWorker.controller; // na 1ª visita não recarrega
-  navigator.serviceWorker.addEventListener('controllerchange',()=>{ if(recarregou||!tinhaSW) return; recarregou=true; location.reload(); });
+  let reg=null, recarregou=false;
+  const avisar=sw=>{
+    if(!sw || !navigator.serviceWorker.controller) return; // 1ª visita: nada pra atualizar
+    let el=document.getElementById('aviso-update');
+    if(!el){ el=document.createElement('div'); el.id='aviso-update'; el.setAttribute('role','alert');
+      el.innerHTML='<p><b>Nova atualização disponível!</b> Atualizar agora?</p><div><button class="btn-mini" data-up="depois">Depois</button><button class="btn-mini btn-lutar" data-up="agora">Atualizar agora</button></div>';
+      document.body.appendChild(el); }
+    el.hidden=false;
+    el.onclick=e=>{ const b=e.target.closest('[data-up]'); if(!b) return;
+      if(b.dataset.up==='depois'){ el.hidden=true; return; }
+      b.disabled=true; b.textContent='Atualizando…'; try{ salvar(); }catch(_){}
+      sw.postMessage('atualizar'); setTimeout(()=>location.reload(),2500); };
+  };
+  const vigiar=r=>{
+    reg=r; if(r.waiting) avisar(r.waiting);
+    r.addEventListener('updatefound',()=>{ const n=r.installing; if(!n) return;
+      n.addEventListener('statechange',()=>{ if(n.state==='installed') avisar(n); }); });
+  };
+  addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{ vigiar(r); r.update().catch(()=>{}); }).catch(()=>{}));
+  // voltou pro app / a cada 30 min: confere se saiu versão nova
+  const conferir=()=>{ if(reg) reg.update().catch(()=>{}); };
+  document.addEventListener('visibilitychange',()=>{ if(!document.hidden) conferir(); });
+  setInterval(conferir,30*60*1000);
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{ if(recarregou) return; recarregou=true; location.reload(); });
 }
 
 /* =========================================================== Home / modo ocioso
@@ -715,4 +743,10 @@ const Ocioso=(()=>{
   $('#btn-home').addEventListener('click',e=>{ e.stopPropagation(); Som.clique(); setTimeout(()=>entrar(true),30); });
   agendar();
   return {entrar,sair};
+})();
+
+/* altura do topo fixo → CSS (--topo-h), pros filtros da GatoPédia grudarem logo abaixo dele */
+(()=>{ const topo=document.querySelector('.topo'); if(!topo) return;
+  const set=()=>document.documentElement.style.setProperty('--topo-h',topo.offsetHeight+'px');
+  set(); if(window.ResizeObserver) new ResizeObserver(set).observe(topo); else addEventListener('resize',set);
 })();

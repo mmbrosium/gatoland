@@ -181,7 +181,13 @@ body{
 .pedia-topo{width:100%;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:2px}
 .pedia-topo h2{font-family:'Cinzel',serif;font-size:1.4rem;color:var(--ouro)}
 .pedia-contador{color:var(--txt-fraco);font-size:.95rem}
-.filtros{width:100%;display:flex;flex-direction:column;gap:7px;margin:6px 0 4px}
+.filtros{width:100%;display:flex;flex-direction:column;gap:7px;margin:6px 0 4px;
+  /* fica grudado logo abaixo do topo enquanto rola a lista (são centenas de gatos) */
+  position:sticky;top:var(--topo-h,0px);z-index:30;padding:8px 2px;
+  background:linear-gradient(180deg,rgba(8,18,30,.97),rgba(8,18,30,.92));backdrop-filter:blur(4px);
+  border-bottom:1px solid rgba(232,200,132,.15);box-shadow:0 8px 14px -10px rgba(0,0,0,.6)}
+.filtro-busca{flex:1 1 120px;min-width:0;background:#13273a;color:var(--txt);border:1px solid rgba(232,200,132,.35);border-radius:8px;padding:5px 10px;font-family:inherit;font-weight:700;font-size:.84rem}
+.filtro-busca::placeholder{color:var(--txt-fraco);font-weight:600}
 .filtro-linha{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .chip{background:rgba(0,0,0,.3);border:1px solid rgba(232,200,132,.28);color:var(--txt);border-radius:999px;padding:5px 12px;font-family:inherit;font-weight:700;font-size:.84rem;cursor:pointer}
 .chip.ativo{background:linear-gradient(180deg,#d8b46a,#a8823a);color:#1a1206;border-color:var(--ouro)}
@@ -938,3 +944,13 @@ body.ocioso #ocioso-dica{opacity:1;animation:dicaPulsa 3.2s 1.6s ease-in-out inf
 .avc-cores{grid-column:2/5;display:flex;gap:6px;flex-wrap:wrap}
 .avc-cor{width:26px;height:26px;border-radius:50%;background:var(--c);border:2px solid rgba(0,0,0,.5);cursor:pointer;box-shadow:inset 0 -3px 0 rgba(0,0,0,.2)}
 .avc-cor.ativo{border-color:var(--ouro);box-shadow:0 0 0 2px rgba(232,200,132,.4)}
+
+/* aviso de versão nova */
+#aviso-update{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom,0));transform:translateX(-50%);z-index:300;
+  width:min(92vw,420px);background:linear-gradient(180deg,#1d3550,#11233a);border:1px solid var(--ouro);border-radius:14px;
+  padding:12px 14px;box-shadow:0 10px 30px rgba(0,0,0,.6);display:flex;flex-direction:column;gap:10px;animation:aviso-sobe .35s ease-out}
+#aviso-update[hidden]{display:none}
+#aviso-update p{margin:0;color:var(--txt);font-size:.95rem;text-align:center}
+#aviso-update b{color:var(--ouro)}
+#aviso-update div{display:flex;gap:8px;justify-content:center}
+@keyframes aviso-sobe{from{transform:translate(-50%,30px);opacity:0}}
